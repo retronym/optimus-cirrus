@@ -40,6 +40,18 @@
 "target": "f-callsites"
 },
 {
+"source": "calls",
+"target": "f-stubs"
+},
+{
+"source": "checks",
+"target": "f-checks"
+},
+{
+"source": "checks",
+"target": "f-defaults"
+},
+{
 "source": "autoasync",
 "target": "f-autoasync"
 },
@@ -56,6 +68,22 @@
 "target": "f-metadata"
 },
 {
+"source": "metadata",
+"target": "f-meta213"
+},
+{
+"source": "data",
+"target": "f-projected"
+},
+{
+"source": "data",
+"target": "f-equality"
+},
+{
+"source": "data",
+"target": "f-monotemporal"
+},
+{
 "source": "nested",
 "target": "f-nested"
 },
@@ -66,6 +94,10 @@
 {
 "source": "nested",
 "target": "f-links"
+},
+{
+"source": "nested",
+"target": "f-byname"
 },
 {
 "source": "loom",
@@ -622,6 +654,58 @@
 {
 "source": "f-metadata",
 "target": "w-plugin"
+},
+{
+"source": "f-checks",
+"target": "w-plugin"
+},
+{
+"source": "f-projected",
+"target": "w-plugin"
+},
+{
+"source": "f-projected",
+"target": "r-behaviour"
+},
+{
+"source": "f-equality",
+"target": "w-plugin"
+},
+{
+"source": "f-equality",
+"target": "r-behaviour"
+},
+{
+"source": "f-monotemporal",
+"target": "w-plugin"
+},
+{
+"source": "f-monotemporal",
+"target": "r-behaviour"
+},
+{
+"source": "f-defaults",
+"target": "r-behaviour"
+},
+{
+"source": "f-defaults",
+"target": "w-plugin"
+},
+{
+"source": "f-byname",
+"target": "r-behaviour"
+},
+{
+"source": "f-byname",
+"target": "w-plugin"
+},
+{
+"source": "f-stubs",
+"target": "w-plugin"
+},
+{
+"source": "f-meta213",
+"target": "w-lints"
 },
 {
 "source": "f-callsites",

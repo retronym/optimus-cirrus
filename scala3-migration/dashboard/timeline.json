@@ -101,14 +101,14 @@
   "row": "Migration: the real work",
   "step": "4. Macros",
   "state": "Started",
-  "note": "Nearly all, in probes",
+  "note": "In every module",
   "item": "w-macros"
  },
  {
   "row": "Migration: the real work",
   "step": "5. Entity plugin",
   "state": "Started",
-  "note": "All but the checks, in probes",
+  "note": "Works, with its checks, in probes",
   "item": "w-plugin"
  },
  {

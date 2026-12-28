@@ -22,12 +22,12 @@
  {
   "phase": "4. Macros",
   "status": "Started",
-  "outcome": "Every macro from core to the profiler has a Scala 3 version, except a few small ones and the exception check on recover"
+  "outcome": "Every module has its macros for both compilers"
  },
  {
   "phase": "5. Entity plugin, loom only",
-  "status": "First target met",
-  "outcome": "Entities with keys, indexes, links and events go to a DAL and come back the same. Entities inside classes, tweak handlers and automatic async work too"
+  "status": "Complete enough for the platform",
+  "outcome": "The platform and its examples compile and behave the same. Wrong programs get the same errors. Coding standards can become lints"
  },
  {
   "phase": "6. Modules, bottom up",

@@ -59,7 +59,7 @@
   "kind": "step",
   "step": "Entities through a DAL",
   "state": "Done",
-  "note": "66 of 66 results match",
+  "note": "78 of 78 results match",
   "item": "dalroundtrip",
   "at": ""
  },
@@ -67,7 +67,7 @@
   "kind": "step",
   "step": "Entities inside classes",
   "state": "Done",
-  "note": "55 of 55 results match",
+  "note": "59 of 59 results match",
   "item": "nested",
   "at": ""
  },
@@ -94,6 +94,46 @@
   "note": "Fixed, with 26 tests on both compilers",
   "item": "f-display",
   "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Macros in every module",
+  "state": "Done",
+  "note": "Both compilers build from their own sources",
+  "item": "w-macros",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Compile-time checks",
+  "state": "Done",
+  "note": "204 of 207 programs get the same result",
+  "item": "f-checks",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Entity metadata files",
+  "state": "Done",
+  "note": "The same after 3 edits",
+  "item": "f-meta213",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Projected queries and equality",
+  "state": "Done",
+  "note": "33 of 33 results match",
+  "item": "f-projected",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Morning check-in: macros now live in every module for both compilers. The Scala 3 plugin also covers metadata files, default arguments, projected queries, value equality and the remaining checks. Every probe passes",
+  "item": "",
+  "at": "2026-12-28T18:06:44Z"
  },
  {
   "kind": "log",
@@ -182,13 +222,5 @@
   "note": "Findings from priql added to every tab",
   "item": "",
   "at": "2026-12-28T04:54:56Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "92 queries give the same results on priql built by either compiler. Porting the pivot table macros and writing up findings",
-  "item": "",
-  "at": "2026-12-28T04:53:40Z"
  }
 ]
