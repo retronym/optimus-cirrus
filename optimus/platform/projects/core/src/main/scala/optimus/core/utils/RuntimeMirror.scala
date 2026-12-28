@@ -12,8 +12,8 @@
 package optimus.core.utils
 import java.lang.invoke.MethodHandles
 import java.util.concurrent.ConcurrentHashMap
-import scala.reflect.runtime.universe
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe
+import optimus.reflect.universe._
 import msjava.slf4jutils.scalalog.getLogger
 import optimus.core.MonitoringBreadcrumbs
 

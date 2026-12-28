@@ -16,7 +16,7 @@ import optimus.platform.util.ReflectUtils
 
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 /**
  * Unfortunately, the Scala Reflection API is not thread safe, so we need to ensure we lock before accessing it. This

@@ -1,3 +1,14 @@
+/*
+ * Morgan Stanley makes this available to you under the Apache License, Version 2.0 (the "License").
+ * You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0.
+ * See the NOTICE file distributed with this work for additional information regarding copyright ownership.
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package optimus.reflect
 
 import tastyquery.{Symbols as ts, Types as tt, Trees as tr, Names as tn, Contexts as tc, Constants as tk}
@@ -8,7 +19,8 @@ import java.util.concurrent.ConcurrentHashMap
 import scala.reflect.NameTransformer
 
 type JavaUniverse = universe.type
-def currentMirror: universe.Mirror = universe.defaultMirror
+/** A mirror of the class loader of the class that calls this, as in scala.reflect.runtime. */
+inline def currentMirror: universe.Mirror = ${ TagMacro.currentMirror }
 
 /** The part of scala.reflect.runtime.universe that Optimus uses, over TASTy, Scala 2 pickles and Java reflection. */
 object universe:

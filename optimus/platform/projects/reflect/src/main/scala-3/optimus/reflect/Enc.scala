@@ -1,3 +1,14 @@
+/*
+ * Morgan Stanley makes this available to you under the Apache License, Version 2.0 (the "License").
+ * You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0.
+ * See the NOTICE file distributed with this work for additional information regarding copyright ownership.
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package optimus.reflect
 
 import tastyquery.{Types as tt, Names as tn, Contexts as tc}
@@ -48,6 +59,11 @@ enum Enc:
     case o => o.tpe(env)
 
 object TagMacro:
+  def currentMirror(using Quotes): Expr[universe.Mirror] =
+    import quotes.reflect.*
+    val caller = Iterator.iterate(Symbol.spliceOwner)(_.owner).find(_.isClassDef).get
+    val cls = Literal(ClassOfConstant(caller.typeRef)).asExprOf[Class[?]]
+    '{ universe.runtimeMirror($cls.getClassLoader) }
   def impl[T: Type](using Quotes): Expr[universe.TypeTag[T]] = '{ universe.TypeTag.fromEnc[T](${ encode[T](false) }) }
   def weak[T: Type](using Quotes): Expr[universe.WeakTypeTag[T]] = '{ universe.WeakTypeTag.fromEnc[T](${ encode[T](true) }) }
   private def encode[T: Type](isWeak: Boolean)(using Quotes): Expr[Enc] =

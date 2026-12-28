@@ -14,7 +14,7 @@ package optimus.platform.pickling
 import java.util.concurrent.ConcurrentHashMap
 import optimus.platform.util.RuntimeServicesLoader
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 import PicklingReflectionUtils._
 import optimus.core.config.StaticConfig
 

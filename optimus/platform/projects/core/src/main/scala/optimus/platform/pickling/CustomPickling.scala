@@ -18,7 +18,7 @@ import optimus.platform.versioning.FieldType
 import scala.annotation.unused
 import scala.util.Try
 import scala.util.Success
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 /**
  * Provides a mechanism for custom pickling and unpickling of embeddable types. It should only be used when absolutely

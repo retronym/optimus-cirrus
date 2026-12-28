@@ -21,8 +21,8 @@ import optimus.platform.util.HierarchyManager.embeddableHierarchyManager
 import optimus.utils.CollectionUtils._
 
 import java.lang.reflect.Constructor
-import scala.reflect.runtime.JavaUniverse
-import scala.reflect.runtime.{universe => ru}
+import optimus.reflect.JavaUniverse
+import optimus.reflect.{universe => ru}
 
 trait StorableCompanionBase[T <: Storable] {
   def info: StorableInfo

@@ -23,6 +23,7 @@ main {
       optimus.platform.entityagent,
       optimus.platform.inputs,
       optimus.platform.instrumentation,
+      optimus.platform.reflect,
       optimus.platform.stagingplugin,
       optimus.platform.utils
     ]

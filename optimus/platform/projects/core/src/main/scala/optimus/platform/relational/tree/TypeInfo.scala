@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import scala.annotation.nowarn
 import scala.annotation.tailrec
 import scala.collection.mutable
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 import scala.runtime.BoxedUnit
 import scala.runtime.Null$
 import scala.runtime.ScalaRunTime

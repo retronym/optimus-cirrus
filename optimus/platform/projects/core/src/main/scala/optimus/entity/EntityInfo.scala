@@ -35,7 +35,7 @@ import java.lang.reflect.Field
 import scala.collection.immutable
 import scala.collection.mutable
 import scala.collection.{concurrent => c}
-import scala.reflect.runtime.universe.TypeTag
+import optimus.reflect.universe.TypeTag
 import scala.util.Try
 import scala.util.hashing.MurmurHash3
 import java.lang.invoke.MethodHandle

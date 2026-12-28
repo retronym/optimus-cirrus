@@ -11,7 +11,7 @@
  */
 package optimus.platform.pickling
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 object Registry {
 

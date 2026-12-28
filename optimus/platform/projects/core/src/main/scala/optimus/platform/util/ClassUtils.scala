@@ -17,8 +17,8 @@ import optimus.platform.annotations.handle
 import optimus.platform.relational.tree.TypeInfo
 import optimus.platform.storable.Entity
 
-import scala.reflect.runtime.currentMirror
-import scala.reflect.runtime.universe._
+import optimus.reflect.currentMirror
+import optimus.reflect.universe._
 
 object ClassUtils {
 

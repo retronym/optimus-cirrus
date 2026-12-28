@@ -21,8 +21,8 @@ import optimus.platform.storable.Storable
 
 import scala.annotation.StaticAnnotation
 import scala.reflect.ClassTag
-import scala.reflect.runtime.universe
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe
+import optimus.reflect.universe._
 
 /*
  * Token for serializing PropertyInfos.  PropertyInfos are essentially singletons but contained
