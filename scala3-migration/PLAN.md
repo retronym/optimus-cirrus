@@ -53,7 +53,7 @@ The cause is that the TASTy writer shares equal types only when they are the sam
 - Over-compilation through inner types: [scala/scala3 issue 27189](https://github.com/scala/scala3/issues/27189), open.
 - Under-compilation when a macro annotation changes: [scala/scala3 issue 22999](https://github.com/scala/scala3/issues/22999), open.
 
-**IDE support.** IntelliJ does not run compiler plugins, so members added to entities need an IDE extension for Scala 3 as they do for 2.13. Where the IDE handles a language feature badly, limiting its use may be right permanently, not only until 2.13 is gone.
+**IDE support.** IntelliJ does not run compiler plugins, so members added to entities need an IDE extension for Scala 3 as they do for 2.13. Where the IDE handles a language feature badly, limiting its use may be right permanently. [LANGUAGE.md](LANGUAGE.md) proposes which.
 
 ### Runtime reflection must go first
 
@@ -145,6 +145,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Turn on `-Wnumeric-widen`.
 
 - Turn on `-Xsource:3-cross` per module, with migration warnings as errors once clean. It also makes 2.13 adopt Scala 3's rules for implicit resolution and inferred override types, which reduces silent differences. It changes some class files (case companions stop extending `FunctionN`), so check Java callers.
+- `collections` typechecks cleanly but has one error in a later phase: a class overrides a `var` from a trait. Expect more of these in other modules.
 - Compile shared code on Scala 3 under its default rules, not a migration mode, so nothing depends on transitional behaviour.
 - Use scalac's own quick fixes first. Extend `RewriteComponent` for what they miss.
 - Fix the `IterableLike` family in `scala_compat`.

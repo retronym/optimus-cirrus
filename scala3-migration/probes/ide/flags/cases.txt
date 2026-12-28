@@ -1,0 +1,21 @@
+# name | flags | expect (ok, warn, error) | code
+no-indent rejects indentation|-no-indent|error|object A:\n  def f = 1
+no-indent accepts braces|-no-indent|ok|object A { def f = 1 }
+no-indent accepts then/do|-no-indent|ok|object A { def f(b: Boolean) = if b then 1 else 2 }
+old-syntax rejects then|-old-syntax|error|object A { def f(b: Boolean) = if b then 1 else 2 }
+old-syntax accepts parens|-old-syntax|ok|object A { def f(b: Boolean) = if (b) 1 else 2 }
+both together accept Scala 2 style|-no-indent -old-syntax|ok|object A { def f(b: Boolean) = if (b) 1 else 2 }
+capture checking without the import||error|object A { def f(x: AnyRef^): Int = 1 }
+capture checking with the import is accepted||ok|import language.experimental.captureChecking\nobject A { def f(x: AnyRef^): Int = 1 }
+named tuples are on by default||ok|object A { val t: (a: Int, b: Int) = (a = 1, b = 2); val x = t.a }
+named tuples, -source 3.6|-source:3.6|error|object A { val t: (a: Int, b: Int) = (a = 1, b = 2); val x = t.a }
+implicit conversion use warns|-feature|warn|class B; object A { implicit def f(i: Int): B = new B; given Conversion[String, B] = _ => new B; val b: B = "x" }
+ad hoc extension across files warns at future|-source:future -feature|warn|package p; class C %% package q; class D extends p.C
+structural reflective call without import|-feature|error|object A { def f(x: AnyRef { def n: Int }) = x.n }
+strictEquality|-language:strictEquality|error|class B; class C; object A { def f(b: B, c: C) = b == c }
+infer-union lint|-Winfer-union|warn|object A { def g[T](a: T, b: T): List[T] = List(a, b); val x = g(1, "a") }
+inline accessor lint|-WunstableInlineAccessors|warn|package p; class A { private[p] def h = 1; inline def f = h }
+tuple size limit||ok|object A { type E[X] = X match { case Int => String }; val s: E[Int] = "a" }
+no flag stops match types|-no-indent -old-syntax -source:3.3|ok|object A { type E[X] = X match { case Int => String }; val s: E[Int] = "a" }
+no flag stops transparent inline|-no-indent -old-syntax -source:3.3|ok|object A { transparent inline def f: Any = 1; val s: Int = f }
+max-inlines|-Xmax-inlines:4|error|object A { inline def f(inline n: Int): Int = inline if (n == 0) 0 else 1 + f(n - 1); val x = f(10) }

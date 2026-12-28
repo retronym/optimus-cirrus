@@ -8,6 +8,7 @@ info = {
     "decisions": ("Open decisions", "Open questions with Claude's suggestions, from scala3-migration/PLAN.md"),
     "syntax": ("Syntax support by compiler", "Compile results from scala3-migration/probes/features, with a suggestion for each"),
     "cost": ("Expected migration cost", "Claude's estimated shares, with the evidence for each, from scala3-migration/PLAN.md and LINTS.md"),
+    "policy": ("Proposed Scala 3 feature policy", "A proposal, summarised from scala3-migration/LANGUAGE.md"),
     "investigation": ("Investigation steps", "Questions, probes and findings, summarised by Claude from scala3-migration/PLAN.md"),
 }
 now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

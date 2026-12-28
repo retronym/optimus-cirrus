@@ -23,5 +23,10 @@
   "decision": "Do new { } query rows keep working unchanged?",
   "suggestion": "Yes for existing code, with a named Row for new code. Keeping them adds a broad implicit.",
   "affects": "Phase 4"
+ },
+ {
+  "decision": "Which Scala 3 features stay limited after 2.13 is gone?",
+  "suggestion": "Keep compiler-computed types in libraries, and use braces everywhere. Allow the everyday features.",
+  "affects": "Phase 8"
  }
 ]

@@ -43,8 +43,8 @@
   "id": "tooling",
   "question": "Are Zinc, OBT and IntelliJ ready?",
   "tried": "Compiled files in different orders and one at a time",
-  "found": "File order is safe. Recompiling one file changes TASTy, and so class file IDs. Zinc and IDE surveys are running",
-  "so": "Bring Scala 3 tools up to standard first",
+  "found": "File order is safe. Recompiling one file changes TASTy. IntelliJ is weakest on types the compiler computes. The Zinc survey is running",
+  "so": "Fix the tools first, and limit some features for good",
   "status": "Partly answered"
  },
  {

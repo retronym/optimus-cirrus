@@ -132,7 +132,7 @@
   "factor": "IDE support",
   "share": 5,
   "when": "With the Scala 3 build",
-  "basis": "IntelliJ does not run compiler plugins; a survey is running",
+  "basis": "Open IntelliJ issues for each feature; the entity extension must be rebuilt",
   "action": "Limit syntax the IDE handles badly"
  },
  {

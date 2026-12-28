@@ -157,7 +157,7 @@
     <p class="s3-muted">Compiled with 3.9.0 in migration mode against dependencies built with 2.13. The fixes port Logger and SourceLocation, and were measured only where those macros are used. For core and priql they also correct the IterableLike alias.</p>
     <div class="s3-legend"><span><i class="s3-key s3-key-a"></i>Before the fixes</span><span><i class="s3-key s3-key-b"></i>After the fixes</span></div>
     <div class="s3-chart" data-draw="modules-chart" data-source="modules"></div>
-    <p class="s3-muted">Checking stops before the later compiler phases, so more errors may follow. Most of those left in core and priql are in macro and reflection code. For priql only the figure after the fixes was measured. The dal and platform modules need sources that the public export lacks.</p>
+    <p class="s3-muted">Checking stops before the later compiler phases, so more errors will follow: collections has one there. Most of those left in core and priql are in macro and reflection code. For priql only the figure after the fixes was measured. The dal and platform modules need sources that the public export lacks.</p>
   </section>
 
   <section class="s3-card" id="plugin" data-embeddable>
@@ -177,6 +177,14 @@
     <div class="s3-scroll"><table class="s3-table" data-source="syntax" data-row-key="feature">
       <thead><tr><th data-field="feature">Syntax</th><th data-field="plain213">2.13</th><th data-field="cross213">2.13 cross</th><th data-field="scala3">3</th><th data-field="view">Suggestion</th></tr></thead>
       <tbody data-draw="syntax-rows"></tbody></table></div>
+  </section>
+
+  <section class="s3-card" id="policy" data-embeddable>
+    <h2 class="s3-h" id="policy-title">What to allow once 2.13 is gone</h2>
+    <p class="s3-muted">A proposal, so that the IDE, debugger and incremental compiler keep working well. It is based on open IntelliJ issues and on running the plugin's code outside the IDE.</p>
+    <div class="s3-scroll"><table class="s3-table" data-source="policy" data-row-key="feature">
+      <thead><tr><th data-field="feature">Feature</th><th data-field="policy">Proposal</th><th data-field="reason">Why</th></tr></thead>
+      <tbody data-draw="policy-rows"></tbody></table></div>
   </section>
 
   <section class="s3-card" id="risks" data-embeddable>
@@ -291,6 +299,7 @@ dash.draw('cost-map', (el) => {
 });
 rows('decisions-rows', 'decisions', ['decision', 'suggestion', 'affects']);
 rows('phases-rows', 'phases', ['phase', 'status', 'outcome']);
+rows('policy-rows', 'policy', ['feature', 'policy', 'reason']);
 rows('syntax-rows', 'syntax', ['feature', 'plain213', 'cross213', 'scala3', 'view']);
 document.querySelectorAll('.s3-key-a').forEach((e) => { e.style.background = 'var(--cds-chart-muted)'; });
 document.querySelectorAll('.s3-key-b').forEach((e) => { e.style.background = dash.colors[0]; });
