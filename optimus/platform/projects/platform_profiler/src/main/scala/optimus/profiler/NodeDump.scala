@@ -17,6 +17,7 @@ import java.util.Base64
 import optimus.core.CoreHelpers
 import optimus.graph.NodeTask
 import optimus.platform.storable.Entity
+import optimus.platform.storable.entityInternals
 import com.fasterxml.jackson.core.io.JsonStringEncoder
 
 import scala.beans.BeanProperty
@@ -61,8 +62,8 @@ class NodeDump() {
           case _               => null
         }
         if ((entity ne null) && !entity.dal$isTemporary) {
-          vt = entity.validTime.toString
-          tt = entity.txTime.toString
+          vt = entityInternals(entity).validTime.toString
+          tt = entityInternals(entity).txTime.toString
         }
       }
 

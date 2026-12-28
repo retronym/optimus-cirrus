@@ -114,7 +114,7 @@ trait EntitySerialization extends StorableSerializer {
             if (getEntityRef(ie) eq null) {
               val newRef = UUIDReferenceGenerator.generateTemporaryEntityReference()
               if (allowMutation)
-                ie.dal$entityRef = newRef
+                ie.dal$entityRef_=(newRef)
               entityRefs += ie -> newRef
             }
             val os: InliningOutputStream =

@@ -184,9 +184,9 @@ object EmbeddablePicklers extends StorableSerializer {
       val values = ecb.toArray(t)
       var i = 0
       while (i < picklers.length) {
-        val (fname, pickler: Pickler[AnyRef] @unchecked) = picklers(i)
+        val (fname, pickler) = picklers(i)
         os.writeFieldName(fname)
-        os.write(values(i), pickler)
+        os.write(values(i), pickler.asInstanceOf[Pickler[AnyRef]])
         i += 1
       }
     }

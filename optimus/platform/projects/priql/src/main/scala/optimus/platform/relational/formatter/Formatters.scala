@@ -65,7 +65,7 @@ abstract class Formatter {
   protected def widths(rows: Iterable[Seq[String]], names: Seq[String]): Seq[Int]
 
   protected def tabulator[T: Tabulator] = implicitly[Tabulator[T]]
-  protected object Tabulator extends Tiers
+  object Tabulator extends Tiers
 
   protected def tabulateStringMap[Row](
       rs: Iterable[Map[String, Row]]

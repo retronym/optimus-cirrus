@@ -126,7 +126,7 @@ final case class TransactionEventSignalUpdate[+V <: BusinessEvent](
     streamId: String,
     tt: Instant,
     override val data: TransactionEventChangedSignal[V],
-    protected[reactive] val commitId: Long
+    private[reactive] val commitId: Long
 ) extends TransactionEventSignalAsEvent[V]
 
 sealed trait TransactionEventChangedSignal[+V <: BusinessEvent] {
@@ -155,7 +155,7 @@ sealed trait TransactionEntityChangedSignal[+V] {
 final case class TransactionEntityInsertedSignal[+V <: Entity](
     eventId: BusinessEventReference,
     value: V,
-    protected[reactive] val commitId: Long
+    private[reactive] val commitId: Long
 ) extends TransactionEntityChangedSignal[V] {
   override val id: EntityReference = value.dal$entityRef
 }

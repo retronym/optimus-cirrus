@@ -39,7 +39,7 @@ trait ZkUtilsProvider {
       kerberos: Boolean,
       curator: Option[CuratorFramework] = None): ZkaContext
 
-  private[optimus] def createZkaContext(
+  def createZkaContext(
       rootContext: ZkaContext,
       subPath: String,
       ensurePathCreated: Boolean = true): ZkaContext
@@ -63,29 +63,29 @@ trait ZkUtilsProvider {
 
   def isTestMode(mode: String): Boolean
 
-  private[optimus] def unregisterContexts(): Unit
+  def unregisterContexts(): Unit
 
-  private[optimus] def legacyZkLeaderElectionBaseNode: String
+  def legacyZkLeaderElectionBaseNode: String
 
-  private[optimus] def modernZkLeaderElectionBaseNode: String
+  def modernZkLeaderElectionBaseNode: String
 
-  private[runtime] def legacyElectionNodeFilter(node: String): Boolean
+  def legacyElectionNodeFilter(node: String): Boolean
 
-  private[optimus] def waitZdwForInitialization(
+  def waitZdwForInitialization(
       zdw: ZkaDirectoryWatcher,
       watchedPath: String,
       rootContext: ZkaContext,
       timeout: Long): Boolean
 
-  private[optimus] def createVersioningServerZkUri(rootContext: ZkaContext, instance: String): String
+  def createVersioningServerZkUri(rootContext: ZkaContext, instance: String): String
 
-  private[optimus] def versioningKeyAttributeName: String
+  def versioningKeyAttributeName: String
 
-  private[optimus] def getServiceDiscoveryLeaderElectionBaseNode(mode: String, leName: String): String
+  def getServiceDiscoveryLeaderElectionBaseNode(mode: String, leName: String): String
 
-  private[optimus] def getSilverKingServicesNode(mode: String, leName: String): String
+  def getSilverKingServicesNode(mode: String, leName: String): String
 
-  private[optimus] def watcherTimeout: Int
+  def watcherTimeout: Int
 
 }
 

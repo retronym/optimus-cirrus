@@ -33,6 +33,7 @@ import optimus.graph.diagnostics.PNodeTask
 import optimus.platform.ScenarioStack
 import optimus.platform.Tweak
 import optimus.platform.storable.EntityPrettyPrintView
+import optimus.platform.storable.entityInternals
 import optimus.profiler.ui.SClipboard
 import optimus.profiler.extensions.PNodeTaskExtension._
 
@@ -156,15 +157,15 @@ private[debugger] class DebuggerViewModel(val interpreter: HtmlInterpreters.Type
     val resultEntity = review.task.resultEntity
     if ((resultEntity ne null) && !resultEntity.dal$isTemporary) {
       hb.namedGroup("TemporalInfo", separateBy = 2) {
-        if (resultEntity.isTxValidTime) {
+        if (entityInternals(resultEntity).isTxValidTime) {
           hb ++= TimeHeader("ValidTime = TransactionTime")
-          hb ++= TimeValue(resultEntity.txTime.toString)
+          hb ++= TimeValue(entityInternals(resultEntity).txTime.toString)
         } else {
           hb ++= TimeHeader("ValidTime")
-          hb ++= TimeValue(resultEntity.validTime.toString)
+          hb ++= TimeValue(entityInternals(resultEntity).validTime.toString)
           hb.newLine()
           hb ++= TimeHeader("TransactionTime")
-          hb ++= TimeValue(resultEntity.txTime.toString)
+          hb ++= TimeValue(entityInternals(resultEntity).txTime.toString)
         }
       }
 

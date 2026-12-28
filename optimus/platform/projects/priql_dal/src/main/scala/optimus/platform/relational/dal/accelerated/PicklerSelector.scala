@@ -360,11 +360,11 @@ object PicklerSelector {
   }
 
   def getTupleUnpickler(target: Class[_], info: TypeInfo[_]): Option[Unpickler[_]] = {
-    def getTypeParamsUnpickler(typeParamsCount: Int): Vector[Unpickler[_]] = {
+    def getTypeParamsUnpickler(typeParamsCount: Int): Vector[Unpickler[Any]] = {
       if (info.typeParams.length != typeParamsCount)
         throw new RelationalUnsupportedException(
           s"Expect $typeParamsCount typeParams in ${info.runtimeClassName} but got ${info.typeParams.length}")
-      info.typeParams.iterator.map(getUnpickler).toVector
+      info.typeParams.iterator.map(t => getUnpickler(t).asInstanceOf[Unpickler[Any]]).toVector
     }
 
     target match {

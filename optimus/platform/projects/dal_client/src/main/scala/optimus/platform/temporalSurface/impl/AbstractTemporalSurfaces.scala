@@ -451,7 +451,7 @@ trait FixedLeafTemporalSurfaceImpl extends FixedTemporalSurface with LeafTempora
   override protected def descriptionSummary(sep: String): String = descriptionDetail(sep)
 
   // transient lazy vals as there are not required for all use cases, but may are still good to cache when generated
-  @transient final protected[optimus] lazy val currentTemporality = QueryTemporality.At(vt, tt)
+  @transient final private[optimus] lazy val currentTemporality = QueryTemporality.At(vt, tt)
 }
 
 /**

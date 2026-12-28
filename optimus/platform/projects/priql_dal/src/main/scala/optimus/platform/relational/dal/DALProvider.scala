@@ -312,7 +312,7 @@ object DALProvider {
           case i =>
             unpicklerOpt.getOrElse(PicklerSelector.getUnpickler(i)) match {
               case _: IdentityUnpickler[_] => Some(Right(readFirstAnyValueOption))
-              case u                       => Some(Left(readFirstAnyValueAndUnpickleOption(new OptionUnpickler(u))))
+              case u                       => Some(Left(readFirstAnyValueAndUnpickleOption(new OptionUnpickler(u.asInstanceOf[Unpickler[Any]]))))
             }
         }
       case c: ColumnElement =>

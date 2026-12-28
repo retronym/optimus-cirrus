@@ -70,7 +70,7 @@ class KnowableUnpickler[T: Manifest](private[optimus] val innerUnpickler: Unpick
     case s: collection.Seq[_] if s.length == 1 && s(0).asInstanceOf[Int] == Constants.Unknown       => Unknown()
     case s: collection.Seq[_] if s.length == 2 && s(0).asInstanceOf[Int] == Constants.Known =>
       Known(innerUnpickler.unpickle(s(1), ctxt))
-    case o => throw new UnexpectedPickledTypeException(implicitly[Manifest[Knowable[T]]], pickled.getClass)
+    case o => throw new UnexpectedPickledTypeException(Manifest.classType[Knowable[T]](classOf[Knowable[T]], manifest[T]), pickled.getClass)
   }
 }
 
@@ -190,7 +190,7 @@ class OptionUnpickler[T: Manifest](val innerUnpickler: Unpickler[T]) extends Unp
     case s: collection.Seq[_] if s.length == 1 => Some(innerUnpickler.unpickle(s.head, ctxt))
     case s: collection.Seq[_] if s.isEmpty     => None
     case r: AnyRef                             => Some(innerUnpickler.unpickle(r, ctxt))
-    case _ => throw new UnexpectedPickledTypeException(implicitly[Manifest[Option[T]]], pickled.getClass)
+    case _ => throw new UnexpectedPickledTypeException(Manifest.classType[Option[T]](classOf[Option[T]], manifest[T]), pickled.getClass)
   }
 }
 
@@ -391,6 +391,7 @@ trait DefaultUnpicklers extends UnpicklersLow1 {
   def treeMapUnpickler[T: Manifest: Ordering, V: Manifest](
       innerT: Unpickler[T],
       innerV: Unpickler[V]): Unpickler[TreeMap[T, V]] = {
+    implicit val entry: Manifest[(T, V)] = Manifest.classType(classOf[(T, V)], manifest[T], manifest[V])
     val inner = tuple2Unpickler(innerT, innerV)
     collUnpickler[(T, V), immutable.TreeMap[T, V]](inner)
   }

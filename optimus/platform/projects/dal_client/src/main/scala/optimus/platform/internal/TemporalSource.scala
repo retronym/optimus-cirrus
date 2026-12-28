@@ -29,7 +29,7 @@ object TemporalSource {
   private[optimus] val validTimeMarker = Marker[Instant](this, MarkerResolvers.validTimeMarker.asMarkerResolver)
   private[optimus] val transactionTimeMarker =
     Marker[Instant](this, MarkerResolvers.transactionTimeMarker.asMarkerResolver)
-  private[optimus] val loadContextMarker = Marker(this, MarkerResolvers.loadContextMarker.asMarkerResolver)
+  private[optimus] val loadContextMarker = Marker[Nothing](this, MarkerResolvers.loadContextMarker.asMarkerResolver)
 
   private[optimus] val validTimeStoreMarker =
     Marker(this, MarkerResolvers.validTimeStoreMarker.asMarkerResolver).asInstanceOf[PropertyNode[Instant]]

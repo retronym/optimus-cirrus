@@ -110,8 +110,8 @@ object TickableContexts {
   final private[optimus] class TrackingBranchTemporalSurface(
       val scope: TemporalSurfaceScopeMatcher,
       val children: List[TemporalSurface],
-      override protected[optimus] val tag: Option[String],
-      override protected[optimus] val sourceLocation: SourceLocation)
+      override private[optimus] val tag: Option[String],
+      override private[optimus] val sourceLocation: SourceLocation)
       extends BranchTemporalSurfaceImpl {
 
     def canTick: Boolean = true
@@ -132,8 +132,8 @@ object TickableContexts {
   private[optimus] final class TrackingBranchTemporalContext(
       val scope: TemporalSurfaceScopeMatcher,
       val children: List[TemporalSurface],
-      override protected[optimus] val tag: Option[String],
-      override protected[optimus] val sourceLocation: SourceLocation)
+      override private[optimus] val tag: Option[String],
+      override private[optimus] val sourceLocation: SourceLocation)
       extends BranchTemporalSurfaceImpl
       with TickableTemporalContext
       with TemporalContextImpl
@@ -158,7 +158,7 @@ object TickableContexts {
     private[optimus] val initialTransactionTime: Instant
     private[optimus] val endTransactionTime: Instant
 
-    protected[optimus] val currentTemporality: QueryTemporality.At = {
+    private[optimus] val currentTemporality: QueryTemporality.At = {
       QueryTemporality.At(validTime = TimeInterval.Infinity, txTime = initialTransactionTime)
     }
 

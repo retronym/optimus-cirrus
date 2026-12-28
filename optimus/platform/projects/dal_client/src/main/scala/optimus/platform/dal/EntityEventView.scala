@@ -269,7 +269,7 @@ object EntityEventModule {
       .map(_.eref)
       .getOrElse(throw new EmptyBitemporalSpaceException(rtt))
 
-    @node @scenarioIndependent def all =
+    @node @scenarioIndependent def all: Seq[EntityRectangleImpl[A]] =
       data.toSeq
         .map { case SelectSpaceResult.Rectangle(txInterval, vtInterval, vref, eref, peOpt) =>
           EntityRectangleImpl[A](eref, vref, rtt, vtInterval, txInterval, peOpt)

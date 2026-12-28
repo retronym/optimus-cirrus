@@ -279,7 +279,7 @@ final case class NodeFormatUI(
               hb ++= Annotation(s"[$id]").noSeparator()
             }
           }
-          hb ++= ("AnnotatedValue", safeToString(a, "..."))
+          hb ++= ("AnnotatedValue", safeToString((a, "...")))
         }
 
         hb ++= ("NodeName", formatName(node))

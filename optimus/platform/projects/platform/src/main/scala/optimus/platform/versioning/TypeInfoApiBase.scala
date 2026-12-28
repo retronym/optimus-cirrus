@@ -83,7 +83,7 @@ private[optimus] trait TypeInfoApiBase {
       metadata
         .groupBy { case (_, field) => field.name }
         .map { case (name, values) =>
-          val (_, fieldMetadata) = values.minBy {
+          val (_, fieldMetadata) = values.minBy[Int] {
             // It will give the most generic field type since baseClasses is ordered
             case (symbol, _) => baseClassLookup(symbol.owner)
           }

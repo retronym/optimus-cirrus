@@ -191,7 +191,7 @@ abstract class DALFormatterBase extends DbQueryTreeVisitor {
     }
   }
 
-  protected final def getExpression(element: RelationElement): Expression = {
+  protected[dal] final def getExpression(element: RelationElement): Expression = {
     element match {
       case null                    => null
       case ExpressionElement(expr) => expr

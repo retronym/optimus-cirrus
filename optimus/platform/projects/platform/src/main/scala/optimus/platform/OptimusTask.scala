@@ -161,7 +161,7 @@ trait OptimusTask {
   protected def contextClassLoaderOverride: Option[ClassLoader] = None // hook for possible overrides
 
   protected def runtimeConfig: RuntimeConfiguration = {
-    if (appId == null || appId.isUnknown) throw new IllegalArgumentException("appId is mandatory")
+    if (appId.isUnknown) throw new IllegalArgumentException("appId is mandatory")
     GridProfilerUtils.setAppIdForCrumbs(appId.underlying)
 
     var conf = runtimeConfigurationFactory.getClientRuntimeConfigurationFromDalLocation(dalLocation, appId, zone)
