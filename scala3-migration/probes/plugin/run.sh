@@ -4,7 +4,7 @@ export JAVA_HOME=~/.sdkman/candidates/java/21.0.12+1.1-tem; export PATH=$JAVA_HO
 [ -s $S/plug/cp-$V ] || scala-cli compile --server=false -S 3.9.0 --dependency org.scala-lang:scala3-compiler_3:$V --print-class-path $S/plug/empty 2>/dev/null | tail -1 > $S/plug/cp-$V
 CP=$(cat $S/plug/cp-$V); O=$(mktemp -d $S/plug/run-$V-XXXX); mkdir -p $O/{plug,lib,a,b,la,lb}; echo "output: $O"
 D(){ java -cp "$CP" dotty.tools.dotc.Main -color:never "$@"; }
-D -classpath "$CP" -d $O/plug src/EntityProbe.scala || exit 1
+D -classpath "$CP" -d $O/plug src/EntityProbe.scala src/OptimusEntities.scala || exit 1
 cp res/plugin.properties $O/plug/
 javac -d $O/lib user/loom.java user/nodeA.java || exit 1; D -classpath "$CP:$O/lib" -d $O/lib user/Lib.scala || exit 1
 D -classpath "$CP:$O/lib" -Xplugin:$O/plug -Ycheck:optimus_generatenodemethods -d $O/a user/A.scala || exit 1
@@ -14,11 +14,12 @@ X(){ D -classpath "$CP:$O/lib$1" -Xplugin:$O/plug "${@:2}"; }
 sub(){ echo "--- $1"; }
 sub "synthesized apply is what Args(1) calls"; javap -p -c -cp $O/b 'b.Main$' | grep -oE 'Method a/Args\$?\.(apply|"<init>")[^ ]*' | sort | uniq -c
 sub "super and protected targets"; javap -p -c -cp $O/b b.Sub | grep -E 'invoke.*\$queued' | sed 's/^ *[0-9]*: //;s/#[0-9]*//' | sort | uniq -c
-mkdir -p $O/{early,api,pa,il,iu,pb,ide,inc/1,inc/2,inc/3,inc/o}
+mkdir -p $O/{lil,liu,early,api,pa,il,iu,pb,ide,inc/1,inc/2,inc/3,inc/o}
 { sub "inline across runs"; X "" -d $O/il user/InlLib.scala && X ":$O/il" -d $O/iu user/InlUse.scala && java -cp "$CP:$O/lib:$O/il:$O/iu" inluse.Use; } > $O/1.txt 2>&1 &
 { sub "loom metadata, all phases checked"; X "" -P:entityprobe:loom -Ycheck:all -d $O/la user/A.scala > $O/la.log 2>&1 || grep -v '^checking' $O/la.log | head -20
 X ":$O/la" -P:entityprobe:loom -Ycheck:all -d $O/lb user/B.scala > $O/lb.log 2>&1 || grep -v '^checking' $O/lb.log | head -20
-D -classpath "$CP" -d $O/plug src/CheckLoom.scala; java -cp "$CP:$O/plug" probe.CheckLoom $O/la $O/lb
+X "" -P:entityprobe:loom -Ycheck:all -d $O/lil user/InlLib.scala > $O/lil.log 2>&1 && X ":$O/lil" -P:entityprobe:loom -Ycheck:all -d $O/liu user/InlUse.scala > $O/liu.log 2>&1 || grep -hv '^checking' $O/lil.log $O/liu.log | head -20
+D -classpath "$CP" -d $O/plug src/CheckLoom.scala; java -cp "$CP:$O/plug" probe.CheckLoom $O/la $O/lb; java -cp "$CP:$O/plug" probe.CheckLoom $O/lil $O/liu
 javap -p -v -cp $O/lb 'b.Main$' | grep -A8 'RuntimeInvisibleAnnotations' | grep -E 'lambdas|lcn'; javap -p -cp $O/lb 'b.Main$' | grep anonfun; } > $O/2.txt 2>&1 & wait
 cat $O/1.txt $O/2.txt
 { sub "pipelined: downstream sees only early TASTy"
