@@ -578,7 +578,7 @@ rows('routes-rows', 'routes', ['route', 'use_for', 'why', 'effort', 'state']);
 dash.draw('shim-items', (box) => {
   const g = dash.data('items');
   if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The results could not be loaded.' : '—'; return; }
-  const ids = ['facade', 'facade-scale', 'race', 'f-facade-cost', 'f-order', 'r-facade', 'w-facade', 'w-race'], by = new Map(g.data.map((i) => [i.id, i]));
+  const ids = ['facade', 'facade-scale', 'race', 'f-facade-cost', 'f-order', 'f-synthetic', 'f-reflect-odd', 'f-toolbox', 'r-facade', 'w-facade', 'w-race'], by = new Map(g.data.map((i) => [i.id, i]));
   box.replaceChildren(...ids.map((k) => by.get(k)).filter(Boolean).map((i) => el('div', 's3-ev', node(i, KIND[i.kind]), el('div', '', i.result || i.text), el('div', 's3-small', i.limits))));
 });
 rows('gaps-rows', 'gaps', ['gap', 'effect', 'also_on_213', 'state', 'workaround']);
