@@ -356,7 +356,11 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - DONE: loom metadata for lambdas that the compiler moves to an outer class.
 - Not ported: 2.13 makes a node of a default argument that calls nodes. On Scala 3 it stays an ordinary method, which gives the same value.
 - Not ported: `meta.json`, which holds the catalogue data of `@meta` annotations.
-- Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.
+- DONE: by-name tweaks. `Tweaks.byName(a := b)` has to keep `b` as code, or a tweak that is used in a later scenario silently gets an old value.
+- DONE: the checks that stop wrong results, about 170 of the 241 errors that the 2.13 plugin can report. Both plugins take their messages and numbers from the same `alarms` sources. `probes/checks` holds 154 small programs; both compilers reject or warn about 151 of them with the same number. The platform, `priql` and the examples compile without a false error, and the warnings that are ported appear at the same lines as on 2.13, apart from two.
+- The three other programs: Scala 3 reports a `def` that overrides a `val` itself, and `return` and reserved parameter names in nodes just work, because loom generates no class per node. User code can't use either while 2.13 compiles it.
+- Not ported: failures inside the 2.13 plugin's own phases, which don't apply; coding standards and API rules (`CodingStandards`, `GeneralAPICheck`, `OAPICheck`), which can become lint rules; `@meta`, location tags, full text search, and which types a projected index can hold. While 2.13 compiles the same sources it reports all of these. The last three have to be ported before it goes.
+- Not ported: the 2.12 rewriter and position validator.
 
 Loom mode on 2.13 already skips the warnings for sync code calling async code (`AsyncGraphComponent.scala:652`). Decide whether Scala 3 restores them.
 

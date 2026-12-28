@@ -4,6 +4,8 @@ import dotty.tools.dotc.*
 import ast.untpd, untpd.*
 import core.*, Contexts.*, Names.*, StdNames.*, Flags.*, Decorators.*, Constants.*
 import util.SourceFile, util.Spans.Span
+import optimus.tools.scalacplugins.entity.reporter.OptimusErrors
+import Alarms.alarm
 
 /** What the companion of an entity or event gets for each @key and @indexed member: foo$keyInfo, which finds entities by the value of
  *  foo, and for a @key also makeKey, get and getOption. The types come from the property infos, so this runs before typer. */
@@ -50,7 +52,7 @@ abstract class KeyMembers:
 
   def members(cd: TypeDef, stats: List[Tree], self: Tree, defined: Set[String])(using Context): List[Tree] =
     val keyed = stats.collect { case d: ValOrDefDef if isKeyed(d) => d }
-    if keyed.count(isKey) > 1 then report.error("an entity has at most one key that is not secondary", cd.srcPos)
+    if keyed.count(isKey) > 1 then alarm(OptimusErrors.MULTI_PRIMARY_KEY(if isEvent(cd) then "Event" else "Entity", cd.name), cd.srcPos)
     val inherited = collection.mutable.LinkedHashSet[String]()
     val own = stats.collect { case d: ValDef => d.name.toString }.toSet
     keyed.flatMap(d => new Keyed(cd, d, self, own, inherited).trees).filter { case d: MemberDef => !defined(d.name.toString); case _ => true }
@@ -76,7 +78,7 @@ abstract class KeyMembers:
     private val parts: List[Tree] = d match
       case v: ValDef => Ident(v.name) :: Nil
       case dd: DefDef =>
-        if dd.paramss.nonEmpty then report.error("a key or index has no parameters", d.srcPos)
+        if dd.paramss.nonEmpty then alarm(OptimusErrors.KEY_INDEX_MUST_PARAMLESS_DEF(), d.srcPos)
         def strip(t: Tree): Tree = t match { case Block(Nil, e) => strip(e); case Parens(e) => strip(e); case _ => t }
         strip(dd.rhs) match
           case Tuple(ts) => ts.map(strip)
@@ -84,7 +86,7 @@ abstract class KeyMembers:
           case t @ (_: Ident | _: Select) => t :: Nil
           case t @ Apply(Select(_, n), _) if n.toString == "map" => t :: Nil
           case t if t.isEmpty => t :: Nil
-          case t => report.error("a key or index is a property, a path from one, or a tuple of these", d.srcPos); Nil
+          case t => alarm(OptimusErrors.CANT_GENERATE_INDEX(t.show), d.srcPos); Nil
 
     private def isOwnProperty(t: Tree) = t match { case Ident(n) => n.isTermName; case Select(_: This | _: Super, _) => true; case _ => false }
     private def onValue(t: Tree): Tree = t match

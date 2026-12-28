@@ -6,7 +6,7 @@ IJ=${IJ:-$(ls -d ~/Library/Application\ Support/JetBrains/IntelliJIdea*/plugins/
 D() { $J/java -Xss8m -cp "$L3" dotty.tools.dotc.Main -color:never -usejavacp "$@"; }
 IJP=$IJ/lib/jps/compiler-plugin-3.3.jar; mkdir -p $W/{plug,lib,a,dec,dec2,qlib,quser,flags}
 echo "Scala plugin: $(unzip -p "$IJ/lib/pluginXml.jar" META-INF/plugin.xml 2>/dev/null | grep -m1 -o '<version>[^<]*')"
-{ D -nowarn -d $W/plug $(ls $P/plugin/src/*.scala | grep -vE '/(Api|CheckLoom|Ide)\.scala'); cp $P/plugin/res/plugin.properties $W/plug/
+{ bash $P/plugin/build.sh "$L3" $W/plug
 $J/javac -d $W/lib $P/plugin/user/*.java; D -classpath $W/lib -d $W/lib $P/plugin/user/Lib.scala; touch $W/lib.done
 D -classpath $W/lib -Xplugin:$W/plug -d $W/a $H/Entity.scala
 D -classpath "$IJ/lib/scalaCommunity.jar" -d $W/dec $H/Decompile.scala

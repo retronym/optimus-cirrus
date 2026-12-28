@@ -75,7 +75,6 @@ nodes | optimus/platform/dal/TemporalContextAPI | calls TemporalSource$.validTim
 nodes | optimus/platform/dal/TemporalContextAPI | calls TemporalSource$.validTimeStore | 0 | 1
 nodes | optimus/platform/relational/internal/FlatMapPriqlGrouppedIterator | calls FlatMapPriqlGrouppedIterator.fill | 0 | 1
 nodes | optimus/platform/temporalSurface/impl/EntityQueryDataImpl | lifted lambdas | 6 | 4
-nodes | optimus/profiler/Generic | lifted lambdas | 2 | 0
 implicits | optimus/examples/platform03/relational/Aggregation | BOOLEAN | 1 | 0
 implicits | optimus/examples/platform03/relational/Aggregation | STRING | 6 | 8
 implicits | optimus/examples/platform03/relational/Data | BOOLEAN | 2 | 1

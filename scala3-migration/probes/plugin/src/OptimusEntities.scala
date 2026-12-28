@@ -4,6 +4,9 @@ import dotty.tools.dotc.*
 import ast.tpd
 import core.*, Contexts.*, Names.*, StdNames.*, Symbols.*, Types.*, Flags.*, Decorators.*, Constants.*
 import Annotations.*, NameOps.*
+import optimus.tools.scalacplugins.entity.reporter.OptimusErrors.*
+import optimus.tools.scalacplugins.entity.reporter.OptimusNonErrorMessages.UNUSED_ALSO_SET
+import Alarms.alarm
 
 /** The members that Optimus core expects of an entity and its companion, beyond the nodes themselves. They are added after
  *  pickling, as on 2.13. Covers entity and event classes, and entity objects. */
@@ -153,14 +156,14 @@ class OptimusEntities(nodes: Nodes):
     for h <- cls.info.decls.toList if h.is(Method) && h.name.toString.endsWith("_:=") do
       val name = h.name.toString.stripSuffix("_:=").toTermName
       tweakable(cls, name) match
-        case None => if !(h.is(Override) && cls.baseClasses.exists(tweakable(_, name).isDefined)) then report.error(s"Unused also-set ${h.name}, no corresponding tweakable node", h.srcPos)
+        case None => if !(h.is(Override) && cls.baseClasses.exists(tweakable(_, name).isDefined)) then alarm(UNUSED_ALSO_SET(h.name, "no corresponding tweakable node"), h.srcPos)
         case Some(node) =>
           val expected = node.info.finalResultType.widenExpr :: node.info.stripPoly.paramInfoss.flatten
           val found = h.info.stripPoly.paramInfoss.flatten
           if !found.corresponds(expected)((f, e) => TypeErasure.erasure(f) =:= TypeErasure.erasure(e)) then
-            report.error(s"Incorrect tweak handler parameter type(s): required (${expected.map(_.show).mkString(", ")}), found (${found.map(_.show).mkString(", ")})", h.srcPos)
+            alarm(WRONG_TWEAK_HANDLER_PARAM_TYPE(expected.map(_.show).mkString(", "), found.map(_.show).mkString(", ")), h.srcPos)
           if h.info.finalResultType.classSymbol != requiredClass("scala.collection.immutable.Seq") then
-            report.error(s"Incorrect tweak handler return type: required Seq[Tweak], found ${h.info.finalResultType.show}", h.srcPos)
+            alarm(WRONG_TWEAK_HANDLER_RETURN_TYPE(h.info.finalResultType.show), h.srcPos)
 
   /** @stored(childToParent = true) needs a set of stored entities. */
   private def checkLinked(cls: ClassSymbol)(using Context): Unit =
@@ -169,7 +172,7 @@ class OptimusEntities(nodes: Nodes):
       val tp = s.info.finalResultType.widenExpr.dealias
       val isSet = List("scala.collection.immutable.Set", "optimus.platform.CovariantSet").exists(n => { val c = getClassIfDefined(n); c.exists && tp.derivesFrom(c) })
       if !(isSet && tp.argInfos.headOption.exists { a => val c = a.hiBound.classSymbol; isEntity(c) && isStored(c) }) then
-        report.error("@stored(childToParent=true) val must be an immutable.Set or optimus.platform.CovariantSet of an @stored @entity type", s.srcPos)
+        alarm(CHILD_PARENT_MUST_BE_SET(), s.srcPos)
 
   /** The property info of a node, which is in the companion of its class, or beside the node in an entity object. */
   def infoOf(node: Symbol)(using Context): Option[Symbol] =
@@ -240,8 +243,23 @@ class OptimusEntities(nodes: Nodes):
       New(tree.tpe.widen, name :: flags :: cls.primaryConstructor.info.stripPoly.firstParamTypes.drop(2).map(_ => ref(defn.NilModule))).withSpan(tree.span)
     case _ => liftTweak(tree, lift)
 
+  /** Whether x.foo := v is expected here, and whether v is then evaluated at once. By default it is; Tweaks.byName keeps v as code, to be
+   *  evaluated where the tweak is used. */
+  private case class TweakMode(expected: Boolean, byValue: Boolean, strict: Boolean)
+  private val tweakMode = util.Property.Key[TweakMode]()
+  def prepareApply(tree: Apply)(using Context): Context =
+    val m = tree.fun.symbol
+    if !m.exists || !m.is(Method) then ctx
+    else
+      val old = ctx.property(tweakMode).getOrElse(TweakMode(false, true, false))
+      var mode = old
+      if !tree.fun.isInstanceOf[Apply] && hasAnnot(m, "expectingTweaks") then mode = mode.copy(expected = true)
+      if hasAnnot(m, "nodeLiftByValue") then mode = mode.copy(byValue = true, strict = true)
+      else if hasAnnot(m, "nodeLiftByName") then mode = mode.copy(byValue = false, strict = true)
+      if mode == old then ctx else ctx.fresh.setProperty(tweakMode, mode)
+
   /** What optimus_nodelift does for tweaks: the target of a tweak is the node x.foo$newNode(..) instead of its value,
-   *  and x.foo := v passes v evaluated. */
+   *  and x.foo := v passes v evaluated unless the tweak is by name. */
   private def liftTweak(tree: Apply, lift: Context ?=> (Tree, String) => Option[Tree])(using Context): Tree =
     val Apply(fun, args) = tree
     val m = fun.symbol
@@ -255,17 +273,22 @@ class OptimusEntities(nodes: Nodes):
         val target = m.owner.info.decl((m.name.toString + suffix).toTermName).alternatives.map(_.symbol)
           .find(_.info.stripPoly match { case mt: MethodType => mt.paramInfos.size == all.size && !mt.resType.isInstanceOf[MethodType]; case _ => false })
         target match
-          case None => report.error(s"no ${m.name}$suffix with ${all.size} parameters in ${m.owner.show}", tree.srcPos); tree
+          case None => alarm(NODELIFT_NOMATCH(s"${m.owner.show}.${m.name}$suffix with ${all.size} parameters"), tree.srcPos); tree
           case Some(target) =>
             val lifted = all.zip(target.info.stripPoly.firstParamTypes).map((a, p) => if p.derivesFrom(requiredClass(node)) then lift(a, own) else Some(a))
-            if lifted.contains(None) then { report.error("only a node can be tweaked", all(lifted.indexOf(None)).srcPos); tree }
+            if lifted.contains(None) then { { val a = all(lifted.indexOf(None)); alarm(LIFT_NONTWEAK(a.show), a.srcPos) }; tree }
             else replaceMethod(methPart0(fun), target).appliedToArgs(lifted.flatten).withSpan(tree.span)
-    else if hasAnnot(m, "tweakOperator") && m.info.stripPoly.firstParamTypes.headOption.exists(_.isInstanceOf[ExprType]) then
+    else if hasAnnot(m, "tweakOperator") then
+      val mode = ctx.property(tweakMode).getOrElse(TweakMode(false, true, false))
+      val byName = m.info.stripPoly.firstParamTypes.headOption.exists(_.isInstanceOf[ExprType])
+      if !mode.expected then alarm(USE_TWEAK_OPT_DIRECT(), tree.srcPos)
+      if !mode.byValue then return tree
+      if !byName then { if mode.strict then alarm(CANT_CONVERT_TO_BYVALUE(), tree.srcPos); return tree }
       val name = m.name.toString + "$withValue"
       val target = List(name, name.toTermName.encode.toString).map(n => m.owner.info.member(n.toTermName).symbol).find(_.exists)
       target match
         case Some(t) => cpy.Apply(tree)(replaceMethod(fun, t), args)
-        case None => report.error(s"no $name in ${m.owner.show}", tree.srcPos); tree
+        case None => alarm(NODELIFT_NOMATCH(s"${m.owner.show}.$name"), tree.srcPos); tree
     else tree
 
   private def allArgs(t: Tree): List[Tree] = t match { case Apply(f, as) => allArgs(f) ++ as; case _ => Nil }

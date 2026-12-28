@@ -11,9 +11,9 @@ Y="-nowarn -Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq"; 
 (cd $R && tar cf - -T $H/files.txt) | tar xf - -C $W/src; cp $H/stand-in.scala $H/main/Main.scala $W/src/; find $W/src -type f > $W/files; grep '\.java$' $W/files > $W/java
 two() { $J/java -Xss16m -Xmx4g -cp $L2 scala.tools.nsc.Main $Y -language:_ -Xplugin:$P -P:entity:enableStaging:true -P:entity:loom:true -cp $Q/out213:$D$L2 -d $W/a @$W/files > $W/a.log 2>&1; r=$?; echo "2.13: exit $r, $(grep -c ': error:' $W/a.log) errors"; }
 three() { $J/java -Xss16m -Xmx6g -cp $L3 dotty.tools.dotc.Main -color:never $Y -Xplugin:$Q/plug -P:entityprobe:optimus -P:entityprobe:loom -source:3.0-migration -Ycheck:all -language:implicitConversions,higherKinds,existentials,postfixOps,reflectiveCalls -classpath $D3 -d $W/c @$W/files3 > $W/c.log 2>&1; r=$?; echo "Scala 3: exit $r, $(grep -cE '^-- .*Error: ' $W/c.log) errors"; }
-mkdir -p $W/src3; find $W/src3 -type f -delete; cp -R $W/src/. $W/src3/; grep -rl 'scala\.reflect\.runtime' $W/src3 | xargs sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'; sed "s|^$W/src/|$W/src3/|" $W/files > $W/files3
 # dal_core is normally built without the entity plugin, which rejects this class and one more, StreamsConfig, that files.txt leaves out.
-sed -i 's/^final case class PathHashRepr/@embeddable &/; s/@embeddable final case class PathHashRepr/@optimus.platform.embeddable final case class PathHashRepr/' $W/src/optimus/platform/projects/dal_core/src/main/scala/optimus/platform/dsi/versioning/SlotMetadata.scala
+sed -i 's/^final case class PathHashRepr/@optimus.platform.embeddable &/' $W/src/optimus/platform/projects/dal_core/src/main/scala/optimus/platform/dsi/versioning/SlotMetadata.scala
+mkdir -p $W/src3; find $W/src3 -type f -delete; cp -R $W/src/. $W/src3/; grep -rl 'scala\.reflect\.runtime' $W/src3 | xargs sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'; sed "s|^$W/src/|$W/src3/|" $W/files > $W/files3
 two & three & wait
 $J/javac $JV -cp $W/c:$D3 -d $W/c @$W/java 2>&1 | grep -v '^Note' | tail -3; echo "javac: exit ${PIPESTATUS[0]}"; echo "$(wc -l < $W/files) files, $(find $W/c -name '*.class' | wc -l) classes on Scala 3"
 $J/javac $JV -cp $W/a:$D2 -d $W/a @$W/java 2>&1 | grep -v '^Note'

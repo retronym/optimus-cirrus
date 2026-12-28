@@ -7,6 +7,8 @@ import core.*, Contexts.*, Names.*, StdNames.*, Symbols.*, Types.*, Flags.*, Dec
 import Annotations.*, DenotTransformers.*, Denotations.*, NameKinds.*, NameOps.*
 import plugins.*
 import util.SourceFile
+import optimus.tools.scalacplugins.entity.reporter.OptimusErrors.*
+import Alarms.alarm
 
 /** Optimus-style entity transforms on stock dotc.
  *  -P:entityprobe:loom emits null bodies for the synthesized methods, as the 2.13 plugin does in loom mode.
@@ -19,7 +21,7 @@ class EntityProbe extends StandardPlugin:
     val api = if options.contains("optimus") then OptimusApi else ProbeApi
     val nodes = new Nodes(api)
     if ctx.mode.is(Mode.Interactive) then new AdjustAst(api) :: Nil
-    else new AdjustAst(api) :: new AutoAsync(nodes) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
+    else new AdjustAst(api) :: new TypedChecks(nodes) :: new AutoAsync(nodes) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
 
 /** The names the plugin looks for and refers to. */
 trait ApiNames:
@@ -59,7 +61,9 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
   override def run(using Context): Unit =
     keepOnGetters()
     val unit = ctx.compilationUnit
-    if !unit.isJava then unit.untpdTree = Adjust.transform(unit.untpdTree)
+    if !unit.isJava then
+      if api eq OptimusApi then new DefinitionChecks().traverse(unit.untpdTree)
+      if !ctx.reporter.hasErrors then unit.untpdTree = Adjust.transform(unit.untpdTree)
 
   private def simple(n: String) = n.substring(n.lastIndexOf('.') + 1)
   private def annot(md: MemberDef, n: String)(using Context): Option[Tree] = md.mods.annotations.find {
@@ -169,7 +173,6 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val t = cd.rhs.asInstanceOf[Template]
     def withValidTime(d: DefDef, mods: Modifiers): DefDef =
       val vals = d.paramss.collect { case vs @ ((_: ValDef) :: _) => vs; case Nil => Nil }
-      if vals.sizeIs > 1 then report.error("an event has one parameter list", d.srcPos)
       val vt = ValDef("validTime".toTermName, path("java.time.Instant", sp), term("optimus.platform.storeContext", sp)).withSpan(sp).withMods(mods)
       val clauses = if vals.isEmpty then d.paramss :+ List(vt) else d.paramss.init :+ (d.paramss.last.asInstanceOf[List[ValDef]] :+ vt)
       untpd.cpy.DefDef(d)(d.name, clauses.asInstanceOf[List[ParamClause]], d.tpt, d.rhs)
@@ -229,17 +232,15 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
 
   private val nested = new NestedInfos
   private def checkOwner(md: MemberDef)(using Context): Unit =
-    if nested.isLocal then report.error(s"Illegal method-local @${if isEvent(md) then "event" else "entity"} definition.", md.srcPos)
-    else if nested.isNested && isEvent(md) then report.error("Illegal inner @event definition.", md.srcPos)
-    else if nested.isNested && isStoredClass(md) then report.error(s"inner class ${md.name} must be @transient", md.srcPos)
+    if nested.isLocal then alarm(if isEvent(md) then METHOD_LOCAL_EVENT() else METHOD_LOCAL_ENTITY(), md.srcPos)
+    else if nested.isNested && isEvent(md) then alarm(INNER_EVENT(), md.srcPos)
+    else if nested.isNested && isStoredClass(md) then alarm(INNER_ENTITY_MUST_TRANSIENT(md.name), md.srcPos)
 
   /** The nodes of these names have a method foo_:=, which replaces a tweak of foo by others. */
   private def tweakHandlers(stats: List[Tree])(using Context): Set[String] =
     if api ne OptimusApi then Set.empty
     else
-      val names = stats.collect { case d: DefDef if d.name.toString.endsWith("_:=") => d.name.toString.stripSuffix("_:=") }.toSet
-      for case d: ValDef <- stats if names(d.name.toString) && hasAnnot(d, api.node) do report.error("@node val can't have a tweak handler", d.srcPos)
-      names
+      stats.collect { case d: DefDef if d.name.toString.endsWith("_:=") => d.name.toString.stripSuffix("_:=") }.toSet
 
   /** Overloaded nodes have no property info. */
   private def propertyNodes(stats: List[Tree])(using Context): List[ValOrDefDef] =
@@ -370,7 +371,6 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
         // @stored(childToParent = true): the children are stored apart from the parent, and can be used to look it up.
         val linked = annot(d, "optimus.platform.stored").exists { case Apply(_, args) => args.exists { case NamedArg(n, Literal(Constant(true))) => n.toString == "childToParent"; case _ => false }; case _ => false }
         val indexed = d match { case v: ValDef => keys.infoType(v, event); case _ => None }
-        if linked && indexed.isDefined then report.error("@stored(childToParent=true) val must not be @key/@indexed", d.srcPos)
         val keyed = indexed.orElse(Option.when(linked)(if !isNode then "linkedVal" else if propertyTweak then "linkedTwk" else "linked"))
         val sig = Select(List("optimus", "graph", if keyed.isEmpty then "PropertyInfoTypes" else "IndexPropertyInfoTypes").foldLeft(Ident(nme.ROOTPKG): Tree)((q, s) => Select(q, s.toTermName)),
           s"${keyed.getOrElse(if propertyTweak then "twk" else if isNode then "info" else "val")}${arity.sum}".toTermName)
@@ -598,6 +598,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
     arity.foldLeft((q1: Tree, given_)) { case ((f, rest), n) => (f.appliedToArgs(rest.take(n)), rest.drop(n)) }._1
 
   /** opt.Api.asNode(x.foo(1)) stands in for node lifting: it becomes x.foo$queued(1). */
+  override def prepareForApply(tree: Apply)(using Context): Context = if optimus then optimusEntities.prepareApply(tree) else ctx
   override def transformApply(tree: Apply)(using Context): Tree = if inQuote then tree else if optimus then optimusEntities.transformApply(tree, queued) else tree match
     case Apply(TypeApply(f, _), arg :: Nil) if f.symbol.name.toString == "asNode" => queued(arg, "$queued").getOrElse(tree)
     case _ => tree

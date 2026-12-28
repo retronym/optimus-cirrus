@@ -1,0 +1,154 @@
+20900 | key def is a node | reported | reported
+20901 | abstract key | reported | reported
+21002 | key on a node that a subclass can override | reported | reported
+21003 | private[this] index | reported | reported
+21004 | two keys | reported | reported
+21005 | unique index of an event | reported | reported
+21006 | index in an entity object | reported | reported
+21007 | key def with parameters | reported | reported
+21008 | key def that computes | reported | reported
+21012 | private index of an event | reported | reported
+21016 | index of an entity that is not stored | reported | reported
+21102 | backed and transient | reported | reported
+21100 | backed in a transient entity | reported | reported
+21101 | backed without a tweakable node | reported | reported
+21104 | backed with parameters | reported | reported
+21107 | backed val | reported | reported
+21108 | backed outside an entity | reported | reported
+21202 | private[this] node val | reported | reported
+21203 | private[this] node def | reported | reported
+21204 | node var | reported | reported
+21206 | tweakable node with a type parameter | reported | reported
+21207 | node and impure | reported | reported
+21208 | tweakable node outside an entity | reported | reported
+21302 | lazy val in an entity | reported | reported
+21303 | var in an entity | reported | reported
+21304 | entity case class | reported | reported
+21305 | entity in a method | reported | reported
+21308 | entity object with a schema version | reported | reported
+21309 | transient entity with a schema version | reported | reported
+21310 | abstract entity with a schema version | reported | reported
+21311 | negative schema version | reported | reported
+21312 | transient entity | reported | reported
+21315 | key and index on one val | reported | reported
+21320 | implicit entity | reported | reported
+21500 | event with two parameter lists | reported | reported
+21501 | event object | reported | reported
+21502 | event case class | reported | reported
+21503 | transient event | reported | reported
+21506 | index in a contained event | reported | reported
+21509 | abstract contained event | reported | reported
+21601 | async val | reported | reported
+21602 | node val outside an entity | reported | reported
+21604 | async and tailrec | reported | reported
+21605 | elevated in an entity | reported | reported
+21606 | givenRuntimeEnv outside a node | reported | reported
+21620 | node with too many parameters | reported | reported
+21621 | default for an unpickled value of another type | reported | reported
+21622 | embeddable that inherits equals | reported | reported
+21700 | stored private[this] val | reported | reported
+21701 | stored def | reported | reported
+21702 | stored val in an entity that is not stored | reported | reported
+21703 | transient val in a stored entity | reported | reported
+21800 | impure handler | reported | reported
+21804 | impure val | reported | reported
+21805 | impure and entersGraph | reported | reported
+21850 | handler val | reported | reported
+21866 | projected def with a parameter list | reported | reported
+21871 | reified def with a type parameter | reported | reported
+21900 | embeddable class that is not a case class | reported | reported
+21901 | embeddable object that is not a case object | reported | reported
+21906 | scenario independent and tweakable | reported | reported
+21907 | embeddable entity object | reported | reported
+21910 | node constructor | reported | reported
+21911 | only one of the constructors is a node | reported | reported
+21917 | entity with a repeated parameter | reported | reported
+21921 | stable class with its own equals | reported | reported
+21923 | stable class that inherits equals | reported | reported
+21925 | stable class that is not final | reported | reported
+21926 | embeddable class that is not final | reported | reported
+21927 | stable class inside a class | reported | reported
+21928 | embeddable class inside a class | reported | reported
+21929 | stable class with no parameters | reported | reported
+21932 | embeddable parameter outside the identity | reported | reported
+21942 | projected val in an entity that is not projected | reported | reported
+21943 | projected entity without a projected val | reported | reported
+21944 | projected val of an entity that is not stored | reported | reported
+21947 | projected event that is not final | reported | reported
+21867 | projected def that computes | reported | reported
+21945 | projected val that is not a parameter of an embeddable | reported | reported
+21970 | reified def that calls another | reported | reported
+21972 | reified def that is not final | reported | reported
+21990 | bitemporal entity that extends a monotemporal one | reported | reported
+22001 | tweakable node with a covariant type | reported | reported
+22006 | index that calls a method | reported | reported
+22003 | index of a path outside embeddables | reported | reported
+22005 | key of two members, one of them a node | reported | reported
+22007 | index that maps over entities | reported | reported
+22100 | untweakable node overrides a tweakable one | reported | reported
+22101 | default node overrides a tweakable one | reported | reported
+22102 | tweakable node overrides an untweakable one | reported | reported
+22103 | default node overrides an untweakable one | reported | reported
+22105 | node overrides a scenario independent one | reported | reported
+22106 | async def overrides a node | reported | reported
+22107 | override of a backed node | reported | reported
+22108 | tweakable node overrides one with another type | reported | reported
+22109 | overloaded node | reported | reported
+22111 | stored val hides a private one | reported | reported
+22112 | def overrides a val | reported | error overriding value m in class B of type Int;
+22201 | plain def overrides a node | reported | reported
+22201 | plain def overrides an async one | reported | reported
+22201 | val of a plain class overrides a node | reported | reported
+22300 | stored entity extends one that is not | reported | reported
+22301 | entity extends an embeddable trait | reported | reported
+22201 | val overrides a node | reported | reported
+20022 | plain class extends an embeddable trait | reported | reported
+22303 | entity extends a plain class | reported | reported
+22304 | plain class extends an entity | reported | reported
+22308 | embeddable and entity | reported | reported
+22309 | stored entity inside a class | reported | reported
+22310 | entity def | reported | reported
+22312 | key inherited and defined | reported | reported
+22313 | embeddable that inherits a val | reported | reported
+22314 | event inside a class | reported | reported
+22316 | event extends a plain class | reported | reported
+22321 | contained event extends another | reported | reported
+22400 | node in a method | reported | reported
+22401 | node in a value class | reported | reported
+22402 | async def in a method | reported | reported
+22501 | index of nested collections | reported | reported
+22901 | apply that calls uniqueInstance | reported | reported
+22904 | new entity | reported | reported
+22905 | initializer in an entity with a schema version | reported | reported
+22906 | stored entity object | reported | reported
+22908 | new event | reported | reported
+22909 | node parameter with a reserved name | reported | -
+22910 | unique index of a collection | reported | reported
+22959 | return in a node | reported | -
+26001 | key that shadows another | reported | reported
+26051 | tweak of an untweakable node | reported | reported
+26051 | tweak of a plain def | reported | reported
+28005 | statement in the constructor of a stored entity | reported | reported
+29106 | job val | reported | reported
+29107 | job in an entity class | reported | reported
+29108 | job without a stored entity | reported | reported
+29109 | job that is not a node | reported | reported
+22315 | entity extends a trait with a val | reported | reported
+22319 | stored entity extends a trait with members | reported | reported
+22318 | entity object extends a trait with members | reported | reported
+22202 | node overrides a plain def | reported | reported
+10601 | node returns an array | reported | reported
+22205 | node calls an impure method | reported | reported
+22205 | node calls an impure method in map | reported | reported
+12002 | scenario-independent node calls one that is not | reported | reported
+12002 | scenario-independent node calls one that is not in map | reported | reported
+12003 | scenario-independent node calls an async method | reported | reported
+12004 | entity constructor reads a tweakable node | reported | reported
+29001 | exported plain method | reported | reported
+29002 | exported private node | reported | reported
+29004 | exported node with a parameter that cannot be sent | reported | reported
+29005 | exported node with a result that cannot be sent | reported | reported
+29006 | exported node in a class | reported | reported
+29007 | exported val | reported | reported
+29009 | exported node with a default argument | reported | reported
+26102 | tweak outside the methods that take tweaks | reported | reported

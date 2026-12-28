@@ -7,7 +7,7 @@ P=$O/entityplugin:$O/spray_json:$O/utils:$O/collections:$O/alarms:$O/scala_compa
 Y=-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq
 dotc() { $J/java -Xss16m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -language:implicitConversions "$@"; }
 dotc $Y -classpath $D3 -d $W/types $H/../simplecalcs/scala3/PropertyInfoTypes.scala &
-dotc -classpath $L3 -d $W/plug $H/../plugin/src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities,DelayedInitBodies,AutoAsync}.scala && cp $H/../plugin/res/plugin.properties $W/plug/ & wait
+bash $H/../plugin/build.sh $L3 $W/plug & wait
 printf 'package md\nimport optimus.platform._\n@stored @entity trait Animal { val name: String }\n@embeddable trait Shape\n' > $W/base.scala
 b1='@stored @entity class Dog(val name: String) extends Animal\n@entity class Shed(val n: Int)\n@embeddable final case class Square(a: Int) extends Shape\n@entity object Tools\nclass Yard(val n: Int) { @entity class Hut(val m: Int) }\n'
 b2='@stored @entity class Cat(val name: String) extends Animal\n@entity class Shed(val n: Int)\nclass Square(val a: Int)\n@embeddable case object Dot extends Shape\n'
