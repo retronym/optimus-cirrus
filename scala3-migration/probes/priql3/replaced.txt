@@ -4,5 +4,4 @@ scala/optimus/platform/util/ScalaToolboxManager.scala
 scala/optimus/platform/relational/LambdaReifier.scala
 scala/optimus/platform/relational/MacrosHelper.scala
 scala/optimus/platform/relational/QueryMacros.scala
-# not ported yet
 scala/optimus/platform/relational/pivot/PivotTableMacros.scala

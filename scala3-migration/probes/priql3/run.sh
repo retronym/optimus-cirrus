@@ -24,5 +24,5 @@ for n in a:
 threw = [n for n in a if 'THROWS' in a[n][-1]]
 print(f'{len(a)} queries: {same} give the same result, of which {len(threw)} the same exception ({", ".join(threw)}); {trees} have the same tree')
 for n in known: print('known:', known[n]) if n in a and a[n][0] != b[n][0] else bad.append(n + ' (listed, but the trees match)')
-print('UNEXPECTED: ' + ', '.join(bad) if bad else 'nothing unexpected'); sys.exit(bool(bad) or len(a) != 92)
+print('UNEXPECTED: ' + ', '.join(bad) if bad else 'nothing unexpected'); sys.exit(bool(bad) or len(a) != 126)
 PY

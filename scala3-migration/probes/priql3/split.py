@@ -54,16 +54,31 @@ def defs(t):
 
 p = root + 'Query.scala'; t = defs(open(p).read())
 t = re.sub(r'import optimus.platform.relational.pivot.PivotTableMacros\n', '', t)
-t = re.sub(r'  final def pivotOn(?:Typed)?\[[^\n]*= macro [^\n]*\n', '', t)          # not ported yet
-# The plugin prototype handles top-level entities only. This one is not cached, so without its node it only loses its trace label.
-t, n = re.subn(r"  @entity object Tracer \{\n    @node def (.*?)\n\n.*?\n  }\n", r"  object Tracer {\n    def \1\n  }\n", t, flags=re.S); assert n == 1
+PM = 'optimus.platform.relational.pivot.PivotTableMacros3'
+t = sub(t, 'final def pivotOn[U](pivotOnLambda: T => U): Any = macro PivotTableMacros.pivotOn[T, U, T]',
+  "final transparent inline def pivotOn[U](inline pivotOnLambda: T => U): Any = ${ %s.pivotOn[T, U]('this, 'pivotOnLambda) }" % PM)
+t = sub(t, 'final def pivotOnTyped[PivotOnType >: T]: Any = macro PivotTableMacros.pivotOnTyped[T, PivotOnType, T]',
+  "final transparent inline def pivotOnTyped[PivotOnType >: T]: Any = ${ %s.pivotOnTyped[T, PivotOnType]('this) }" % PM)
 assert 'macro ' not in re.sub(r'//.*|/\*.*?\*/', '', t, flags=re.S), re.findall(r'.*macro .*', t)
 open(p, 'w').write(t)
 p = root + 'relational/package.scala'; t = defs(open(p).read()); open(p, 'w').write(t)
 assert not set(BODY) - used, set(BODY) - used
 
 p = root + 'relational/pivot/PivotTable.scala'; t = open(p).read()
-t, n = re.subn(r'  def (?:addRowField|addPivotField|addDataField|groupOn|map|groupOnTyped)\b[^\n]*\n(?:    macro [^\n]*\n|(?=    macro))(?:(?:      )[^\n]*\n)*', '', t); assert n == 6, n
+SAME = 'PivotTable[RemainingType, RowType, SrcType]'
+def field(n): return f"  transparent inline def {n}[U](inline lambda: RemainingType => U): Any = ${{ PivotTableMacros3.{n}[RemainingType, RowType, SrcType, U]('this, 'lambda) }}\n"
+PIVOT = {
+ **{n: field(n) for n in ('addRowField', 'addPivotField', 'groupOn')},
+ 'groupOnTyped': "  transparent inline def groupOnTyped[GroupOnType >: SrcType]: Any = ${ PivotTableMacros3.groupOnTyped[RemainingType, RowType, SrcType, GroupOnType]('this) }\n",
+ 'addDataField': f'  inline def addDataField(columnName: String, inline lambda: Query[SrcType] => Any): {SAME} = addDataFieldList(Seq(DataField(columnName, optimus.platform.relational.QM.clientLambda1[Query[SrcType], Any](lambda))))\n',
+ 'map': f"  inline def map[U](inline lambda: Query[SrcType] => U)(implicit inline uType: TypeInfo[U]): {SAME} = ${{ PivotTableMacros3.map[RemainingType, RowType, SrcType, U]('this, 'lambda) }}\n",
+}
+t, n = re.subn(r'  def (addRowField|addPivotField|addDataField|groupOnTyped|groupOn|map)\b[^\n]*\n(?:    macro [^\n]*\n|(?=    macro))(?:(?:      )[^\n]*\n)*', lambda m: PIVOT[m.group(1)], t); assert n == 6, n
+assert 'macro ' not in t
+open(p, 'w').write(t)
+# Lets users read a row's fields without reflection, and without an import.
+p = root + 'relational/pivot/PivotRow.scala'; t = open(p).read()
+t = sub(t, 'with PivotRowFactory {\n', 'with PivotRowFactory with Selectable {\n  def selectDynamic(name: String): Any = map.get(name).get\n')
 open(p, 'w').write(t)
 
 # compiling source text at run time needs scalac

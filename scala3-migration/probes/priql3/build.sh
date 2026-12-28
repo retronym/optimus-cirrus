@@ -10,7 +10,7 @@ mkdir -p $W/{src,out}; find $W/src $W/out -type f -delete
 (cd $M && find scala scala-2.13 java \( -name '*.scala' -o -name '*.java' \) 2>/dev/null) | grep -vxFf <(sed 's/ *#.*//;/^$/d' $H/replaced.txt; echo -) > $W/list
 (cd $M && tar cf - -T $W/list) | tar xf - -C $W/src; cp -R $W/proto $W/src/
 [ -f $H/split.py ] && { python3 $H/split.py $W/src || exit 1; }
-[ -d $H/scala-3 ] && cp -R $H/scala-3 $W/src/
+cp -R $H/scala-3 $W/src/; cp $H/../simplecalcs/scala3/PropertyInfoTypes.scala $W/src/   # the plugin needs the second one to type property infos
 grep -rlE 'scala\.reflect\.runtime' $W/src | xargs sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'
 find $W/src -name '*.scala' -o -name '*.java' > $W/srcs
 G=$H/../plugin; mkdir -p $W/plug   # node methods and loom metadata come from the Scala 3 entity plugin prototype

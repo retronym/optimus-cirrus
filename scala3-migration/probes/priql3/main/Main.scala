@@ -68,7 +68,7 @@ object Main {
   @entersGraph def run(): Unit = {
     val base = Queries.all(4, Set("abc")).map { case (n, q) => (n, () => q) }
     for ((n, q) <- base ++ More.queries) println(s"### $n\n${attempt(new TreePrinter()(q().element, ""))}\n  => ${attempt(value(q()))}")
-    for ((n, v) <- More.values) println(s"### value: $n\n  => ${attempt(value(v()))}")
+    for ((n, v) <- More.values ++ Pivots.queries) println(s"### value: $n\n  => ${attempt(value(v()))}")
   }
   def main(a: Array[String]): Unit = { EvaluationContext.initializeWithoutRuntime(); run() }
 }
