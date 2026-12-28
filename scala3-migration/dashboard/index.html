@@ -1,0 +1,144 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.s3 { display:flex; flex-direction:column; gap:var(--cds-gap-xl); }
+.s3-title { font-family:var(--font-anthropic-serif); font-weight:400; font-size:var(--cds-font-size-title); margin:0 0 var(--cds-gap-sm); }
+.s3-lede { margin:0; max-width:46em; }
+.s3-muted { color:var(--color-fg-muted); margin:0; max-width:46em; }
+.s3-card { background:var(--color-panel); border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:var(--cds-pad-lg); display:flex; flex-direction:column; gap:var(--cds-gap-md); min-width:0; }
+.s3-h { font-size:var(--cds-font-size-heading); font-weight:var(--cds-font-weight-medium); margin:0; }
+.s3-list { margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:var(--cds-gap-sm); max-width:46em; }
+.s3-scroll { overflow-x:auto; }
+.s3-table { width:100%; border-collapse:collapse; font-size:var(--cds-font-size-body); }
+.s3-table th { text-align:left; font-weight:var(--cds-font-weight-medium); color:var(--color-fg-muted); }
+.s3-table th, .s3-table td { padding:var(--cds-pad-sm) var(--cds-pad-md) var(--cds-pad-sm) 0; border-bottom:1px solid var(--color-border-line); vertical-align:top; }
+.s3-chart { position:relative; min-height:340px; }
+.s3-legend { display:flex; flex-wrap:wrap; gap:var(--cds-gap-md); font-size:var(--cds-font-size-caption); color:var(--color-fg-muted); }
+.s3-key { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
+.s3-tip { position:absolute; pointer-events:none; background:var(--cds-surface-popover); border:1px solid var(--cds-border); box-shadow:var(--cds-shadow-popover); border-radius:var(--cds-radius); padding:var(--cds-pad-sm); font-size:var(--cds-font-size-caption); max-width:200px; }
+</style>
+<div class="s3">
+  <header>
+    <h1 class="s3-title" id="top">Optimus on Scala 3: migration spike</h1>
+    <p class="s3-lede">Porting two macros cuts Scala 3 errors in the four modules that use them from <b data-draw="before" data-source="ported" data-field="before" data-row="0">—</b> to <b data-draw="after" data-source="ported" data-field="after" data-row="0">—</b>, and a small entity plugin runs on the released Scala 3 compiler.</p>
+    <p class="s3-muted">User code must keep compiling on both 2.13 and 3 from one source tree throughout.</p>
+  </header>
+
+  <section class="s3-card" id="decisions" data-embeddable>
+    <h2 class="s3-h" id="decisions-title">Decisions to make</h2>
+    <div class="s3-scroll"><table class="s3-table" data-source="decisions" data-row-key="decision">
+      <thead><tr><th data-field="decision">Question</th><th data-field="suggestion">Suggestion</th><th data-field="affects">Affects</th></tr></thead>
+      <tbody data-draw="decisions-rows"></tbody></table></div>
+  </section>
+
+  <section class="s3-card" id="phases" data-embeddable>
+    <h2 class="s3-h" id="phases-title">Progress by phase</h2>
+    <div class="s3-scroll"><table class="s3-table" data-source="phases" data-row-key="phase">
+      <thead><tr><th data-field="phase">Phase</th><th data-field="status">Status</th><th data-field="outcome">Done when, or what it gives</th></tr></thead>
+      <tbody data-draw="phases-rows"></tbody></table></div>
+  </section>
+
+  <section class="s3-card" id="modules" data-embeddable>
+    <h2 class="s3-h" id="modules-title">Scala 3 errors by module</h2>
+    <p class="s3-muted">Compiled with 3.9.0 in migration mode against dependencies built with 2.13. The port covers Logger and SourceLocation, and was measured only where those macros are used.</p>
+    <div class="s3-legend"><span><i class="s3-key s3-key-a"></i>Before the port</span><span><i class="s3-key s3-key-b"></i>After the port</span></div>
+    <div class="s3-chart" data-draw="modules-chart" data-source="modules"></div>
+    <p class="s3-muted">Checking stops before the later compiler phases, so more errors may follow. Some of those left in core come from stubs for internal libraries. The priql, platform and dal modules are not measured yet.</p>
+  </section>
+
+  <section class="s3-card" id="plugin" data-embeddable>
+    <h2 class="s3-h" id="plugin-title">Entity plugin on a released compiler</h2>
+    <ul class="s3-list">
+      <li>The probe adds the Entity parent, a companion with typed property info, and hidden queued methods that separately compiled code can call. It passes on 3.3.7, 3.9.0 and 3.10.1.</li>
+      <li>It relies on running a plugin phase before typer. The compiler allows this, but its documentation says otherwise.</li>
+      <li>In loom mode the agent supplies node behaviour when classes load, so the plugin needs no async transform. This has not been run on Scala 3 bytecode, and the agent has to learn Scala 3's lambda names.</li>
+      <li>Nodes with parameters, overloads, incremental compilation and IDE support are untested.</li>
+    </ul>
+  </section>
+
+  <section class="s3-card" id="syntax" data-embeddable>
+    <h2 class="s3-h" id="syntax-title">What shared code can use</h2>
+    <p class="s3-muted">Each snippet was compiled on 2.13.18, on 2.13.18 with -Xsource:3-cross, and on 3.9.0. The last column is a suggestion.</p>
+    <div class="s3-scroll"><table class="s3-table" data-source="syntax" data-row-key="feature">
+      <thead><tr><th data-field="feature">Syntax</th><th data-field="plain213">2.13</th><th data-field="cross213">2.13 cross</th><th data-field="scala3">3</th><th data-field="view">Suggestion</th></tr></thead>
+      <tbody data-draw="syntax-rows"></tbody></table></div>
+  </section>
+
+  <section class="s3-card" id="risks" data-embeddable>
+    <h2 class="s3-h" id="risks-title">Main risks</h2>
+    <ul class="s3-list">
+      <li>Code that compiles on both but resolves a different implicit or type. Errors do not show this, so phase 6 compares what each compiler chose.</li>
+      <li>PriQL macros rebuild relational queries from user lambdas and need a real redesign.</li>
+      <li>Processes on 2.13 and 3 exchanging serialized data or sharing persisted entities.</li>
+      <li>Third-party libraries with no Scala 3 build.</li>
+    </ul>
+  </section>
+</div>
+<script>
+dash.calc('ported', {
+  inputs: ['modules'],
+  title: 'Errors before and after the macro port',
+  description: 'Sums the modules measured both ways',
+  fn: (modules) => {
+    const m = modules.filter((r) => r.after_port !== null && r.after_port !== '');
+    return [{before: m.reduce((a, r) => a + Number(r.errors), 0), after: m.reduce((a, r) => a + Number(r.after_port), 0)}];
+  }
+});
+for (const k of ['before', 'after']) dash.draw(k, (el) => {
+  const g = dash.data('ported');
+  el.textContent = g.status === 'ok' && g.data.length ? d3.format(',')(g.data[0][k]) : '—';
+});
+function rows(name, id, cols) {
+  dash.draw(name, (el) => {
+    const g = dash.data(id);
+    if (g.status !== 'ok') {
+      const td = document.createElement('td');
+      td.colSpan = cols.length;
+      td.textContent = g.status === 'error' ? 'This table could not be loaded.' : '—';
+      const tr = document.createElement('tr'); tr.append(td); el.replaceChildren(tr); return;
+    }
+    el.replaceChildren(...g.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.append(...cols.map((k) => { const td = document.createElement('td'); td.textContent = r[k]; return td; }));
+      return tr;
+    }));
+  });
+}
+rows('decisions-rows', 'decisions', ['decision', 'suggestion', 'affects']);
+rows('phases-rows', 'phases', ['phase', 'status', 'outcome']);
+rows('syntax-rows', 'syntax', ['feature', 'plain213', 'cross213', 'scala3', 'view']);
+document.querySelectorAll('.s3-key-a').forEach((e) => { e.style.background = 'var(--cds-chart-muted)'; });
+document.querySelectorAll('.s3-key-b').forEach((e) => { e.style.background = dash.colors[0]; });
+
+dash.draw('modules-chart', (el) => {
+  const g = dash.data('modules');
+  if (g.status !== 'ok') { el.textContent = g.status === 'error' ? 'This chart could not be loaded.' : '—'; return; }
+  const num = (v) => v === null || v === '' ? null : Number(v);
+  const data = g.data.map((r) => ({module: r.module, lines: num(r.lines), errors: num(r.errors), after: num(r.after_port)}));
+  el.replaceChildren();
+  const W = el.clientWidth, row = 38, H = data.length * row, left = 112, right = 48;
+  const x = d3.scaleLinear([0, d3.max(data, (d) => d.errors)], [0, Math.max(40, W - left - right)]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Scala 3 errors by module. ' + data.map((d) => `${d.module}: ${d.errors}` + (d.after === null ? '' : `, ${d.after} after the port`)).join('. '));
+  const tip = d3.select(el).append('div').attr('class', 's3-tip').style('display', 'none');
+  const f = d3.format(',');
+  const s = svg.selectAll('g').data(data).join('g').attr('transform', (d, i) => `translate(0,${i * row})`);
+  const label = (sel) => sel.style('fill', 'var(--cds-text-secondary)').style('font-size', 'var(--cds-font-size-caption)').attr('dominant-baseline', 'middle');
+  label(s.append('text').attr('x', left - 8).attr('y', row / 2).attr('text-anchor', 'end').text((d) => d.module));
+  const bar = (sel, key, two, one, color) => {
+    const y = (d) => d.after === null ? one : two;
+    sel.append('rect').attr('x', left).attr('y', y).attr('height', 12).attr('rx', 2).attr('width', (d) => x(d[key])).style('fill', color);
+    label(sel.append('text').attr('x', (d) => left + x(d[key]) + 6).attr('y', (d) => y(d) + 6.5).text((d) => f(d[key])));
+  };
+  bar(s, 'errors', 5, 13, 'var(--cds-chart-muted)');
+  bar(s.filter((d) => d.after !== null), 'after', 20, 20, dash.colors[0]);
+  s.append('rect').attr('width', W).attr('height', row).style('fill', 'transparent')
+    .on('pointerenter pointermove', (e, d) => {
+      const [px, py] = d3.pointer(e, el);
+      tip.style('display', null).text(`${d.module}, ${f(d.lines)} lines: ${f(d.errors)} errors` + (d.after === null ? '' : `, ${f(d.after)} after the port`));
+      const n = tip.node();
+      tip.style('left', Math.max(0, Math.min(px + 12, W - n.offsetWidth)) + 'px').style('top', Math.max(0, Math.min(py + 12, H - n.offsetHeight)) + 'px');
+    })
+    .on('pointerleave', () => tip.style('display', 'none'));
+});
+</script>

@@ -1,0 +1,4 @@
+[{"decision":"Can the Scala 3 build be loom-only?","suggestion":"Yes. It avoids porting the async state machine to dotc.","affects":"Phase 4"},
+{"decision":"How is the given API spelled in user code?","suggestion":"Add an alias and rewrite to it. Backticks work on both compilers but read badly.","affects":"Phase 1"},
+{"decision":"Which Scala 3 line is the target?","suggestion":"3.9, once its LTS status is confirmed.","affects":"Phases 2 and 4"},
+{"decision":"Is a private 2.13 build for language backports, or only diagnostics?","suggestion":"Diagnostics first, then using clauses. Prototype enum before deciding on it.","affects":"Phase 1"}]

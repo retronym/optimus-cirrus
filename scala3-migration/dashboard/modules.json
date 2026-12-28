@@ -1,0 +1,9 @@
+[{"module":"annotations","lines":260,"errors":0,"after_port":null},
+{"module":"collections","lines":3472,"errors":0,"after_port":null},
+{"module":"scala_compat","lines":1907,"errors":33,"after_port":null},
+{"module":"core_macro","lines":1008,"errors":36,"after_port":null},
+{"module":"spray_json","lines":3401,"errors":101,"after_port":null},
+{"module":"utils","lines":6959,"errors":48,"after_port":41},
+{"module":"breadcrumbs","lines":6308,"errors":76,"after_port":8},
+{"module":"instrumentation","lines":7710,"errors":147,"after_port":8},
+{"module":"core","lines":76517,"errors":641,"after_port":252}]
