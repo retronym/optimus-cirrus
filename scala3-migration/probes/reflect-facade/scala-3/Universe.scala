@@ -17,10 +17,14 @@ object universe:
   final class Mirror private[reflect] (val classLoader: ClassLoader):
     given ctx: tc.Context = Mirror.contextOf(classLoader)
     def classSymbol(c: Class[?]): ClassSymbol = new ClassSymbol(Binary.symbolOf(c), this)
-    def staticClass(name: String): ClassSymbol = new ClassSymbol(ctx.findStaticClass(name), this)
+    def staticClass(name: String): ClassSymbol = new ClassSymbol(found(s"class $name")(ctx.findStaticClass(name)), this)
     def staticModule(name: String): ModuleSymbol = staticModuleClass(name).module.asModule
-    private def staticModuleClass(name: String) = new ClassSymbol(ctx.findStaticModuleClass(name), this)
-    def runtimeClass(t: Type): Class[?] = runtimeClass(t.erasure.typeSymbol.asClass)
+    private def staticModuleClass(name: String) = new ClassSymbol(found(s"object $name")(ctx.findStaticModuleClass(name)), this)
+    private def found[A](what: String)(a: => A): A =
+      try a catch case e: tastyquery.Exceptions.MemberNotFoundException => throw ScalaReflectionException(s"$what not found.")
+    def runtimeClass(t: Type): Class[?] = t.arrayElement match
+      case Some(e) => java.lang.reflect.Array.newInstance(runtimeClass(e), 0).getClass
+      case None => runtimeClass(t.erasure.typeSymbol.asClass)
     def runtimeClass(c: ClassSymbol): Class[?] = Binary.load(c.cls, classLoader)
     def reflectModule(m: ModuleSymbol): ModuleMirror = new ModuleMirror(m, this)
     def reflect(a: Any): InstanceMirror = new InstanceMirror(a, this)
@@ -303,9 +307,14 @@ object universe:
     def member(n: Name): Symbol = members.find(_.name == n).getOrElse(NoSymbol)
     def decl(n: Name): Symbol = decls.find(_.name == n).getOrElse(NoSymbol)
     def companion: Type = cls.flatMap(_.companionClass).fold(NoType)(new ClassSymbol(_, mirror).toType)
-    def erasure: Type = proper match
-      case Some(a: tt.AppliedType) if !a.isSubType(ctx.defn.ArrayTypeOf(tt.WildcardTypeArg.NothingAny)) => Type(a.tycon, mirror).erasure
-      case _ => cls.fold(this)(c => Type(c.localRef, mirror))
+    private[reflect] def arrayElement: Option[Type] = proper.map(_.dealias) match
+      case Some(a: tt.AppliedType) if cls.contains(ctx.defn.ArrayClass) => a.args.head match
+        case w: tt.WildcardTypeArg => Some(Type(w.bounds.high, mirror))
+        case e: tt.Type => Some(Type(e, mirror))
+      case _ => None
+    def erasure: Type = arrayElement.flatMap(_.erasure.proper) match
+      case Some(e) => Type(ctx.defn.ArrayTypeOf(e), mirror)
+      case None => cls.fold(this)(c => Type(c.localRef, mirror))
     override def toString: String = Show.tpe(tpe)
   object Type:
     private[reflect] def apply(t: tt.TypeOrMethodic, m: Mirror): Type = t match
