@@ -23,6 +23,7 @@ import optimus.tools.scalacplugins.entity.reporter.RelationalAlarms
 import scala.collection.mutable
 import scala.reflect.macros.blackbox.Context
 import scala.tools.nsc.typechecker.StdAttachments
+import scala.util.control.NonFatal
 
 object AbstractLambdaReifier {
   private[optimus] val ReifiedTarget = "REIFIED_TARGET"
@@ -35,9 +36,28 @@ trait AbstractLambdaReifier extends MacroBase {
   def reifyOption(t: c.Tree): Option[c.Expr[LambdaElement]] = {
     val undoMacroTree = UndoMacroTransformer.undoMacro(t)
     val consts = new ConstantNominator().nominate(undoMacroTree)
-    val converted = new Convertor(consts).convertOption(undoMacroTree)
+    val convertor = new Convertor(consts)
+    val converted = convertor.convertOption(undoMacroTree)
+    if (converted.isEmpty) alarmNotReified(t, convertor.failure)
     converted.map(e => c.Expr[LambdaElement](e))
   }
+
+  private def alarmNotReified(lambda: Tree, failure: Option[(Tree, Throwable)]): Unit = {
+    def brief(a: Any): String = {
+      val oneLine = String.valueOf(a).replaceAll("\\s+", " ")
+      if (oneLine.length > 120) oneLine.take(117) + "..." else oneLine
+    }
+    val (tree, reason) = failure match {
+      case Some((t, _: UnsupportedTreeException))        => (t, s"${t.productPrefix} is not supported")
+      case Some((t, ex: RelationalUnsupportedException)) => (t, brief(ex.getMessage))
+      case Some((t, ex))                                 => (t, brief(ex))
+      case None                                          => (lambda, "it is a function value, not a function literal")
+    }
+    val pos = if (tree.pos == NoPosition) lambda.pos else tree.pos
+    alarm(RelationalAlarms.QUERY_NOT_REIFIED, pos, brief(tree), reason)
+  }
+
+  private class UnsupportedTreeException(t: Tree) extends RelationalUnsupportedException(s"Unsupported tree: $t")
 
   def reify(t: c.Tree): c.Expr[LambdaElement] = {
     val undoMacroTree = UndoMacroTransformer.undoMacro(t)
@@ -198,6 +218,9 @@ trait AbstractLambdaReifier extends MacroBase {
 
     private[this] var paramScope: ScopedHashMap[Symbol, TermName] = _
 
+    /** The innermost tree that could not be converted, and why. */
+    var failure: Option[(Tree, Throwable)] = None
+
     def convertOption(t: Tree): Option[Tree] = {
       if (consts.contains(t)) None
       else
@@ -210,7 +233,15 @@ trait AbstractLambdaReifier extends MacroBase {
       transform(t)
     }
 
-    override def transform(t: Tree): Tree = {
+    override def transform(t: Tree): Tree =
+      try convertTree(t)
+      catch {
+        case NonFatal(ex) =>
+          if (failure.isEmpty) failure = Some((t, ex))
+          throw ex
+      }
+
+    private def convertTree(t: Tree): Tree = {
       if (consts.contains(t)) {
         val constant = t match {
           case Apply(Select(qual, TermName("augmentString")), List(arg)) if qual.symbol == definitions.PredefModule =>
@@ -288,7 +319,7 @@ trait AbstractLambdaReifier extends MacroBase {
                   ValDef(NoMods, name, TypeTree(RelationElementTpe), transform(rhs))
 
                 case x =>
-                  throw new RelationalUnsupportedException(s"Unsupported tree: $x")
+                  throw new UnsupportedTreeException(x)
               }
               val argRefs = withOutCtor.collect { case d @ DefDef(_, name, Nil, Nil, _, rhs) =>
                 Ident(name)
@@ -394,13 +425,13 @@ trait AbstractLambdaReifier extends MacroBase {
               else {
                 q"$ElementFactoryT.typeIs(${transform(qual)}, ${mkTypeInfo(targ.tpe)})"
               }
-            } else throw new RelationalUnsupportedException(s"Unsupported tree: $t")
+            } else throw new UnsupportedTreeException(t)
 
           case Typed(expr, tpt) if expr.tpe =:= tpt.tpe =>
             transform(expr)
 
           case _ =>
-            throw new RelationalUnsupportedException(s"Unsupported tree: $t")
+            throw new UnsupportedTreeException(t)
         }
     }
 

@@ -28,7 +28,8 @@ package optimus.platform {
         case None    => '{ None }
       }
     inline def lambda1Inline[T, U](inline f: T => U): Lambda1[T, U] = ${ lambda1[T, U]('f) }
-    def lambda1[T: Type, U: Type](f: Expr[T => U])(using Quotes): Expr[Lambda1[T, U]] = '{ Lambda1.create[T, U]($f, ${ lam(f) }) }
+    def lambda1[T: Type, U: Type](f: Expr[T => U])(using Quotes): Expr[Lambda1[T, U]] =
+      if (relational.NodeCalls.inBody(f)) '{ Lambda1.create[T, U](asNode[T, U]($f), ${ lam(f) }) } else '{ Lambda1.create[T, U]($f, ${ lam(f) }) }
     def map[T: Type, U: Type](q: Expr[Query[T]], f: Expr[T => U], t: Expr[TypeInfo[U]], pos: Expr[MethodPosition])(using Quotes): Expr[Query[U]] = '{ QueryOps[T]($q).map[U](${ lambda1(f) })($t, $pos) }
     // Recovers the members of `x => new { val a = ... }` from the anonymous class, because the inferred U has lost them.
     def mapT[T: Type, U: Type](q: Expr[Query[T]], f: Expr[T => U], t: Expr[TypeInfo[U]], pos: Expr[MethodPosition])(using Quotes): Expr[Query[Any]] = {
@@ -56,6 +57,8 @@ package optimus.platform {
     def filter[T: Type](q: Expr[Query[T]], f: Expr[T => Boolean], pos: Expr[MethodPosition])(using Quotes): Expr[Query[T]] = '{ QueryOps[T]($q).filter(${ lambda1(f) })($pos) }
     def withFilter[T: Type](q: Expr[Query[T]], f: Expr[T => Boolean], pos: Expr[MethodPosition])(using Quotes): Expr[Query[T]] = '{ QueryOps[T]($q).withFilter(${ lambda1(f) })($pos) }
     def groupBy[T: Type, U: Type](q: Expr[Query[T]], f: Expr[T => U], t: Expr[TypeInfo[U]], pos: Expr[MethodPosition])(using Quotes): Expr[Query[(U, Query[T])]] = '{ QueryOps[T]($q).groupBy[U](${ lambda1(f) })($t, $pos) }
-    def on[L: Type, R: Type](q: Expr[JoinQuery[L, R]], f: Expr[(L, R) => Boolean])(using Quotes): Expr[JoinQuery[L, R]] = '{ JoinQueryOps[L, R]($q).on(Lambda2.create[L, R, Boolean]($f, ${ lam(f) })) }
+    def on[L: Type, R: Type](q: Expr[JoinQuery[L, R]], f: Expr[(L, R) => Boolean])(using Quotes): Expr[JoinQuery[L, R]] =
+      if (relational.NodeCalls.inBody(f)) '{ JoinQueryOps[L, R]($q).on(Lambda2.create[L, R, Boolean](asNode[L, R, Boolean]($f), ${ lam(f) })) }
+      else '{ JoinQueryOps[L, R]($q).on(Lambda2.create[L, R, Boolean]($f, ${ lam(f) })) }
   }
 }

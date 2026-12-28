@@ -52,8 +52,40 @@ object LambdaReifier3 {
     val debug = sys.props.contains("priql.debug")
     if (debug) println("TREE " + f.asTerm.show(using Printer.TreeStructure))
     try Some(r.reifyExpr(f).asExprOf[LambdaElement])
-    catch { case e: RelationalUnsupportedException => if (sys.props.contains("priql.warn")) report.info("not reified: " + e.getMessage, f); None }
+    catch { case e: NotReified =>
+      // Same message as RelationalAlarms.QUERY_NOT_REIFIED on 2.13, off by default there too.
+      if (sys.props.contains("priql.warn")) report.info(s"Optimus: (101002) Query providers such as the DAL cannot translate this lambda, so it will run on the client. Cannot reify '${e.expr}': ${e.reason}", e.pos.asInstanceOf[Position])
+      None
+    }
   }
+}
+class NotReified(val pos: Any, val expr: String, val reason: String) extends RelationalUnsupportedException(s"$reason: $expr")
+
+/** Whether a term calls a node directly. Closures and by-name arguments run later, so they do not count. */
+object NodeCalls {
+  private val annots = Set("optimus.platform.node", "optimus.platform.async")
+  def in(using Quotes)(t: quotes.reflect.Term): Boolean = {
+    import quotes.reflect.*
+    def isAsync(s: Symbol) = s.isDefDef && s.annotations.exists(a => annots(a.tpe.typeSymbol.fullName))
+    new TreeAccumulator[Boolean] {
+      def foldTree(b: Boolean, t: Tree)(o: Symbol): Boolean = b || (t match {
+        case Lambda(_, _) => false
+        case t: Ref if isAsync(t.symbol) => true
+        case Apply(f, as) => f.tpe.widen match {
+          case MethodType(_, ps, _) => as.zip(ps).foldLeft(foldTree(b, f)(o)) { case (b, (a, p)) => p match { case ByNameType(_) => b; case _ => foldTree(b, a)(o) } }
+          case _                    => foldOverTree(b, t)(o)
+        }
+        case _ => foldOverTree(b, t)(o)
+      })
+    }.foldTree(false, t)(Symbol.spliceOwner)
+  }
+  def inBody(using Quotes)(f: Expr[Any]): Boolean = {
+    import quotes.reflect.*
+    def go(t: Term): Boolean = t match { case Inlined(_, _, b) => go(b); case Lambda(_, b) => in(b); case Block(Nil, b) => go(b); case _ => false }
+    enabled && go(f.asTerm)
+  }
+  /** The alternative to the plugin phase: the macro picks the variant itself. */
+  def enabled = sys.props.get("priql.variant").contains("macro")
 }
 class LambdaReifier3(using val q: Quotes) {
   import q.reflect.*
@@ -80,8 +112,9 @@ class LambdaReifier3(using val q: Quotes) {
   private val collSyms = Set("scala.Option", "scala.collection.SetOps", "scala.collection.MapOps", "scala.collection.IterableOps", "scala.collection.IterableOnceOps").map(Symbol.requiredClass)
   private def isQueryMethod(s: Symbol) = s != Symbol.noSymbol && querySyms(s.owner)
   private def isOptionOrSeqOps(s: Symbol) = s != Symbol.noSymbol && (collSyms(s.owner) || s.allOverriddenSymbols.exists(o => collSyms(o.owner)))
-  private def unsupported(t: IR) = throw new RelationalUnsupportedException("Unsupported tree: " + t.getClass.getSimpleName + " " + scala.util.Try(t.orig.show).getOrElse(t.orig.getClass.getName) + why(t))
-  private def why(t: IR): String = t match { case a: TApp => " fun=" + a.fun.getClass.getSimpleName + why(a.fun); case c: Call => " fun=" + c.fun.getClass.getSimpleName + why(c.fun); case i: Id => " id=" + i.sym; case _ => "" }
+  private def brief(s: String) = { val l = s.replaceAll("\\s+", " "); if (l.length > 120) l.take(117) + "..." else l }
+  private def notReified(t: Term, reason: String) = new NotReified(t.pos, brief(scala.util.Try(t.show).getOrElse(t.getClass.getName)), reason)
+  private def unsupported(t: IR) = throw notReified(t.orig, t.orig.getClass.getSimpleName + " is not supported")
 
   // ---- 1. normalise ----
   private def prefixTerm(p: TypeRepr): Option[Term] = p match {
@@ -105,7 +138,7 @@ class LambdaReifier3(using val q: Quotes) {
     sel match {
       case Select(ops, name) if opsSyms(sel.symbol.owner) =>
         val (mk, List(List(prefix))) = split(ops, Nil): @unchecked
-        val lams = argss.head.map(strip).collect { case l @ Apply(_, List(f, _)) if l.tpe.typeSymbol.name.startsWith("Lambda") => f }
+        val lams = argss.head.map(strip).collect { case l @ Apply(_, List(f, _)) if l.tpe.typeSymbol.name.startsWith("Lambda") => unNode(f) }
         val src = if (name == "average0") "average" else name
         val owner = if (sel.symbol.owner.name == "JoinQueryOps") TypeRepr.of[optimus.platform.JoinQuery[Any, Any]].typeSymbol else TypeRepr.of[optimus.platform.Query[Any]].typeSymbol
         val msym = owner.declaredMethod(src).filter(_.flags.is(Flags.Inline)).find(_.paramSymss.flatten.exists(p => p.isTerm && !p.flags.is(Flags.Implicit)) == lams.nonEmpty).get
@@ -219,7 +252,7 @@ class LambdaReifier3(using val q: Quotes) {
   def reifyExpr(f: Expr[Any]): RE = reify(f.asTerm)
   def reify(t: Term): RE = {
     val ir = norm(t); new Nominator().traverse(ir)
-    if (cand(ir)) throw new RelationalUnsupportedException("constant")
+    if (cand(ir)) throw notReified(t, "it is a function value, not a function literal")
     conv(ir)(using Map.empty)
   }
   private def isAugment(t: IR) = t match { case s: Sel => s.name == "augmentString" && s.sym.owner == defn.PredefModule.moduleClass; case _ => false }
@@ -277,9 +310,11 @@ class LambdaReifier3(using val q: Quotes) {
     case y: Typ if TypeInfos.norm(y.e.tpe) =:= TypeInfos.norm(y.tpt) => conv(y.e)
     case _ => unsupported(t)
   }
+  private def unNode(t: Term): Term = strip(t) match { case Apply(f, List(g)) if f.symbol.owner == TypeRepr.of[optimus.platform.asNode.type].typeSymbol => g; case _ => t }
   private def constant(t: IR): RE = {
     val e = t match { case c: Call if isAugment(c.fun) => c.args.head; case _ => t }
-    '{ AsyncValueHolder.constant(() => ${ e.orig.asExpr }, ${ ti(e.tpe) }) }
+    if (NodeCalls.enabled && NodeCalls.in(e.orig)) '{ AsyncValueHolder.constant$NF(optimus.platform.asNode(() => ${ e.orig.asExpr }), ${ ti(e.tpe) }) }
+    else '{ AsyncValueHolder.constant(() => ${ e.orig.asExpr }, ${ ti(e.tpe) }) }
   }
   private def lambda(ps: List[ValDef], body: IR)(using env: Map[Symbol, RE]): Expr[LambdaElement] = {
     def go(rest: List[ValDef], done: List[Expr[ParameterElement]], env: Map[Symbol, RE]): Expr[LambdaElement] = rest match {

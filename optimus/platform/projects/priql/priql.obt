@@ -48,3 +48,16 @@ main {
   }
   runtime.libs += msjava.rr-protobufutils
 }
+
+test {
+  compile {
+    modules = [
+      optimus.platform.alarms,
+      optimus.platform.stagingplugin
+    ]
+    libs = [
+      ossjava.junit,
+      ossscala.scala.tools
+    ]
+  }
+}
