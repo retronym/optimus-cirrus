@@ -19,7 +19,7 @@ class EntityProbe extends StandardPlugin:
     val api = if options.contains("optimus") then OptimusApi else ProbeApi
     val nodes = new Nodes(api)
     if ctx.mode.is(Mode.Interactive) then new AdjustAst(api) :: Nil
-    else new AdjustAst(api) :: new GenNodeMethods(options.contains("loom"), nodes) :: new LoomAnnotation(nodes) :: Nil
+    else new AdjustAst(api) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
 
 /** The names the plugin looks for and refers to. */
 trait ApiNames:

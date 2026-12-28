@@ -19,7 +19,19 @@ object TypeInfos {
   /** What the 2.13 reifier's `typeInfo[t]` gives, from the macro that core already has. */
   def make(using Quotes)(t0: quotes.reflect.TypeRepr): Expr[TypeInfo[?]] = {
     import quotes.reflect.*
-    norm(t0) match {
+    // As in 2.13, an abstract type stands for its upper bound.
+    def bound(t: TypeRepr): TypeRepr = {
+      def abstracts(t: TypeRepr): List[Symbol] = t match {
+        case AppliedType(c, as)                                                        => (c :: as).flatMap(abstracts)
+        case AndType(a, b)                                                             => abstracts(a) ++ abstracts(b)
+        case Refinement(p, _, _)                                                       => abstracts(p)
+        case r: TypeRef if r.typeSymbol.isTypeParam || r.typeSymbol.isAbstractType     => List(r.typeSymbol)
+        case _                                                                         => Nil
+      }
+      val params = abstracts(t).distinct
+      if (params.isEmpty) t else bound(t.substituteTypes(params, params.map(p => p.tree match { case TypeDef(_, b: TypeBoundsTree) => b.hi.tpe; case _ => TypeRepr.of[Any] })))
+    }
+    norm(bound(norm(t0))) match {
       case t if t =:= TypeRepr.of[Any] || t =:= TypeRepr.of[Nothing] => '{ TypeInfo.ANY }
       case t if t =:= TypeRepr.of[Unit]                              => '{ TypeInfo.UNIT }
       case t => t.asType match { case '[x] => SummonMacro.impl[x] }

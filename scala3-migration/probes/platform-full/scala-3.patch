@@ -1003,7 +1003,7 @@
  }
 --- a/platform/scala/optimus/platform/internal/CopyMethodMacros.scala
 +++ b/platform/scala/optimus/platform/internal/CopyMethodMacros.scala
-@@ -1,251 +1,76 @@
+@@ -1,251 +1,77 @@
 -/*
 - * Morgan Stanley makes this available to you under the Apache License, Version 2.0 (the "License").
 - * You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0.
@@ -1193,7 +1193,8 @@
 -      val ctors = entityTref.decls collect {
 -        case mem if mem.name.decodedName.toString.trim() == termNames.CONSTRUCTOR.decodedName.toString.trim() => mem
 +        val expected = tpe.memberType(s).widenByName.widen
-+        if (!(v.tpe <:< expected)) error(91007, s"type mismatch, expected ${expected.show}, got ${v.tpe.widen.show}")
++        val List(from, to) = List(v.tpe, expected).map(t => List("Byte", "Short", "Int", "Long", "Float", "Double").indexOf(t.widen.typeSymbol.fullName.stripPrefix("scala.")))
++        if (!(v.tpe <:< expected || 0 <= from && from <= to)) error(91007, s"type mismatch, expected ${expected.show}, got ${v.tpe.widen.show}")
        }
 -      if (ctors == Nil) true // for trait @entity, which doesn't have any constructor
 -      else ctors exists (_.isPublic) // at least have one public constructor

@@ -4,7 +4,7 @@ export JAVA_HOME=~/.sdkman/candidates/java/21.0.12+1.1-tem; export PATH=$JAVA_HO
 [ -s $S/plug/classpath-$V ] || scala-cli compile --server=false -S $V --dependency org.scala-lang:scala3-compiler_3:$V --print-class-path $S/plug/empty 2>/dev/null | tail -1 > $S/plug/classpath-$V
 CP=$(cat $S/plug/classpath-$V); O=$(mktemp -d $S/plug/run-$V-XXXX); mkdir -p $O/{plug,lib,a,b,la,lb}; echo "output: $O"
 D(){ java -cp "$CP" dotty.tools.dotc.Main -color:never "$@"; }
-D -classpath "$CP" -d $O/plug src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities}.scala || exit 1
+D -classpath "$CP" -d $O/plug src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities,DelayedInitBodies}.scala || exit 1
 cp res/plugin.properties $O/plug/
 javac -d $O/lib user/loom.java user/nodeA.java || exit 1; D -classpath "$CP:$O/lib" -d $O/lib user/Lib.scala || exit 1
 D -classpath "$CP:$O/lib" -Xplugin:$O/plug -Ycheck:optimus_generatenodemethods -d $O/a user/A.scala || exit 1
