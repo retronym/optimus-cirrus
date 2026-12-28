@@ -60,6 +60,8 @@ edit(core + 'graph/diagnostics/ProfileUtil.scala',
   ('def recordTimeAndCount[T](key: String)(block: T): T = macro ProfileUtilMacros.recordTimeAndCountImpl',
    'inline def recordTimeAndCount[T](key: String)(inline block: T): T = {\n    val r = AdvancedUtils.timed(block)\n    GridProfiler.recordCustomCounter(key, GridProfiler.TimeAndCount(r._1, 1))\n    r._2\n  }'),
   (R(r'\nprivate class ProfileUtilMacros.*$'), ''))
+edit(core + 'platform/pickling/PicklingReflectionUtils.scala',   # a cast to scala-reflect's internal types, which the shim does not have
+  ('    import scala.reflect.internal.{Types => ITypes}\n', ''), ('    val internalType = tpe.asInstanceOf[ITypes#Type].underlying\n    internalType.asInstanceOf[Type]', '    tpe.underlying'))
 
 # macros that core calls in modules built by 2.13: those files are recompiled and put first on the class path
 edit(port + 'Breadcrumbs.scala',
