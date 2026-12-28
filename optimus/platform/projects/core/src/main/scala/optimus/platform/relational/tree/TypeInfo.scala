@@ -826,7 +826,7 @@ case class TypeInfo[T] private[optimus] (
   }
 
   private def structuredPropertyNamesFilter(m: Signature): Boolean = {
-    m.getReturnType != AsmType.VOID && m.getArgumentTypes.length == 0
+    m.getReturnType != AsmType.VOID_TYPE && m.getArgumentTypes.length == 0
   }
 
   // ordered by class (which are already ordered) then by name
