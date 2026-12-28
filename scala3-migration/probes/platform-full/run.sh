@@ -2,13 +2,14 @@
 #   property infos   every one that either build creates, with its class and flags
 #   links            references that would fail when run
 #   layout/          the members of stored entities and events, which pickling finds by reflection
+#   errors/          code that both reject
 #   roundtrip/       entities and events written to and read from an in-memory DAL server
 # scala-3.patch holds the files that need a Scala 3 version: macros, and what uses the Scala 2 REPL or toolbox.
-# Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. SKIP213=1 keeps the 2.13 build. Exits 0 if the results match.
+# Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. SKIP213=1 keeps the 2.13 build, SKIP3=1 the other. Exits 0 if the results match.
 H=$(cd $(dirname $0) && pwd); export S3_WORK=${S3_WORK:?}; W=$S3_WORK/platform-full; mkdir -p $W/t; cd $W; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; fail=0
 export J8=$(coursier fetch --intransitive org.scala-lang.modules:scala-java8-compat_3:1.0.2); export PYTHONDONTWRITEBYTECODE=1
 [ -n "$SKIP213" ] || python3 $H/build213.py || exit 1
-python3 $H/build3.py -Ycheck:all || exit 1
+[ -n "$SKIP3" ] || python3 $H/build3.py -Ycheck:all -Xcheck-macros || exit 1
 eval "$(cd $H && python3 - <<'P'
 from common import *
 import shlex
@@ -29,6 +30,11 @@ two layout & p1=$!; two roundtrip & p2=$!; three layout & p3=$!; three roundtrip
 echo '== layout'
 members() { $J/javap -p -cp t/layout.$1 kr.$2 | grep -v ' static \| \$info()\|^Comp' | sed 's/^ *//' | grep -v '\$impl();' | sort; }
 for c in Deal Desk Ev Plain; do diff <(members 213 $c) <(members 3 $c) > t/$c.diff && echo "$c: the same $(members 3 $c | wc -l) members" || { fail=1; echo $c; cat t/$c.diff; }; done
+echo '== errors'; rm -rf t/err; mkdir -p t/err   # the line of each error, for code that is wrong on both
+for f in $H/errors/*.scala; do n=$(basename $f .scala); mkdir -p t/err/$n; cp $f t/err/$n/; done
+for n in $(ls -d t/err/[A-Z]*); do n=$(basename $n); H=t two err/$n > t/err/$n.213.log 2>&1 & H=t three err/$n > t/err/$n.3.log 2>&1 & done; wait
+sed -n 's/.*\/\([A-Za-z0-9]*.scala:[0-9]*\): error: Optimus.*/\1/p' t/err/*.213.log | sort > t/err/213.txt; sed -n 's/^-- .*Error: .*\/\([A-Za-z0-9]*.scala:[0-9]*\):.*/\1/p' t/err/*.3.log | sort > t/err/3.txt
+diff t/err/213.txt t/err/3.txt && [ $(wc -l < t/err/3.txt) = $(grep -c '// error' $H/errors/*.scala | awk -F: '{n+=$2} END {print n}') ] && echo "the same $(wc -l < t/err/3.txt) errors" || fail=1
 echo '== round trip'
 printf 'Premain-Class: optimus.EntityAgent\nCan-Redefine-Classes: true\nCan-Retransform-Classes: true\n' > t/m.mf; $J/jar cfm t/agent.jar t/m.mf -C $AGENT .
 OPENS="--add-exports java.base/jdk.internal.vm=ALL-UNNAMED --add-exports java.base/jdk.internal.misc=ALL-UNNAMED --add-exports java.management/sun.management=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED"

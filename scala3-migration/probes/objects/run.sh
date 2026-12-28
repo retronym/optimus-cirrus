@@ -1,5 +1,5 @@
 # run.sh: entity objects, and nodes overridden in subclasses, with the entity plugin on 2.13 and the probe plugin on Scala 3. Compares the output of main/.
-# Needs core built by both compilers: probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 in $S3_WORK. Exits 0 if all 32 results match. About 20 seconds.
+# Needs core built by both compilers: probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 in $S3_WORK. Exits 0 if all 43 results match. About 20 seconds.
 H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; O=${REF_WORK:-$S}/corpus/out213; W=$(mktemp -d $S/objects.XXXX); C=$S/core3; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; mkdir -p $W/{a,c,plug,types,agent}; echo "work dir $W"
 L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp); TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar); J8=$(coursier fetch --intransitive org.scala-lang.modules:scala-java8-compat_3:1.0.2)
 D=; for m in $(ls $O); do D=$O/$m:$D; done; D2=$D$L2; D3=$C/out:$(ls -d $C/deps/* | paste -sd:):$O/stubs:$O/inputs:$O/entityagent:$TQ:$L3:$J8
@@ -10,8 +10,8 @@ dotc() { $J/java -Xss16m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -lan
 go() { timeout 60 $J/java -XX:+UseSerialGC -javaagent:$W/agent.jar $OPENS -Doptimus.loom.transformations=true -Doptimus.loom.compiler.level=1 -Doptimus.graph.async.profiler=false -Doptimus.gthread.ideal=4 -cp $W/$1:$2 eobj.Main > $W/$1.raw 2>&1; grep '^###' $W/$1.raw > $W/$1.txt; }
 printf 'Premain-Class: optimus.EntityAgent\nCan-Redefine-Classes: true\nCan-Retransform-Classes: true\n' > $W/m.mf; $J/jar cfm $W/agent.jar $W/m.mf -C $O/entityagent . &
 dotc $Y -classpath $D3 -d $W/types $H/../simplecalcs/scala3/PropertyInfoTypes.scala & types=$!
-dotc -classpath $L3 -d $W/plug $H/../plugin/src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities,DelayedInitBodies}.scala && cp $H/../plugin/res/plugin.properties $W/plug/ & wait
+dotc -classpath $L3 -d $W/plug $H/../plugin/src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities,DelayedInitBodies,AutoAsync}.scala && cp $H/../plugin/res/plugin.properties $W/plug/ & wait
 { $J/java -Xss8m -cp $L2 scala.tools.nsc.Main -nowarn -language:_ $Y -Xplugin:$P -P:entity:enableStaging:true -P:entity:loom:true -cp $D2 -d $W/a $H/main/*.scala > $W/a.log 2>&1 && go a $D2 || head -30 $W/a.log; } &
 { dotc $Y -Xplugin:$W/plug -P:entityprobe:optimus -P:entityprobe:loom -Ycheck:all -classpath $W/types:$D3 -d $W/c $H/main/*.scala > $W/c.log 2>&1 && go c $D3 || grep -v ^checking $W/c.log | head -40; } & wait
 grep -l 'safeTransform error' $W/*.raw && echo 'the agent failed on a class' && exit 1
-diff $W/a.txt $W/c.txt && [ $(wc -l < $W/a.txt) = 32 ] && echo 'identical, 32 results'
+diff $W/a.txt $W/c.txt && [ $(wc -l < $W/a.txt) = 43 ] && echo "identical, 43 results"

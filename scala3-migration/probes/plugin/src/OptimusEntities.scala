@@ -41,9 +41,8 @@ class OptimusEntities(nodes: Nodes):
       val s = newSymbol(cls, name.toTermName, flags | Synthetic, tp)
       ds.enter(s)
       s
-    if isCompanion(cls) then
-      add("info", Override, infoClass(cls.companionClass).typeRef).addAnnotation(Annotation(defn.TransientAnnot, cls.span))
-      ci.derivedClassInfo(decls = ds).asInstanceOf[ClassInfo]
+    if isCompanion(cls) then add("info", Override, infoClass(cls.companionClass).typeRef).addAnnotation(Annotation(defn.TransientAnnot, cls.span))
+    if !isEntityOrEvent(cls) then ci.derivedClassInfo(decls = ds).asInstanceOf[ClassInfo]
     else
       if cls.is(ModuleClass) then add("$info", Override, entityInfo.typeRef).addAnnotation(Annotation(defn.TransientAnnot, cls.span))
       else add("$info", Override | Method, ExprType((if isEvent(cls) then eventInfo else entityInfo).typeRef))
@@ -57,13 +56,13 @@ class OptimusEntities(nodes: Nodes):
       ci.derivedClassInfo(decls = ds, declaredParents = parents).asInstanceOf[ClassInfo]
 
   def transformTemplate(t: Template, cls: ClassSymbol)(using Context): Template =
-    if isCompanion(cls) then
-      val sym = cls.info.decl("info".toTermName).symbol.asTerm
-      cpy.Template(t)(body = infosFirst(t.body, ValDef(sym, if NestedInfos.isNested(cls) then entityInfoRef(cls.companionClass) else newInfo(cls)).withSpan(t.span.focus), cls))
+    def companionInfo = if !isCompanion(cls) then Nil else
+      val of = cls.companionClass.asClass
+      ValDef(cls.info.decl("info".toTermName).symbol.asTerm, if NestedInfos.isNested(cls) then entityInfoRef(of) else newInfo(of, cls)).withSpan(t.span.focus) :: Nil
+    if !isEntityOrEvent(cls) then cpy.Template(t)(body = infosFirst(t.body, companionInfo, cls))
     else
       checkTweakHandlers(cls)
-      if cls.is(ModuleClass) && isEntity(cls.companionClass) then report.error("entityprobe does not support an entity object with an entity class of the same name", t.srcPos)
-      if cls.is(ModuleClass) && cls.info.decls.exists(isStoredNode) then report.error("entityprobe does not support node vals in entity objects", t.srcPos)
+      checkLinked(cls)
       val span = t.span.focus
       val self = This(cls)
       def member(n: String) = cls.info.decl(n.toTermName).symbol
@@ -98,14 +97,18 @@ class OptimusEntities(nodes: Nodes):
           case Apply(f, as) :: rest if isEvent(cls) && isEvent(f.symbol.owner) && !f.symbol.owner.is(Abstract) && as.nonEmpty =>
             Apply(f, as.init :+ self.select(member("validTime"))).withSpan(t.parents.head.span) :: rest
           case ps => ps
-      if cls.is(ModuleClass) then cpy.Template(t)(parents = parents, body = infosFirst(t.body, infoDef, cls) ++ identity)
+      if cls.is(ModuleClass) then cpy.Template(t)(parents = parents, body = infosFirst(t.body, companionInfo :+ infoDef, cls) ++ impls ++ identity)
       else cpy.Template(t)(parents = parents, body = t.body ++ impls ++ (infoDef :: identity))
 
   def isInfo(s: Symbol)(using Context) = s.exists && s.isTerm && !s.is(Method) && s.info.widen.derivesFrom(propertyInfo)
 
+  /** The class that a property info describes. An entity object that is also a companion holds the infos of both. */
+  private def described(info: Symbol, holder: ClassSymbol)(using Context): ClassSymbol =
+    if isEntityObject(holder) && (!isCompanion(holder) || info.name.toString.endsWith("_info")) then holder else holder.companionClass.asClass
+
   /** A stored val that may have to be loaded is a node that no scenario affects. Its type isn't known when the info is created. */
   private def lazyVal(info: Tree, holder: ClassSymbol)(using Context): Tree =
-    val cls = if isEntityObject(holder) then holder else holder.companionClass
+    val cls = described(info.symbol, holder)
     if !cls.info.decl(info.symbol.name).alternatives.exists(d => isBlocking(d.symbol) && !d.symbol.hasAnnotation(nodeAnnot)) then info
     else new TreeMap {
       override def transform(t: Tree)(using Context) = t match
@@ -115,9 +118,9 @@ class OptimusEntities(nodes: Nodes):
     }.transform(info)
 
   /** The rest of the body may call nodes of the entity, so the infos that the plugin added have to exist by then. */
-  private def infosFirst(body: List[Tree], entityInfo: Tree, holder: ClassSymbol)(using Context): List[Tree] =
+  private def infosFirst(body: List[Tree], entityInfos: List[Tree], holder: ClassSymbol)(using Context): List[Tree] =
     val (infos, rest) = body.partition(d => isInfo(d.symbol) && !d.span.isSourceDerived)
-    infos.map(lazyVal(_, holder)) ++ (entityInfo :: (if NestedInfos.isNested(holder) then Nil else links(holder))) ++ rest
+    infos.map(lazyVal(_, holder)) ++ entityInfos ++ (if NestedInfos.isNested(holder) then Nil else links(holder)) ++ rest
 
   /** The entities of the current file that are inside a class, by the shared entity info that the plugin declared for each before typer. */
   private val nested = collection.mutable.LinkedHashMap[Symbol, ClassSymbol]()
@@ -159,6 +162,15 @@ class OptimusEntities(nodes: Nodes):
           if h.info.finalResultType.classSymbol != requiredClass("scala.collection.immutable.Seq") then
             report.error(s"Incorrect tweak handler return type: required Seq[Tweak], found ${h.info.finalResultType.show}", h.srcPos)
 
+  /** @stored(childToParent = true) needs a set of stored entities. */
+  private def checkLinked(cls: ClassSymbol)(using Context): Unit =
+    if cls.companionModule.exists then for info <- cls.companionModule.moduleClass.info.decls.toList if info.isTerm && info.info.widenExpr.classSymbol.name.toString.startsWith("Child2Parent") do
+      val s = cls.info.decl(info.name).symbol
+      val tp = s.info.finalResultType.widenExpr.dealias
+      val isSet = List("scala.collection.immutable.Set", "optimus.platform.CovariantSet").exists(n => { val c = getClassIfDefined(n); c.exists && tp.derivesFrom(c) })
+      if !(isSet && tp.argInfos.headOption.exists { a => val c = a.hiBound.classSymbol; isEntity(c) && isStored(c) }) then
+        report.error("@stored(childToParent=true) val must be an immutable.Set or optimus.platform.CovariantSet of an @stored @entity type", s.srcPos)
+
   /** The property info of a node, which is in the companion of its class, or beside the node in an entity object. */
   def infoOf(node: Symbol)(using Context): Option[Symbol] =
     val (holder, name) = if NestedInfos.isNested(node.owner) then (NestedInfos.holder(node.owner), NestedInfos.prefix(node.owner) + node.name + (if isEntityObject(node.owner) then "_info" else ""))
@@ -176,7 +188,7 @@ class OptimusEntities(nodes: Nodes):
   def isPropertyVal(s: Symbol)(using Context) = s.isTerm && !s.isOneOf(Method | Lazy | Mutable) && !s.isAllOf(PrivateLocal) && !isInfo(s) && !isEntityObject(s.owner)
 
   /** info.matchOn = the infos of the nodes it overrides. Without this, a tweak of the property in the parent would miss the subclass. */
-  private def links(holder: ClassSymbol)(using Context): List[Tree] = links(if isEntityObject(holder) then holder else holder.companionClass.asClass, holder)
+  private def links(holder: ClassSymbol)(using Context): List[Tree] = (if isEntityObject(holder) then links(holder, holder) else Nil) ++ (if isCompanion(holder) then links(holder.companionClass.asClass, holder) else Nil)
   private def links(cls: ClassSymbol, holder: ClassSymbol)(using Context): List[Tree] =
     def result(node: Symbol) = cls.thisType.memberInfo(node).finalResultType.widenExpr
     for
@@ -270,30 +282,46 @@ class OptimusEntities(nodes: Nodes):
     else q.tpe.decls.toList.find(s => s.isPackageObject && s.isTerm && s.moduleClass.derivesFrom(member.owner)).fold(q)(q.select(_))
 
 /** The files in which the entity plugin lists the entities and embeddables of a module. Core uses them to find the subtypes of a type.
- *  This overwrites them, so it is only right for a full compile. */
+ *  An incremental compile keeps the entries of the classes that it does not compile and that still exist. */
 class MetadataFiles(nodes: Nodes):
   import nodes.*
   private case class Entry(name: String, json: String)
-  private val files = collection.mutable.Map[String, collection.mutable.Set[Entry]]()
+  private val files = List("entity", "stored", "embeddable", "event").map(_ -> collection.mutable.Set[Entry]()).toMap
+  private val compiled = collection.mutable.Set[String]()
 
   def add(cls: ClassSymbol)(using Context): Unit =
+    compiled += binary(cls)
     val embeddable = isEmbeddable(cls)
     if isEntityOrEvent(cls) || embeddable then
       def entry(parents: List[Symbol]) =
-        val flags = List("isTrait" -> cls.is(Trait), "isObject" -> cls.is(ModuleClass), "isAbstract" -> cls.isOneOf(Trait | Abstract), "isStorable" -> isStored(cls)).filter(_._2)
+        val flags = List("isTrait" -> cls.is(Trait), "isObject" -> cls.is(ModuleClass), "isAbstract" -> (!embeddable && cls.isOneOf(Trait | Abstract)), "isStorable" -> isStored(cls)).filter(_._2)
         def str(s: String) = "\"" + s + "\""
         Entry(binary(cls), (List("fullClassName" -> str(binary(cls)), "packageName" -> str(cls.enclosingPackageClass.fullName.toString))
           ++ flags.map((n, _) => n -> "true") ++ Option.when(parents.nonEmpty)("parentNames" -> parents.map(p => str(binary(p))).mkString("[", ", ", "]")))
           .map((k, v) => s"  ${str(k)}: $v").mkString("{\n", ",\n", "\n}"))
-      val parents = cls.info.parents.map(_.classSymbol)
-      def put(file: String, e: Entry) = files.getOrElseUpdate(file, collection.mutable.Set()) += e
-      put(if embeddable then "embeddable" else if isEvent(cls) then "event" else "entity", entry(parents))
+      // dotc adds a Mirror to the companions of case classes and to case objects.
+      val parents = cls.info.parents.map(_.classSymbol).filter(!_.fullName.toString.startsWith("scala.deriving.Mirror"))
+      def put(file: String, e: Entry) = files(file) += e
+      put(if embeddable then "embeddable" else if isEvent(cls) then "event" else "entity", entry(if embeddable then parents.partition(_.name.toString != "Embeddable") match { case (a, b) => a ++ b } else parents))
       if isEntity(cls) && isStored(cls) then put("stored", entry(parents.filter(isStored)))
 
   def write()(using Context): Unit =
+    val dir = ctx.settings.outputDir.value
+    def exists(cls: String) =
+      val path = cls.split('.')
+      val pkg = path.init.foldLeft(dir)((d, n) => if d == null then null else d.lookupName(n, directory = true))
+      pkg != null && pkg.lookupName(path.last + ".class", directory = false) != null
     for (file, entries) <- files do
-      val out = ctx.settings.outputDir.value.fileNamed(file + ".json").output
-      try out.write(entries.toList.sortBy(_.name).map(_.json).mkString("[", ", ", "]").getBytes("UTF-8")) finally out.close()
+      val old = dir.lookupName(file + ".json", directory = false)
+      // The entries are those below: objects without nested braces.
+      val previous = if old == null then Nil else "\\{[^{}]*\\}".r.findAllIn(String(old.toByteArray, "UTF-8")).toList.flatMap(e =>
+        "\"fullClassName\": \"([^\"]*)\"".r.findFirstMatchIn(e).map(m => Entry(m.group(1), e)))
+      val all = previous.filter(e => !compiled(e.name) && exists(e.name)) ++ entries
+      if all.nonEmpty || previous.nonEmpty then
+        val out = dir.fileNamed(file + ".json").output
+        try out.write(all.sortBy(_.name).map(_.json).mkString("[", ", ", "]").getBytes("UTF-8")) finally out.close()
+      entries.clear()
+    compiled.clear()
 
   private def binary(s: Symbol)(using Context) =
     val pkg = s.enclosingPackageClass

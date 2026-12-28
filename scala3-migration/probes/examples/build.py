@@ -15,7 +15,7 @@ P=':'.join([O+'/'+m for m in 'entityplugin spray_json utils collections alarms s
 cp=W+(f'/out213/platform_profiler:'+cp213('platform_profiler') if v=='213' else f'/out3/platform_profiler:'+cp3('platform_profiler'))
 write(f'{X}/args{v}','\n'.join(sources(src))); write(f'{X}/cp{v}',out+':'+cp)
 if v=='213': cmd=['-Xmx4g','-cp',L2,'scala.tools.nsc.Main','-nowarn','-language:_','-Ymacro-annotations','-Xmaxerrs','1000',IMPORTS,'-Xplugin:'+P,'-P:entity:enableStaging:true','-P:entity:loom:true']
-else: cmd=['-Xmx7g','-cp',L3,'dotty.tools.dotc.Main','-color:never','-nowarn',IMPORTS,f'-Xplugin:{Q}/plug',f'-Xplugin:{W}/plug','-P:entityprobe:optimus','-P:entityprobe:loom','-source:3.0-migration','-language:implicitConversions,higherKinds,existentials,postfixOps','-Xmax-inlines','64']
+else: cmd=['-Xmx7g','-cp',L3,'dotty.tools.dotc.Main','-color:never','-nowarn',IMPORTS,f'-Xplugin:{Q}/plug','-P:entityprobe:optimus','-P:entityprobe:loom','-source:3.0-migration','-language:implicitConversions,higherKinds,existentials,postfixOps','-Xmax-inlines','64']
 r=subprocess.run([J+'/java','-Xss16m']+cmd+['-cp' if v=='213' else '-classpath',cp,'-d',out]+sys.argv[2:]+[f'@{X}/args{v}'],capture_output=True,text=True); t=r.stdout+r.stderr
 write(f'{X}/log{v}',t)
 print(f'{v}: exit {r.returncode}, {len(sources(src))} files, '+str(len(re.findall(r'(?m)^-- .*Error: |: error: ',t)))+' errors')

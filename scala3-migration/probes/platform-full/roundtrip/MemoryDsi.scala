@@ -35,6 +35,9 @@ class MemoryDsi extends DSI {
         case ReferenceQuery(ref, _, _) => log += "by reference"; SelectResult(entities.get(ref).toList)
         case SerializedKeyQuery(k, _, _) => log += s"by key ${k.properties.toMap.toList.sortBy(_._1)}"; SelectResult(entities.values.filter(e => keyed(k, e.keys)).toList)
         case EntityClassQuery(c, _) => log += s"by class $c"; SelectResult(entities.values.filter(e => e.className == c || e.types.contains(c)).toList)
+        case LinkageQuery(parent, name, child) =>
+          log += s"by link $parent.$name"
+          SelectResult(entities.values.filter(_.linkages.exists(_.exists { case (p, links) => p.propertyName == name && p.typeName == parent && links.exists(_.permRef == child) })).toList)
         case EventSerializedKeyQuery(k, _) => log += "event by key"; GetBusinessEventResult(events.values.filter(e => keyed(k, e.keys)).toList)
         case EventClassQuery(c, _) => log += "event by class"; GetBusinessEventResult(events.values.filter(_.className == c).toList)
         case EventReferenceQuery(r) => log += "event by reference"; GetBusinessEventResult(events.get(r).toList)
@@ -64,7 +67,8 @@ class MemoryDsi extends DSI {
           val ref = finals(e.entityRef)
           val vref = UUIDReferenceGenerator.generateVersionedReference
           val vt = ValidTimeInterval.from(be.evt.validTime)
-          entities(ref) = PersistentEntity(e.copy(entityRef = ref, properties = fixAll(e.properties), keys = e.keys.map(fixKey)), vref, 1L, vt, TimeInterval(now))
+          entities(ref) = PersistentEntity(e.copy(entityRef = ref, properties = fixAll(e.properties), keys = e.keys.map(fixKey),
+            linkages = e.linkages.map(_.map { case (k, links) => k -> links.map(l => SerializedEntity.EntityLinkage(finals.getOrElse(l.permRef, l.permRef))) })), vref, 1L, vt, TimeInterval(now))
           PutResult(ref, vref, 1L, vt, None, now)
         }
         events(be.evt.id) = be.evt.copy(properties = fixAll(be.evt.properties), tt = now)

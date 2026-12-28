@@ -416,7 +416,7 @@
 +}
 --- a/platform/scala/optimus/graph/IndexPropertyInfoTypes.scala
 +++ b/platform/scala/optimus/graph/IndexPropertyInfoTypes.scala
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,17 @@
 +package optimus.graph
 +
 +import optimus.platform.BusinessEvent
@@ -430,6 +430,9 @@
 +  def eref0[E <: Entity, R](name: String, flags: Long, f: E => R): IndexPropertyInfoForErefFilter[E, R] = ???
 +  def eventUnique0[E <: BusinessEvent, R](name: String, flags: Long, f: E => R): EventUniqueIndexPropertyInfo[E, R] = ???
 +  def eventIndex0[E <: BusinessEvent, R](name: String, flags: Long, f: E => R): EventIndexPropertyInfo[E, R] = ???
++  def linkedVal0[E <: Entity, R](name: String, flags: Long, f: E => R): Child2ParentReallyNontweakablePropertyInfo[E, R] = ???
++  def linked0[E <: Entity, R](name: String, flags: Long, f: E => R): Child2ParentPropertyInfo0[E, R] = ???
++  def linkedTwk0[E <: Entity, R](name: String, flags: Long, f: E => R): Child2ParentTwkPropertyInfo0[E, R] = ???
 +}
 --- a/platform/scala/optimus/graph/PluginSupport.scala
 +++ b/platform/scala/optimus/graph/PluginSupport.scala

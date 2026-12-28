@@ -1,4 +1,4 @@
-# name | arguments of the runner, with JVM properties among them | sort: lines come from several threads
+# name | arguments of the runner, with JVM properties among them | sort: lines come from several threads, or from a set of entities
 data-simple | optimus.examples.platform01.data.SimpleCreate --name one -- optimus.examples.platform01.data.SimpleRead --name one -- optimus.examples.platform01.data.SimpleUpdate --name one --amount 5 --target 7 -- optimus.examples.platform01.data.SimpleRead --name one -- optimus.examples.platform01.data.SimpleInvalidate --name one
 highlighting | optimus.examples.highlighting.HighlightingExamplesApp
 bitemporal | optimus.examples.platform.BitemporalOperations
@@ -16,7 +16,7 @@ data-traits | optimus.examples.platform01.data.EntitiesAndTraits
 data-serialization | optimus.examples.platform01.data.DALSerialization
 data-events | optimus.examples.platform01.data.Events --name one
 data-debug | optimus.examples.platform01.data.DALDebugTools
-data-index | optimus.examples.platform01.data.SimpleFindByIndex
+data-index | optimus.examples.platform01.data.SimpleFindByIndex | sort
 data-notifications | optimus.examples.platform01.data.SaveEntitiesForNotifications
 graph-tweaks | optimus.examples.platform02.graph.BasicTweaks
 graph-simple | optimus.examples.platform02.graph.SimpleGraph

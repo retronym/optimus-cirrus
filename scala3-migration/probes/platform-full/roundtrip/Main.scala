@@ -24,6 +24,10 @@ object Status { @embeddable case object Open extends Status; @embeddable final c
   @node def costs: String = cost.amount.toString + cost.currency
   @indexed def byMoney = money.currency
 }
+@stored @entity class Pet(@key val name: String, val legs: Int)
+@stored @entity class Owner(@key val name: String, @stored(childToParent = true) val pets: Set[Pet], @stored(childToParent = true) @node val lent: CovariantSet[Pet], @stored(childToParent = true) @node(tweak = true) val lost: Set[Pet]) {
+  @node def legs: Int = pets.apar.map(_.legs).sum
+}
 @event class Booked(@key val ticket: String, val by: Desk, val on: LocalDate) { val label: String = ticket + "!" }
 
 object Main {
@@ -50,6 +54,9 @@ object Main {
   @entersGraph def writeMore(): Unit = `given`(validTime := Instant.parse("2026-06-01T00:00:00Z"), transactionTime := Instant.parse("2026-06-01T00:00:00Z")) {
     val a = Desk.get("a"); val b = Desk.get("b")
     newEvent(Booked.uniqueInstance("t2", b, LocalDate.of(2026, 1, 3), Instant.parse("2025-12-31T00:00:00Z"))) { DAL.put(Deal(8, "eight", b, Nil, None, Money(1, "AUD"), (a, 1), Status.Open, Quote(a, Money(1, "EUR")), a, 1, Set("y"))) }
+    val rex = Pet("rex", 4); val tweety = Pet("tweety", 2); val nemo = Pet("nemo", 0)
+    newEvent(Booked.uniqueInstance("t5", a, LocalDate.of(2026, 1, 5), Instant.parse("2025-12-31T00:00:00Z"))) {
+      List(rex, tweety, nemo).foreach(DAL.put(_)); DAL.put(Owner("ann", Set(rex, tweety), CovariantSet(nemo), Set.empty)); DAL.put(Owner("bob", Set(nemo), CovariantSet.empty, Set(rex))) }
   }
   @entersGraph def read(dsi: MemoryDsi): Unit = `given`(validTime := Instant.parse("2026-06-01T00:00:00Z"), transactionTime := Instant.parse("2026-06-01T00:00:00Z")) {
     def log(n: String)(v: => Any): Unit = { dsi.log.clear(); show(n)(v); println(s"### $n: queries = ${dsi.log.toList.map(_.replaceAll("\\(desk,[^)]*\\)", "(desk,<ref>)"))}") }
@@ -79,6 +86,9 @@ object Main {
     log("by name")({ val f = TweakableNodeFunction.byName(d.rate); (f(), `given`(f.tweakTo(5)) { (f(), d.scaled) }) })
     log("by field")({ val f = TweakableNodeFunction(d.cost).ofField(_.amount); (f(), `given`(f.tweakTo(9)) { (f(), d.costs) }) })
     log("back reference")(d.desk.deals)
+    log("linked, from the parent")({ val o = Owner.get("ann"); (o.pets.map(_.name).toList.sorted, o.lent.map(_.name).toList, o.lost, o.legs) })
+    log("linked, from the child")({ val nemo = Pet.get("nemo"); (Owner.pets.find(nemo).map(_.name), Owner.lent.find(nemo).map(_.name), Owner.lost.find(Pet.get("rex")).map(_.name)) })
+    log("link infos")((Owner.info.properties.map(p => (p.name, p.getClass.getSimpleName, p.isChildToParent)).toList, Owner.info.linkages))
     log("query by index")(from(Desk).filter(_.size == 2).map(_.name).execute.toList)
     log("query")(from(Desk).permitTableScan.filter(_.size >= 2).map(_.name).execute.toList.sorted)
   }
@@ -92,7 +102,7 @@ object Main {
     EvaluationContext.initialize(UntweakedScenarioState(new RuntimeEnvironment(null, resolver)))
     show("write")(write())
     show("write more")(writeMore())
-    dsi.entities.values.toList.sortBy(e => e.className + e.keys.map(k => plain(k.properties.toMap)).toString).foreach(e => show("entity")((e.className, plain(e.serialized.properties), e.keys.map(k => (k.typeName, plain(k.properties.toMap), k.unique, k.indexed)).sortBy(_.toString), e.types)))
+    dsi.entities.values.toList.sortBy(e => e.className + e.keys.map(k => plain(k.properties.toMap)).toString).foreach(e => show("entity")((e.className, plain(e.serialized.properties), e.keys.map(k => (k.typeName, plain(k.properties.toMap), k.unique, k.indexed)).sortBy(_.toString), e.types, e.serialized.linkages.map(_.toList.map { case (p, l) => (p, l.size) }.sortBy(_.toString)))))
     dsi.events.values.foreach(e => show("event")((e.className, plain(e.properties), e.keys.map(k => (k.typeName, plain(k.properties.toMap), k.unique, k.indexed)))))
     show("read")(read(dsi))
     show("modify")(modify())

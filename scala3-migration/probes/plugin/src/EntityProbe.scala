@@ -19,7 +19,7 @@ class EntityProbe extends StandardPlugin:
     val api = if options.contains("optimus") then OptimusApi else ProbeApi
     val nodes = new Nodes(api)
     if ctx.mode.is(Mode.Interactive) then new AdjustAst(api) :: Nil
-    else new AdjustAst(api) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
+    else new AdjustAst(api) :: new AutoAsync(nodes) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
 
 /** The names the plugin looks for and refers to. */
 trait ApiNames:
@@ -70,7 +70,12 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
 
   private object Adjust extends UntypedTreeMap:
     /** T => R @node is the type NodeFunction1[T, R]. */
-    override def transform(tree: Tree)(using Context): Tree = nested.enter(tree)(super.transform(tree)) match
+    override def transform(tree: Tree)(using Context): Tree =
+     tree match
+      case d: MemberDef if (api eq OptimusApi) && hasAnnot(d, "optimus.platform.loomOff") =>
+        report.error("@loomOff is not supported in Scala 3, where nodes only run in loom mode", d.srcPos)
+      case _ =>
+     nested.enter(tree)(super.transform(tree)) match
       case f @ Function(ps, Annotated(r, Apply(Select(New(t: RefTree), _), _))) if f.isType && (api eq OptimusApi) && t.name.toString == "node" =>
         given SourceFile = ctx.source
         AppliedTypeTree(path(s"optimus.platform.NodeFunction${ps.size}", f.span.focus), ps :+ r).withSpan(f.span)
@@ -362,7 +367,11 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           | (if d.rhs.isEmpty && !d.mods.is(ParamAccessor) then OptimusFlags.IsAbstract else 0L)
           | (if isNode then 0L else OptimusFlags.NotNode) | (if d.isInstanceOf[ValDef] && (stored || hasAnnot(d, "optimus.platform.stored")) && !hasAnnot(d, "scala.transient") then OptimusFlags.Stored else 0L)
           | OptimusFlags.annotations.collect { case (n, f) if hasAnnot(d, "optimus.platform." + n) => f }.sum
-        val keyed = d match { case v: ValDef => keys.infoType(v, event); case _ => None }
+        // @stored(childToParent = true): the children are stored apart from the parent, and can be used to look it up.
+        val linked = annot(d, "optimus.platform.stored").exists { case Apply(_, args) => args.exists { case NamedArg(n, Literal(Constant(true))) => n.toString == "childToParent"; case _ => false }; case _ => false }
+        val indexed = d match { case v: ValDef => keys.infoType(v, event); case _ => None }
+        if linked && indexed.isDefined then report.error("@stored(childToParent=true) val must not be @key/@indexed", d.srcPos)
+        val keyed = indexed.orElse(Option.when(linked)(if !isNode then "linkedVal" else if propertyTweak then "linkedTwk" else "linked"))
         val sig = Select(List("optimus", "graph", if keyed.isEmpty then "PropertyInfoTypes" else "IndexPropertyInfoTypes").foldLeft(Ident(nme.ROOTPKG): Tree)((q, s) => Select(q, s.toTermName)),
           s"${keyed.getOrElse(if propertyTweak then "twk" else if isNode then "info" else "val")}${arity.sum}".toTermName)
         if dependent then Apply(Select(New(path("optimus.graph.GenPropertyInfo", sp)), nme.CONSTRUCTOR), name :: Literal(Constant(flags)) :: Nil)
@@ -628,6 +637,28 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
   private def loomCls(using Context) = getClassIfDefined(api.loom)
   private def liftCls(using Context) = getClassIfDefined(api.nodeLift)
 
+  private def callsNodes(cls: Symbol)(using Context) =
+    atPhase(ctx.base.typerPhase.next)(isEntity(cls)) || cls.asClass.info.decls.exists(s => isDirect(s) || isLibraryNode(s))
+
+  /** Classes that hold the body of a lambda from a nested class that calls nodes. A lambda that doesn't use the inner object moves out to the outermost class. */
+  private var hosts = Set[Symbol]()
+  override def prepareForUnit(tree: Tree)(using Context): Context =
+    val moved = collection.mutable.Map[Symbol, Set[Symbol]]()
+    val start = collection.mutable.Set[Symbol]()
+    if loomCls.exists then tree.foreachSubTree {
+      case td: TypeDef if td.isClassDef =>
+        if callsNodes(td.symbol) then start += td.symbol
+        td.rhs.foreachSubTree {
+          case c: Closure if c.meth.symbol.owner != td.symbol => moved(td.symbol) = moved.getOrElse(td.symbol, Set()) + c.meth.symbol.owner
+          case Apply(f, _) if f.symbol.is(Method) && atPhase(ctx.base.typerPhase.next)(f.symbol.paramSymss.flatten.exists(_.hasAnnotation(liftCls))) => start += td.symbol
+          case _ =>
+        }
+      case _ =>
+    }
+    var next = start.toSet.flatMap(moved.getOrElse(_, Set())); hosts = Set()
+    while next.nonEmpty do { hosts ++= next; next = next.flatMap(moved.getOrElse(_, Set())) -- hosts }
+    ctx
+
   override def transformTypeDef(td: TypeDef)(using Context): Tree =
     if td.isClassDef && loomCls.exists then
       val nodes, immutables = collection.mutable.TreeSet[(String, String)]()
@@ -649,6 +680,7 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
       new TreeTraverser:
         def traverse(t: Tree)(using Context) =
           t match
+            case Return(e, _) => return traverse(e) // the second part names the method that returns
             case s: RefTree if s.symbol.exists && s.symbol.owner.isClass =>
               val (recv, qtp) = s match
                 case Select(q, _) => (q.tpe.widen.classSymbol, q.tpe)
@@ -684,7 +716,8 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
             case _ =>
           traverseChildren(t)
       .traverse(td.rhs)
-      if nodes.nonEmpty || lambdas.nonEmpty || td.symbol.asClass.info.decls.exists(s => isDirect(s)) then
+      // As on 2.13, a class that only calls nodes from ordinary methods is left alone.
+      if lambdas.nonEmpty || callsNodes(td.symbol) || hosts(td.symbol) then
         val cls = loomCls.asClass
         def strs(xs: Iterable[String]) = JavaSeqLiteral(xs.map(x => Literal(Constant(x))).toList, TypeTree(defn.StringType))
         val byName = Map[String, Tree](
@@ -747,7 +780,7 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
     else if !user then td
     else if cls.is(ModuleClass) then
       if atPhase(ctx.base.typerPhase.next)(isEntity(cls)) then java("optimus.platform.annotations.internal.EntityMetaDataAnnotation", cls, Set("isObject"))
-      td
+      if fieldNodes.isEmpty then td else cpy.TypeDef(td)(rhs = storedFields.transform(td.rhs.asInstanceOf[Template], cls)(using ctx.withPhase(self), self))
     else
       java("optimus.platform.annotations.internal.EntityMetaDataAnnotation", cls)
       cpy.TypeDef(td)(rhs = storedFields.transform(td.rhs.asInstanceOf[Template], cls)(using ctx.withPhase(self), self))

@@ -11,13 +11,13 @@ dotc() { $J/java -Xss16m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -lan
 go() { timeout 60 $J/java -XX:+UseSerialGC -javaagent:$W/agent.jar $OPENS -Doptimus.loom.transformations=true -Doptimus.loom.compiler.level=1 -Doptimus.graph.async.profiler=false -Doptimus.gthread.ideal=4 -cp $2 enest.User > $W/$1.raw 2>&1; grep '^###' $W/$1.raw > $W/$1.txt; }
 printf 'Premain-Class: optimus.EntityAgent\nCan-Redefine-Classes: true\nCan-Retransform-Classes: true\n' > $W/m.mf; $J/jar cfm $W/agent.jar $W/m.mf -C $O/entityagent . &
 dotc $Y -classpath $D3 -d $W/types $H/../simplecalcs/scala3/PropertyInfoTypes.scala & types=$!
-dotc -classpath $L3 -d $W/plug $H/../plugin/src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities,DelayedInitBodies}.scala && cp $H/../plugin/res/plugin.properties $W/plug/ & wait
+dotc -classpath $L3 -d $W/plug $H/../plugin/src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities,DelayedInitBodies,AutoAsync}.scala && cp $H/../plugin/res/plugin.properties $W/plug/ & wait
 scalac() { $J/java -Xss8m -cp $L2 scala.tools.nsc.Main -nowarn -language:_ $Y -Xplugin:$P -P:entity:enableStaging:true -P:entity:loom:true "$@"; }
 probec() { dotc $Y -Xplugin:$W/plug -P:entityprobe:optimus -P:entityprobe:loom "$@"; }
 mkdir -p $W/{au,cu,ea,ec}
 { scalac -cp $D2 -d $W/a $H/main/*.scala > $W/a.log 2>&1 && scalac -cp $W/a:$D2 -d $W/au $H/user/*.scala > $W/a.log 2>&1 && go a $W/au:$W/a:$D2 || grep -v Async $W/a.log | head -30; } &
 { probec -Ycheck:all -classpath $W/types:$D3 -d $W/c $H/main/*.scala > $W/c.log 2>&1 && probec -Ycheck:all -classpath $W/c:$W/types:$D3 -d $W/cu $H/user/*.scala > $W/c.log 2>&1 && go c $W/cu:$W/c:$D3 || grep -v ^checking $W/c.log | head -40; } &
-F="Stored Local Handlers Unused ListResult"
+F="Stored Local Handlers Unused ListResult LoomOff"
 for f in $F; do
   scalac -cp $D2 -d $W/ea $H/errors/$f.scala > $W/$f.a 2>&1 &
   probec -classpath $W/types:$D3 -d $W/ec $H/errors/$f.scala > $W/$f.c 2>&1 &

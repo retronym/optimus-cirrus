@@ -50,6 +50,19 @@ object Flat { val early = Flat().cost }
 object Pair { def apply(s: String, t: String): String = s + t }
 @entity class Hidden private (val n: Int) { @node def n2: Int = n * 2 }
 object Hidden { def make(i: Int): Hidden = Hidden(i) }
+@entity class Both(val n: Int) { @node def twice: Int = n * Both.knob; @node(tweak = true) def rate: Int = 1 }
+@entity object Both extends Pricing { @node def shared: Int = 5; @node(tweak = true) def knob: Int = 2; @node def all: Int = shared + knob + make.rate; def make = Both(3) }
+@entity object Vals extends Pricing {
+  @node val v: Int = f + 1
+  @node def f: Int = 4
+  @node(tweak = true) val w: String = "w" + v
+  @node val x: Seq[Int] = Seq(v)
+  @node private val y: Int = 8
+  val plain = 3
+  @node def sum: Int = v + plain + y
+  @node def text: String = w + x.mkString
+}
+class Holder(k: Int) { @entity class Both(val n: Int) { @node(tweak = true) def rate: Int = k }; @entity object Both { @node(tweak = true) def knob: Int = k * 2; @node val kept: Int = k + knob; @node def all: Int = knob + make.rate + kept; def make = Both(3) } }
 object Meet {
   private val latch = new java.util.concurrent.CountDownLatch(2)
   def arrive(tag: String): Boolean = { latch.countDown(); latch.await(2, java.util.concurrent.TimeUnit.SECONDS) }
@@ -66,7 +79,12 @@ object Main {
     show("concurrent")(Settings.met)
     show("inherited")((Market.spread, Market.quoted, `given`(Market.spread := 5)(Market.quoted)))
     show("nested")((Outer.Inner.both, `given`(Outer.Inner.knob := 5)(Outer.Inner.both)))
-    for (e <- Seq[optimus.platform.storable.Entity](Settings, Market, Outer.Inner)) {
+    show("object and class of the same name")((Both.shared, Both.all, Both(4).twice, Both.make == Both(3), Both.quoted, `given`(Both.knob := 10)((Both.all, Both(4).twice)), `given`(Both.rate := 7)((Both.all, Both(1).rate))))
+    show("class info")((Both.info.getClass.getSimpleName, Both.info.properties.map(_.name).toList.sorted, Both.make.$info eq Both.info, Both.$info eq Both.info))
+    show("node vals")((Vals.v, Vals.w, Vals.x, Vals.sum, Vals.text, `given`(Vals.w := "tweaked")((Vals.w, Vals.text)), Vals.w))
+    show("node val fields")(Vals.getClass.getDeclaredFields.map(f => (f.getName, java.lang.reflect.Modifier.isStatic(f.getModifiers))).filter(_._1.endsWith("$impl")).toList.sorted)
+    show("inside a class")({ val h = new Holder(3); val g = new Holder(4); (h.Both.all, g.Both.all, `given`(h.Both.knob := 1)((h.Both.all, g.Both.all)), h.Both(1).rate, h.Both.info.properties.map(_.name).toList, h.Both.$info.properties.map(_.name).toList.sorted) })
+    for (e <- Seq[optimus.platform.storable.Entity](Settings, Market, Outer.Inner, Both, Vals)) {
       val i = e.$info
       show("info")((i.getClass.getSimpleName, i.toString, i.isStorable, i.properties.map(p => (p.name, p.getClass.getSimpleName, p.isTweakable)).toList.sortBy(_._1).mkString(" ")))
       show("parents")(i.parents.map(_.toString).toList)

@@ -14,7 +14,7 @@ sk=[]
 for f in SK: g=W+'/src3.silverking/'+os.path.relpath(f,R); write(g,open(f).read()); sk.append(g)
 def dotc(mod,fs,out,cp,plugin,extra):
     os.makedirs(out,exist_ok=True); write(f'{W}/args3.{mod}','\n'.join(fs))
-    r=subprocess.run([J+'/java','-Xss16m','-Xmx7g','-cp',L3,'dotty.tools.dotc.Main','-color:never','-nowarn',IMPORTS]+([f'-Xplugin:{Q}/plug',f'-Xplugin:{W}/plug','-P:entityprobe:optimus','-P:entityprobe:loom'] if plugin else [])+['-source:3.0-migration','-language:implicitConversions,higherKinds,existentials,postfixOps,reflectiveCalls','-Xmax-inlines','64','-classpath',cp,'-d',out]+extra+[f'@{W}/args3.{mod}'],capture_output=True,text=True)
+    r=subprocess.run([J+'/java','-Xss16m','-Xmx7g','-cp',L3,'dotty.tools.dotc.Main','-color:never','-nowarn',IMPORTS]+([f'-Xplugin:{Q}/plug','-P:entityprobe:optimus','-P:entityprobe:loom'] if plugin else [])+['-source:3.0-migration','-language:implicitConversions,higherKinds,existentials,postfixOps,reflectiveCalls','-Xmax-inlines','64','-classpath',cp,'-d',out]+extra+[f'@{W}/args3.{mod}'],capture_output=True,text=True)
     write(f'{W}/log/3.{mod}',r.stdout+r.stderr); return r.returncode,r.stdout+r.stderr
 def build(mod):
     fs=sources(f'{W}/src3/{mod}')+(sk if mod in SILVERKING else []); left_out=set()
@@ -33,9 +33,6 @@ def build(mod):
 P3=R+'/scala3-migration/probes'
 # 2.13 has the reifier in core, below dal_client. The Scala 3 one still uses a class in priql.
 if dotc('shared',[P3+'/simplecalcs/scala3/PropertyInfoTypes.scala',P3+'/priql3/scala-3/LambdaReifier3.scala'],W+'/shared',cp3('priql_dal'),False,[])[0]: sys.exit(open(W+'/log/3.shared').read()[-3000:])
-os.makedirs(W+'/plug',exist_ok=True)
-if subprocess.run([J+'/java','-cp',L3,'dotty.tools.dotc.Main','-color:never','-nowarn','-classpath',L3,'-d',W+'/plug',P3+'/priql/plugin/AsyncVariants.scala']).returncode: sys.exit(1)
-shutil.copy(P3+'/priql/plugin/res/plugin.properties',W+'/plug/')
 with ThreadPoolExecutor() as pool:
     for step in([E],['dal_core'],['versioning_runtime'],['priql_dal_persistence','dal_client'],['priql_dal'],['platform'],['platform_profiler']):
         if any(list(pool.map(build,step))): sys.exit(1)
