@@ -34,6 +34,7 @@ A new lint should start as a warning with a count per module, become an error fo
 |---|---|---|---|
 | `scala.reflect.runtime`, `TypeTag`, ToolBox | Crashes on the Scala 3.8+ library | New 20404: 178 hits in 23 files | Compile-time type descriptor, `ClassTag` or Java reflection |
 | New macro definitions | Scala 2 macros can't be compiled by Scala 3 | New 20410: 120 definitions | Provide both versions |
+| Type inferred from branches such as `if (c) Tree.Empty else Tree.Node(l, r)`, then stored or sent by name | Scala 3 leaves `Product` and `Serializable` out of the inferred type, so its `TypeInfo` name changes | Not covered; found by the golden names | Write the type |
 | `new { val p = 1 }` with members used later | The inferred type loses the members | `-Xsource:3`: 1 hit | Named class or explicit refinement |
 | Case class companion passed as a function | It no longer extends `FunctionN` | `-Xsource:3-cross`: 2 hits | `Foo.apply` |
 | `Any` as a type constructor argument | Kind error | New 20407: 0 hits left | `type AnyConstr[X] = Any` |

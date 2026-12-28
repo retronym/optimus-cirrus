@@ -22,14 +22,15 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 - A private node called through an `inline` method works, but such calls run one after another until the agent handles inline accessor names.
 - `probes/simplecalcs` compiles `SimpleCalcs.scala` unchanged on 3.9.0 and runs it under the real agent, on `core` built by 2.13. All 25 results match 2.13, including tweaks. 2.13 code can't yet tweak a Scala 3 entity's properties, because the property infos are private fields there; the plugin would have to make them public.
 - `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler. All 32 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
-- `probes/platform3` takes 275 files (26,568 lines) from the dal, platform and profiler modules through every Scala 3 phase, with small source changes in 12 of them. Every reference in the class files resolves, except to two classes of the JDK's attach module, which the checker doesn't load. It then drives `ScenarioMap` from UI handlers on a dependency tracker, with the same 12 results as 2.13, including which nodes are recomputed.
+- `probes/platform3` takes 276 files (26,610 lines) from the dal, platform and profiler modules through every Scala 3 phase, with small source changes in 12 of them. Every reference in the class files resolves, except to two classes of the JDK's attach module, which the checker doesn't load. It then drives `ScenarioMap` from UI handlers on a dependency tracker, with the same 12 results as 2.13, including which nodes are recomputed.
+- `probes/stored` covers `@stored` entities, embeddables and the metadata files that list them. The repo's own naming tests run unchanged on a Scala 3 build: 194 of 198 names equal the golden files from 2.13, and the other four come from two types that Scala 3 infers differently. Property flags, stored values, equality and embeddable tags match too.
 - **A missing piece of the plugin can give wrong numbers without an error.** 2.13 links the property of an overriding node to the ones it overrides. With those links left out, a tweak of the property in the parent class skips the subclass, and the program runs to the end. Each phase of the 2.13 plugin needs a test that compares results, not only one that compiles.
 - The interactive compiler fails if a plugin schedules against a phase it lacks, so the plugin offers only its first phase there.
 - Phases before typer work but are undocumented. We want a test or agreement upstream.
 
 `probes/zinc` also edits code that uses the plugin, under real Zinc: 10 of 11 cases rebuild correctly.
 
-Not shown: stored entities, F-bounded entities, and Metals.
+Not shown: keys and indexes, writing entities to the DAL, F-bounded entities, and Metals. The DAL pickler can't be compiled here, and it reads fields that 2.13 calls `foo$impl` and Scala 3 calls `foo`.
 
 ### `core` and everything below it build and run on Scala 3
 
@@ -298,8 +299,8 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - API, before typer: `Entity` parent, companion, `apply`, property infos, `@node` function types.
 - Code, after pickler: `$queued` and `$newNode` stubs, `@nodeLift` arguments and tweaks, val accessors, entity info.
 - Late: `@loom` metadata from final names.
-- Next: `@stored` entities, entities nested in classes, an entity object with an entity class of the same name, node vals in entity objects, and entity metadata files, which the probe rejects or leaves out.
-- Then stored entities, events and embeddables, then `AutoAsync`, which is large but only needed for parallelism.
+- Next: keys and indexes, entities nested in classes, an entity object with an entity class of the same name, and node vals in entity objects, which the probe rejects. Metadata files are only right for a full compile, since the probe overwrites them.
+- Then events, then `AutoAsync`, which is large but only needed for parallelism.
 - Reject `@loomOff` with an error.
 - Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.
 

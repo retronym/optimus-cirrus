@@ -1507,9 +1507,9 @@
   "lines_213": "2092",
   "defs_213": "208",
   "macros_213": "",
-  "today": "Parent, companion, apply",
-  "lines_3": "86",
-  "missing": "Stored, nested and object entities, events, embeddables, keys"
+  "today": "Parent, companion, apply for each constructor, entity objects",
+  "lines_3": "118",
+  "missing": "Nested entities, events, keys"
  },
  {
   "kind": "count",
@@ -1531,9 +1531,9 @@
   "lines_213": "601",
   "defs_213": "62",
   "macros_213": "",
-  "today": "Nodes and tweakable nodes",
-  "lines_3": "49",
-  "missing": "Stored, indexed, key and event members; nested entities"
+  "today": "Nodes, tweakable nodes, stored vals",
+  "lines_3": "54",
+  "missing": "Indexed, key and event members; nested entities"
  },
  {
   "kind": "count",
@@ -1555,9 +1555,9 @@
   "lines_213": "635",
   "defs_213": "80",
   "macros_213": "",
-  "today": "$queued and $newNode, overloads, super calls, inline accessors",
-  "lines_3": "125",
-  "missing": "Refinement types, async-only methods"
+  "today": "$queued and $newNode, overloads, super calls, inline accessors, async methods",
+  "lines_3": "129",
+  "missing": "Refinement types"
  },
  {
   "kind": "count",
@@ -1580,7 +1580,7 @@
   "defs_213": "16",
   "macros_213": "",
   "today": "Tweaks by value",
-  "lines_3": "39",
+  "lines_3": "42",
   "missing": "Lifting to $queued in core API, tweakability checks"
  },
  {
@@ -1603,9 +1603,9 @@
   "lines_213": "836",
   "defs_213": "55",
   "macros_213": "",
-  "today": "Node vals, identity from arguments, entity info",
-  "lines_3": "116",
-  "missing": "Stored vals, modules, inner entities"
+  "today": "Node vals, identity from arguments, entity info, links to overridden nodes",
+  "lines_3": "148",
+  "missing": "Inner entities"
  },
  {
   "kind": "count",
@@ -1628,7 +1628,7 @@
   "defs_213": "9",
   "macros_213": "",
   "today": "Nodes, lambdas, immutables, columns",
-  "lines_3": "91",
+  "lines_3": "95",
   "missing": "Calls through inline accessors"
  },
  {
@@ -1637,7 +1637,7 @@
   "id": "",
   "title": "Stored constructors and embeddables",
   "size": "Reworked",
-  "state": "Not ported",
+  "state": "Runs in part",
   "text": "",
   "item": "",
   "old_path": "",
@@ -1651,9 +1651,9 @@
   "lines_213": "475",
   "defs_213": "29",
   "macros_213": "",
-  "today": "",
-  "lines_3": "0",
-  "missing": "All of it"
+  "today": "Embeddables and their companions",
+  "lines_3": "22",
+  "missing": "Constructors that read stored data, interning, cached hash codes"
  },
  {
   "kind": "count",
@@ -1676,7 +1676,7 @@
   "defs_213": "135",
   "macros_213": "",
   "today": "Node version of a query method",
-  "lines_3": "55",
+  "lines_3": "57",
   "missing": "Async collections, inlined combinators, async defaults"
  },
  {
@@ -1781,7 +1781,7 @@
   "id": "",
   "title": "Entity metadata files",
   "size": "Reworked",
-  "state": "Not ported",
+  "state": "Runs in part",
   "text": "",
   "item": "",
   "old_path": "",
@@ -1795,9 +1795,9 @@
   "lines_213": "1035",
   "defs_213": "117",
   "macros_213": "",
-  "today": "",
-  "lines_3": "0",
-  "missing": "The phase that collects them; the data model has no compiler code"
+  "today": "Files for a full compile",
+  "lines_3": "29",
+  "missing": "Updating them incrementally; catalogue fields"
  },
  {
   "kind": "count",
@@ -2214,7 +2214,7 @@
   "title": "The design carries over. The volume is still ahead.",
   "size": "",
   "state": "",
-  "text": "The entity plugin, the staging plugin and their alarm library hold 18,195 lines on 2.13. 14% of that is not needed on Scala 3: loom replaces the state machines, and rewrites run on 2.13. Another 38% has no Scala 3 code yet, mostly checks, alarms and metadata files. Prototypes totalling 594 lines cover the main path of the remaining 8,802, without stored entities, events or most of auto-async. Only property infos needed a new design.",
+  "text": "The entity plugin, the staging plugin and their alarm library hold 18,195 lines on 2.13. 14% of that is not needed on Scala 3: loom replaces the state machines, and rewrites run on 2.13. Another 30% has no Scala 3 code yet, mostly checks and alarms. Prototypes totalling 727 lines cover the main path of the remaining 10,312, without keys, indexes, events or most of auto-async. Only property infos needed a new design.",
   "item": "",
   "old_path": "",
   "old_lines": "",

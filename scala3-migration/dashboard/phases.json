@@ -27,7 +27,7 @@
  {
   "phase": "5. Entity plugin, loom only",
   "status": "First target met",
-  "outcome": "SimpleCalcs.scala runs on a core built by Scala 3. Entity objects work too. Nested and stored entities are next"
+  "outcome": "SimpleCalcs.scala runs on a core built by Scala 3. Entity objects and stored entities work too. Keys, nested entities and events are next"
  },
  {
   "phase": "6. Modules, bottom up",

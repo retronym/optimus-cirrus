@@ -59,15 +59,15 @@
   "row": "Spike: can it work?",
   "step": "dal and platform",
   "state": "Started",
-  "note": "275 files compile, a third",
+  "note": "276 files compile, a third",
   "item": "platform3"
  },
  {
   "row": "Spike: can it work?",
   "step": "Stored entities",
-  "state": "To do",
-  "note": "Not on Scala 3 yet",
-  "item": "w-plugin"
+  "state": "Started",
+  "note": "Work, without keys or a DAL",
+  "item": "stored"
  },
  {
   "row": "Migration: the real work",

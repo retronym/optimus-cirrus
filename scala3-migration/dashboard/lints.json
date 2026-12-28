@@ -106,6 +106,13 @@
  },
  {
   "kind": "Won't compile or start",
+  "construct": "Type inferred from branches, then stored or sent by name",
+  "problem": "Scala 3 leaves Product and Serializable out, so the name changes",
+  "found_by": "Not covered; found by the golden names",
+  "fix": "Write the type"
+ },
+ {
+  "kind": "Won't compile or start",
   "construct": "new { val p = 1 } with members used later",
   "problem": "The inferred type loses the members",
   "found_by": "-Xsource:3: 1 hit",

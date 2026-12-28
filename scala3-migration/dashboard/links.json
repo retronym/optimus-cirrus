@@ -36,6 +36,18 @@
 "target": "f-loombugs"
 },
 {
+"source": "stored",
+"target": "f-stored"
+},
+{
+"source": "stored",
+"target": "f-inferred"
+},
+{
+"source": "stored",
+"target": "f-storednames"
+},
+{
 "source": "platform3",
 "target": "f-export"
 },
@@ -514,6 +526,26 @@
 {
 "source": "f-later",
 "target": "w-modules"
+},
+{
+"source": "f-stored",
+"target": "w-plugin"
+},
+{
+"source": "f-stored",
+"target": "w-golden"
+},
+{
+"source": "f-stored",
+"target": "r-mixed"
+},
+{
+"source": "f-inferred",
+"target": "w-lints"
+},
+{
+"source": "f-inferred",
+"target": "r-behaviour"
 },
 {
 "source": "f-package",

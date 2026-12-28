@@ -51,9 +51,25 @@
   "kind": "step",
   "step": "dal and platform files",
   "state": "Done",
-  "note": "275 files compile, a third of them",
+  "note": "276 files compile, a third of them",
   "item": "platform3",
   "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Stored entities",
+  "state": "Done",
+  "note": "194 of 198 names match, 4 explained",
+  "item": "stored",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Stored entities and embeddables work in the Scala 3 plugin. The names that Optimus stores or sends match 2.13, except two inferred types",
+  "item": "",
+  "at": "2026-12-28T05:38:52Z"
  },
  {
   "kind": "log",
