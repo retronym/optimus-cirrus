@@ -73,7 +73,7 @@ The agent on this branch has the changes this needs: skip the forwarders Scala 3
 
 `run-gaps.sh` adds tweaks, `@async`, lambda serialization and virtual threads, all the same as 2.13. It also showed that by-name tweaks and tweak handlers failed in loom mode on 2.13 too; both are fixed here. Loom mode on 2.13 also accepted tweak handlers of the wrong type, which then failed with `NoSuchMethodError`. Both plugins now report them (`TweakHandlerTypesTest`). Loom needs `Seq[Tweak]` exactly, so a handler that returns `List[Tweak]` works without loom and has to change first.
 
-Not shown: stored values, serialization between processes, and the site's own virtual thread helper script, which this repo lacks.
+Not shown: the site's own virtual thread helper script, which this repo lacks.
 
 ### The tools need work before a monorepo depends on them
 
@@ -207,10 +207,23 @@ Not shown: `reactive` is missing from the export, so the talk runs on a small st
 
 - `List(i, d)` and `if (c) i else d` keep the `Int`, so `1.0` becomes `1` and a different overload can be chosen. `-Wnumeric-widen` reports each case.
 - A contravariant implicit resolves to the most specific instance instead of the most general. `-Xsource:3-cross` gives 2.13 the new behaviour. It does not cover the type that Scala 3 infers for such an implicit's own type parameter, which can become `Any`.
-- Computed `serialVersionUID`s, for classes with no explicit one.
+- Computed `serialVersionUID`s, and the field names in Java-serialized data. See below.
 - Names of lambdas and lazy val fields, and the order of declared fields.
 
 Running 2.13 classes on the 3.9 library changed nothing, so these come from the compiler.
+
+### Java-serialized data mostly can't cross between the builds
+
+`probes/exchange` writes values with one build and reads them with the other.
+
+- **27 of 54 values survive both ways.** Queries sent as relation trees are identical byte for byte. Collections with their own serialized form are fine. Entities, embeddables, `TypeInfo`, property infos, tweaks and lambdas fail.
+- **Most failures are loud**: the computed `serialVersionUID` differs, for 3,000 of the 4,600 serializable classes here, and for `Left`, `Success`, `BigDecimal` and `FiniteDuration` in the library.
+- **Declaring the ID is not enough.** 2.13 renames a private field that a companion or inner class uses; Scala 3 keeps its name. With equal IDs the field silently reads as zero or null. `private[pkg]` keeps the name on both. `TreeMap`, `TreeSet` and `1L to 3L` have this fault in the library, so no change here can fix them.
+- **A reader that ignores the IDs** recovers all but these cases and lambdas.
+
+So all processes that exchange Java-serialized objects have to run the same build. That covers distribution and any stored Java-serialized data. DAL data is not affected: it goes through the picklers.
+
+Swapping jars also fails: 2.13-built modules miss 276 members of the Scala 3 builds, and 411 the other way. A module has to run on the build it was compiled against, which building every shared module twice ensures.
 
 ### Most of the errors come from a few macros
 
@@ -347,9 +360,8 @@ DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in
 - DONE: `Query.display` infers its row type on Scala 3, as described in [TABULATOR.md](TABULATOR.md).
 - DONE: `TypeInfo` leaves out the `_1`, `_2` methods of case classes.
 - Next: that remainder, inside the monorepo.
-- Run `InfoCheck` on every module. It compares the property infos of the two builds.
+- DONE: `InfoCheck` on every module. Two of 208 property infos differ, harmlessly.
 - Separate code that runs in the compiler from code that runs in production. The alarm catalogue, the staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path.
-- Run `LinkCheck` on every module while 2.13-built and Scala 3-built jars are mixed.
 - Move the macro definitions that `split.py` swaps in `probes/core3` and `probes/priql3` into version-specific folders.
 
 annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
@@ -359,7 +371,8 @@ annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrum
 - Diff what each compiler resolved at each call site.
 - Diff node structure: which calls became nodes, and the `@loom` metadata per class.
 - Diff the relational trees that PriQL builds, on queries from the monorepo. `probes/priql3/run.sh` does this for 126.
-- Serialization between a 2.13 process and a Scala 3 process (distribution, persisted entities) needs its own test plan.
+- DONE: serialization between the two builds, in `probes/exchange`.
+- Find every place in the monorepo that stores Java-serialized objects or sends them to a process that is deployed separately. Each must flip together, or change format.
 
 ### 8. User code, flip, de-cross: TODO
 
