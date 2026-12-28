@@ -54,6 +54,17 @@ A query macro keeps the compiled function and also builds a tree of `RelationEle
 
 Not shown: the real binders and DAL, pivot tables, `@reified`, and the async variants of query methods.
 
+### Some code compiles and behaves differently
+
+`probes/behaviour` runs one source file on both compilers. Hash codes, hash iteration order, initialization order and class names match. These differ:
+
+- `List(i, d)` and `if (c) i else d` keep the `Int`, so `1.0` becomes `1` and a different overload can be chosen. `-Wnumeric-widen` reports each case.
+- A contravariant implicit resolves to the most specific instance instead of the most general. `-Xsource:3-cross` gives 2.13 the new behaviour.
+- Computed `serialVersionUID`s, for classes with no explicit one.
+- Names of lambdas and lazy val fields, and the order of declared fields.
+
+Running 2.13 classes on the 3.9 library changed nothing, so these come from the compiler.
+
 ### Most of the errors come from a few macros
 
 Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`). For `core` and `priql` it also corrects one alias in `scala_compat`.
@@ -104,7 +115,12 @@ Frees the version-folder and `@staged` machinery for 2.13 and 3.
 - Resolve the 2.13 branches of `@staged` conditions and `is212` checks in the plugins, `Async.scala` and `Typer.scala`.
 - Keep `optimus.scalacompat` and `scala212.DefaultSeq` as they are: user code depends on them, so removing them is separate work.
 
-### 1. Common subset, enforced on 2.13: TODO
+### 1. Lints and common subset, on 2.13: STARTED
+
+Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) lists each construct, what finds it and the rewrite. The priority is code that compiles on both versions but behaves differently, since that was the expensive tail of the move to 2.13.
+
+- Ban new uses first, so the backlog only shrinks: `scala-reflect`, macro definitions, dependence on generated names.
+- Turn on `-Wnumeric-widen`.
 
 - Turn on `-Xsource:3-cross` per module, with migration warnings as errors once clean. It also makes 2.13 adopt Scala 3's rules for implicit resolution and inferred override types, which reduces silent differences. It changes some class files (case companions stop extending `FunctionN`), so check Java callers.
 - Compile shared code on Scala 3 under its default rules, not a migration mode, so nothing depends on transitional behaviour.

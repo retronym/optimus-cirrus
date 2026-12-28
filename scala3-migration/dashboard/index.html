@@ -28,6 +28,10 @@
 .s3-arrow { display:flex; align-items:center; justify-content:center; color:var(--color-fg-muted); }
 .s3-arrow::before { content:"\2192"; }
 @container (max-width:620px) { .s3-track { grid-template-columns:minmax(0,1fr); } .s3-arrow { height:22px; } .s3-arrow::before { content:"\2193"; } }
+.s3-map { position:relative; height:560px; }
+.s3-group { position:absolute; font-size:var(--cds-font-size-caption); font-weight:var(--cds-font-weight-medium); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.s3-cell { position:absolute; overflow:hidden; border-radius:2px; padding:5px 7px; line-height:1.25; font-size:var(--cds-font-size-caption); background:color-mix(in srgb, var(--s3-hue) 24%, var(--color-panel)); box-sizing:border-box; }
+.s3-cell b { display:block; font-weight:var(--cds-font-weight-medium); }
 .s3-tip { position:absolute; pointer-events:none; background:var(--cds-surface-popover); border:1px solid var(--cds-border); box-shadow:var(--cds-shadow-popover); border-radius:var(--cds-radius); padding:var(--cds-pad-sm); font-size:var(--cds-font-size-caption); max-width:200px; }
 </style>
 <div class="s3">
@@ -45,6 +49,17 @@
       <div class="s3-trunk" data-draw="flow" data-source="investigation"></div>
       <div class="s3-root">The plan: eight phases after dropping 2.12</div>
     </div>
+  </section>
+
+  <section class="s3-card" id="cost" data-embeddable>
+    <h2 class="s3-h" id="cost-title">Where the cost is likely to fall</h2>
+    <p class="s3-muted">Shares are Claude's estimates for the whole monorepo, not measurements. Code that compiles but runs differently is sized up because hash order was the expensive tail of the move to 2.13. Hash order itself did not change in our checks.</p>
+    <p class="s3-lede"><b data-draw="early" data-source="cost" data-field="share">—</b> of the estimate can be worked off on 2.13, with lints and rewrites, before any Scala 3 build exists.</p>
+    <div class="s3-legend"><span><i class="s3-key s3-key-b"></i>Can start on 2.13 now</span><span><i class="s3-key s3-key-c"></i>Needs the Scala 3 build</span></div>
+    <div class="s3-map" data-draw="cost-map" data-source="cost"></div>
+    <div class="s3-scroll"><table class="s3-table" data-source="cost" data-row-key="factor">
+      <thead><tr><th data-field="factor">Factor</th><th data-field="share">Share, %</th><th data-field="basis">What we know</th><th data-field="action">What cuts it</th></tr></thead>
+      <tbody data-draw="cost-rows"></tbody></table></div>
   </section>
 
   <section class="s3-card" id="decisions" data-embeddable>
@@ -145,6 +160,42 @@ dash.draw('flow', (el) => {
     track.style.setProperty('--s3-state', colors[r.status] || 'var(--color-fg-muted)');
     return track;
   }));
+});
+rows('cost-rows', 'cost', ['factor', 'share', 'basis', 'action']);
+dash.draw('early', (el) => {
+  const g = dash.data('cost');
+  el.textContent = g.status === 'ok' ? `About ${d3.sum(g.data.filter((r) => r.when === 'On 2.13 now'), (r) => +r.share)}%` : '—';
+});
+document.querySelectorAll('.s3-key-c').forEach((e) => { e.style.background = dash.colors[1]; });
+dash.draw('cost-map', (el) => {
+  const g = dash.data('cost');
+  if (g.status !== 'ok') { el.textContent = g.status === 'error' ? 'This chart could not be loaded.' : '—'; return; }
+  const W = el.clientWidth, H = el.clientHeight;
+  const root = d3.hierarchy([null, d3.group(g.data, (r) => r.group)], (d) => d[1] instanceof Map || Array.isArray(d[1]) ? d[1] : null)
+    .sum((d) => Array.isArray(d) ? 0 : +d.share).sort((a, b) => b.value - a.value);
+  d3.treemap().size([W, H]).paddingInner(2).paddingTop((n) => n.depth === 1 ? 20 : 0).round(true)(root);
+  el.replaceChildren();
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', 'Estimated share of migration cost. ' + root.children.map((n) => `${n.data[0]}: ${n.value}%`).join('. '));
+  const put = (n, cls, h) => {
+    const e = document.createElement('div'); e.className = cls;
+    e.style.left = n.x0 + 'px'; e.style.top = n.y0 + 'px'; e.style.width = n.x1 - n.x0 + 'px'; e.style.height = h + 'px';
+    el.append(e); return e;
+  };
+  const tip = document.createElement('div'); tip.className = 's3-tip'; tip.style.display = 'none'; tip.style.zIndex = 1;
+  for (const n of root.children) put(n, 's3-group', 20).textContent = `${n.data[0]}, ${n.value}%`;
+  for (const n of root.leaves()) {
+    const e = put(n, 's3-cell', n.y1 - n.y0), d = n.data, b = document.createElement('b');
+    e.style.setProperty('--s3-hue', dash.colors[d.when === 'On 2.13 now' ? 0 : 1]);
+    b.textContent = d.factor; e.append(b, `${d.share}%`);
+    e.addEventListener('pointermove', (ev) => {
+      const [px, py] = d3.pointer(ev, el);
+      tip.style.display = ''; tip.textContent = `${d.factor}, ${d.share}%. ${d.basis}. ${d.when}.`;
+      tip.style.left = Math.max(0, Math.min(px + 12, W - tip.offsetWidth)) + 'px'; tip.style.top = Math.max(0, Math.min(py + 12, H - tip.offsetHeight)) + 'px';
+    });
+    e.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+  }
+  el.append(tip);
 });
 rows('decisions-rows', 'decisions', ['decision', 'suggestion', 'affects']);
 rows('phases-rows', 'phases', ['phase', 'status', 'outcome']);

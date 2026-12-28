@@ -5,9 +5,9 @@
   "outcome": "Version folders and @staged are free for 2.13 and 3"
  },
  {
-  "phase": "1. Common subset on 2.13",
-  "status": "To do",
-  "outcome": "Each module is clean under -Xsource:3-cross"
+  "phase": "1. Lints and common subset on 2.13",
+  "status": "Started",
+  "outcome": "Problem constructs are linted and rewritten, and modules are clean under -Xsource:3-cross"
  },
  {
   "phase": "2. Replace runtime reflection",

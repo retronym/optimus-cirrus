@@ -32,6 +32,14 @@
   "status": "Partly answered"
  },
  {
+  "id": "behaviour",
+  "question": "What compiles but runs differently?",
+  "tried": "One source file run on both compilers, 63 checks",
+  "found": "Hash order is unchanged. Numeric widening, implicit choice, serialization IDs and generated names differ",
+  "so": "Lint and rewrite these on 2.13 first",
+  "status": "Answered"
+ },
+ {
   "id": "guides",
   "question": "What do the official guides advise?",
   "tried": "Read them and tested their warnings",
