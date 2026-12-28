@@ -63,6 +63,25 @@ The cause is that the TASTy writer shares equal types only when they are the sam
 
 Some names derived from reflection are stored or sent: embeddable tags, registered field types, entity names in DAL messages, and PriQL's protobuf. An obvious port changes some of them (`Leaf` becomes `Leaf$`).
 
+Compile-time metadata covers code that names its type, such as `f[T: TypeTag]`. Much of the code doesn't: it starts from a runtime `Class`, a value or a class name. Of the 44 files here that use runtime reflection outside macros and tests, about 30 do this.
+
+| What it starts from | Examples | Replacement |
+|---|---|---|
+| The class of an entity, event or embeddable | Pickler lookup, `EmbeddableCompanionBase.fromArray`, `TypeInfoRuntime.shapeOf`, `MetaDataClassInfo` | The entity plugin writes a type descriptor into the companion on both compilers, found from the class at run time |
+| A singleton or companion, by class or name | `JacksonSingletonSupport`, `EnumDeserializer`, `EnumOptionHandlers`, `RuntimeMirror.moduleByName` | Read the static `MODULE$` field. Objects nested in a class or trait have none and need another route |
+| The members of a sealed family | `Enum.values`, `ClassInfo.directChildren` | Generate the list at compile time, in source order |
+| Any other class | `ClassInfo`, `ReflectionUtils.reflectValue`, `TypeInfo.propertyParameterizedTypes` | Java reflection where erased types are enough. Otherwise a descriptor that the class opts in to |
+
+`probes/reflect/run-dynamic.sh` runs these operations on classes from both compilers. With `scala-reflect` on the older library, several give a wrong answer for Scala 3 classes instead of failing:
+
+- `primaryConstructor` returns the secondary constructor of a class that has one. `fromArray` uses it to rebuild embeddables.
+- `Enum.values` comes back in a different order, with `Mon$` for `Mon`.
+- Sealed children and Scala annotations come back empty. The DAL schema code reads `@key` and `@indexed` this way.
+
+Java reflection gave the same answers on both compilers for every case tried, including the field lookup in `spray_json`'s `jsonFormat`.
+
+Jackson's Scala module uses Java reflection too, but two things change. Version 2.17.2 can't write an `Enumeration` value on the Scala 3 library, even from 2.13 classes, because a private field was renamed; 2.23.1 can. Writing a bare case object gives `{}` on 2.13 and an error on Scala 3, with either version.
+
 Offline tools can read TASTy with `tasty-query`, which has to match the compiler's minor version.
 
 ### PriQL can keep its runtime model
@@ -153,9 +172,12 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 
 ### 2. Replace runtime reflection, on 2.13: TODO
 
-- Record today's stored and transmitted names as golden files.
+- DONE: today's stored and transmitted names are recorded as golden files. The tests have not run under OBT.
+- Take an inventory in the monorepo. `RuntimeMirror` already sends a breadcrumb when it falls back to `scala-reflect`; extend that to every use, and have the agent report code that calls `scala-reflect` directly. Static search misses uses that start from a class name.
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it.
+- Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
+- Upgrade Jackson, and compare its JSON output on both compilers.
 - Delete the unused ToolBox paths. The REPL can stay on 2.13 for longer.
 
 ### 3. Build: TODO

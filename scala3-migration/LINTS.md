@@ -14,11 +14,13 @@ A new lint should start as a warning with a count per module, become an error fo
 | Contravariant implicits | A different instance is chosen | `-Xsource:3-cross` adopts the new rule | Pass the instance explicitly, or remove one |
 | `Serializable` without `@SerialVersionUID` | The computed ID differs, so the two builds can't read each other's data | New lint | Add the annotation with today's value |
 | Lambda, lazy val and bitmap names; order of `getDeclaredFields` and `getDeclaredMethods` | Generated names and field order differ | New lint | Look up by name, or sort |
+| Reflection from a runtime `Class`: `classSymbol`, `reflectModule`, `knownDirectSubclasses` | On Scala 3 classes: wrong constructor, different member order, no annotations or sealed children | Breadcrumb from `RuntimeMirror`, plus a lint | Descriptor in the companion, `MODULE$`, or Java reflection |
+| Case objects and `Enumeration` values written by Jackson | Case objects fail; `Enumeration` fails before a newer Jackson | Golden JSON files | Upgrade Jackson; give case objects a serializer |
 | Method names taken from stack traces | Lambda names differ | New lint | Use an explicit label |
 | Type names that are stored or sent | Names built from reflection differ for nested types and objects | New lint, plus golden files | One shared name function |
 | `for ((a: T, b) <- xs)` with a pattern that can fail | Error, or `MatchError` in one migration mode, where 2.13 skips | New lint | Filter explicitly |
 | Override of a node with no result type | The type, and the node's property info, come from the parent | `-Xsource:3-cross` | Write the type |
-| Query lambda that is not reified | The filter silently runs on the client | New warning in the PriQL macros | Rewrite the query |
+| Query lambda that is not reified | The filter silently runs on the client | Alarm 101002, shown with `-P:staging:debug:true` | Rewrite the query |
 
 ## Does not compile, or fails at startup
 

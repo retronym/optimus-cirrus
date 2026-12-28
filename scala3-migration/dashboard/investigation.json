@@ -18,9 +18,9 @@
  {
   "id": "reflect",
   "question": "Does runtime reflection survive?",
-  "tried": "scala-reflect on the Scala 3 standard library",
-  "found": "No. It crashes on first use",
-  "so": "New phase 2: replace it on 2.13 first",
+  "tried": "scala-reflect on the Scala 3 library, and JSON and class lookups on classes from both compilers",
+  "found": "No. It crashes on the new library. On the old one it can pick the wrong constructor. Java reflection works",
+  "so": "Replace it on 2.13 first, reachable from a runtime class",
   "status": "Answered"
  },
  {

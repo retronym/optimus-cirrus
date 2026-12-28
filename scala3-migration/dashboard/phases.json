@@ -11,8 +11,8 @@
  },
  {
   "phase": "2. Replace runtime reflection",
-  "status": "To do",
-  "outcome": "Type metadata comes from compile time, and stored names are unchanged"
+  "status": "Started",
+  "outcome": "Type metadata comes from compile time and can be found from a runtime class. Stored names are pinned by tests"
  },
  {
   "phase": "3. Build",

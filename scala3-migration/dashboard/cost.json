@@ -10,7 +10,7 @@
  {
   "group": "Runs differently",
   "factor": "Class and lambda names",
-  "share": 5,
+  "share": 4,
   "when": "On 2.13 now",
   "basis": "Shown in a probe. About 320 uses of class names or reflected members here",
   "action": "Lint uses that depend on generated names"
@@ -18,7 +18,7 @@
  {
   "group": "Runs differently",
   "factor": "Numeric widening",
-  "share": 6,
+  "share": 5,
   "when": "On 2.13 now",
   "basis": "Shown in a probe. 2.13 warned on every affected line",
   "action": "Turn on -Wnumeric-widen and rewrite"
@@ -26,7 +26,7 @@
  {
   "group": "Runs differently",
   "factor": "Queries moving to the client",
-  "share": 6,
+  "share": 5,
   "when": "With the Scala 3 build",
   "basis": "Seen for one of 61 test queries",
   "action": "Warn when a query is not rebuilt"
@@ -34,7 +34,7 @@
  {
   "group": "Runs differently",
   "factor": "Serialization IDs",
-  "share": 5,
+  "share": 4,
   "when": "On 2.13 now",
   "basis": "Shown in a probe. 136 Serializable classes and 14 explicit IDs here",
   "action": "Lint, then add today's ID"
@@ -58,10 +58,10 @@
  {
   "group": "Won't compile",
   "factor": "Reflection in user code",
-  "share": 5,
+  "share": 9,
   "when": "On 2.13 now",
-  "basis": "scala-reflect crashes on the Scala 3 library",
-  "action": "Ban new uses, offer a replacement"
+  "basis": "About 30 files here reflect on a runtime class or value, such as JSON and picklers. Monorepo count unknown",
+  "action": "Log every use in production, then replace each kind"
  },
  {
   "group": "Won't compile",
