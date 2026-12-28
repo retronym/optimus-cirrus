@@ -15,9 +15,9 @@
  },
  {
   "route": "Reflection shim",
-  "use_for": "The long tail: schema tools, diagnostics, code nobody wants to rewrite",
+  "use_for": "First step for all code. It can stay for schema tools, diagnostics and code nobody wants to rewrite",
   "why": "The source stays the same, and 2.13 checks every answer",
   "effort": "Change the imports",
-  "state": "Prototype"
+  "state": "In core"
  }
 ]

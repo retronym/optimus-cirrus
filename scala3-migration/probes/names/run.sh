@@ -6,7 +6,7 @@ H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?set S3_WORK to a scratch directory}; 
 R=$ROOT/optimus/platform/projects; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; O=$S/corpus/out213
 Q=${PRIQL_OUT:-$S/above/out213/priql}; W=$(mktemp -d $S/names.XXXX); echo "work dir $W"
 L2=$(cat $S/corpus/libs-2.13.cp); D=
-for m in stubs alarms annotations scala_compat collections spray_json stagingplugin core_macro inputs utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation core entityagent; do D=$D$O/$m:; done
+for m in stubs alarms annotations scala_compat collections spray_json stagingplugin core_macro reflect inputs utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation core entityagent; do D=$D$O/$m:; done
 D=$D$L2; for jar in junit/junit/4.13.2/junit-4.13.2 org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3; do
   f=~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/$jar.jar; [ -f $f ] || { echo "missing $f"; exit 1; }; D=$f:$D; done
 [ -d $Q ] || { echo "priql is not built at $Q: set PRIQL_OUT"; exit 1; }

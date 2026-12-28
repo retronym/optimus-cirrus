@@ -10,7 +10,7 @@ find $M -path '*/src/main/*' \( -name '*.scala' -o -name '*.java' \) | grep -vE 
 if [ $m = breadcrumbs ]; then G=$S/corpus/gen-Properties.scala; f=$(grep crumbs/Properties.scala $S/corpus/$m.srcs)
 sed 's/^  val proid = prop\[String\]/&; val nodeStack = prop[String]; val taskId = prop[String]/' $f > $G; sed -i "s|^$f\$|$G|" $S/corpus/$m.srcs; fi
 CP=$(cat $S/corpus/libs-2.13.cp); for d in "$@"; do CP="$S/corpus/out213/$d:$CP"; done
-IMP=; case $m in stubs|alarms|annotations|scala_compat|spray_json|stagingplugin|core_macro|inputs|entityagent) ;; *) IMP=-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq;; esac
+IMP=; case $m in stubs|alarms|annotations|scala_compat|spray_json|stagingplugin|core_macro|inputs|entityagent|reflect) ;; *) IMP=-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq;; esac
 L=$S/corpus/$m.213.log; : > $L
 if grep -q '\.scala$' $S/corpus/$m.srcs; then
 java -Xss8m -Xmx3g -cp "$(cat $S/corpus/libs-2.13.cp)" scala.tools.nsc.Main -nowarn -language:_ -Ymacro-annotations $IMP $X -cp "$CP" -d $O @$S/corpus/$m.srcs >> $L 2>&1 || { echo "$m scalac FAIL $(grep -c 'error:' $L)"; exit 1; }

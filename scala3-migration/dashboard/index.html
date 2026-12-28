@@ -224,14 +224,14 @@
       <section class="s3-page" id="reflection" hidden>
         <div class="s3-card" id="shim" data-embeddable>
           <h2 class="s3-h">Old reflection code keeps its source and changes its imports</h2>
-          <p class="s3-lede">scala-reflect crashes on the current Scala 3 library. The shim offers the part of its API that Optimus uses, on both compilers. It is a working prototype: core, built by Scala 3, and four DAL schema files run on it.</p>
+          <p class="s3-lede">scala-reflect crashes on the current Scala 3 library. The shim offers the part of its API that Optimus uses, on both compilers. core uses it on both compilers. The other modules come next.</p>
           <div class="s3-fork">
             <div class="s3-part"><b>Code that reflects</b><code class="s3-cmd">import optimus.reflect.universe._
 
 mirror.classSymbol(c).toType
   .members.filter(_.isMethod)</code><span class="s3-small">Was scala.reflect.runtime.universe._</span></div>
             <div class="s3-forks">
-              <div class="s3-part"><b>On 2.13</b>5 lines that forward to scala-reflect<span class="s3-small">Behaviour can't change, so code can move today</span></div>
+              <div class="s3-part"><b>On 2.13</b>A small module that forwards to scala-reflect<span class="s3-small">Behaviour can't change, so code can move today</span></div>
               <div class="s3-part s3-is3"><b>On Scala 3</b>About 1,000 lines, with three sources
                 <ul class="s3-list"><li>A macro records the types that code names</li><li>tasty-query reads classes, members and annotations</li><li>Java reflection loads classes, reads fields and calls methods</li></ul></div>
             </div>

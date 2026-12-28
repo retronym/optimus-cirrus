@@ -1,7 +1,7 @@
 # run-scale.sh WORKDIR: read every class of core (built by 2.13) with scala-reflect and with the facade, and compare.
 # WORKDIR is printed by run.sh. Core's classes go before common/Stubs.scala's, which reuse some of their names. Also times one and eight threads.
 W=$1; S=${S3_WORK:?}; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin/java; O=$S/corpus/out213; L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp)
-D=$(for m in stubs alarms annotations scala_compat collections spray_json stagingplugin core_macro inputs utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation core entityagent; do printf "$O/$m:"; done)
+D=$(for m in stubs alarms annotations scala_compat collections spray_json stagingplugin core_macro reflect inputs utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation core entityagent; do printf "$O/$m:"; done)
 TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar)
 # Core refers to scala.reflect.api, which the Scala 3 class path lacks.
 R=$(tr ':' '\n' <<< $L2 | grep -E '/scala-(reflect|compiler)-' | paste -sd: -)

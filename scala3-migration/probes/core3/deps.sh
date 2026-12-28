@@ -2,7 +2,7 @@
 # Needs probes/corpus built by 2.13 in $S3_WORK or $REF_WORK, for the source lists and the Java-only modules. Output goes to $S3_WORK/core3/deps/MODULE.
 H=$(cd $(dirname $0) && pwd); P=$(git -C $H rev-parse --show-toplevel)/optimus/platform/projects; S=${S3_WORK:?}; C=${REF_WORK:-$S}/corpus; W=$S/core3; X=$W/depsrc; O=$W/deps; L=$W/deplog
 J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp)
-TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar); SHIM=${SHIM_SRC:-$(dirname $H)/reflect-facade/scala-3}
+TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar); SHIM=${SHIM_SRC:-$P/reflect/src/main/scala-3/optimus/reflect}
 MODULES="alarms annotations stagingplugin scala_compat collections spray_json core_macro utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation"
 mkdir -p $X $O $L; find $X -type f -delete
 JAVA=$C/out213/stubs:$C/out213/inputs:$C/out213/entityagent   # these three have no Scala

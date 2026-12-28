@@ -128,6 +128,22 @@
   "at": ""
  },
  {
+  "kind": "step",
+  "step": "Reflection shim in core",
+  "state": "Done",
+  "note": "2.13 and Scala 3 use the same imports",
+  "item": "w-facade",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The reflection shim is now a module, and core uses it on both compilers. On 2.13 no signature changed. Every probe passes",
+  "item": "",
+  "at": "2026-12-28T21:51:50Z"
+ },
+ {
   "kind": "log",
   "step": "",
   "state": "",
@@ -214,13 +230,5 @@
   "note": "Entity objects and overridden nodes work in the Scala 3 plugin, 29 of 29. Leaving out one step of the 2.13 plugin gave wrong numbers with no error",
   "item": "",
   "at": "2026-12-28T05:08:39Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Queries that call nodes run concurrently on Scala 3 as on 2.13. Next: entity objects in the plugin",
-  "item": "",
-  "at": "2026-12-28T05:01:44Z"
  }
 ]
