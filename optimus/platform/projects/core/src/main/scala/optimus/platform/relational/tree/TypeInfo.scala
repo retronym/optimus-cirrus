@@ -113,8 +113,22 @@ object TypeInfoUtils {
     ) /* all our generated methods have $ in them... user properties never do */ && ! {
       m.getName == "getCallbacks" && m.getReturnType.isArray &&
       m.getReturnType.getComponentType.getName.startsWith("net.sf.cglib")
-    } && m.getDeclaringClass != classOf[EntityImpl]
+    } && m.getDeclaringClass != classOf[EntityImpl] &&
     // all methods declated in EntityImpl should be ignored as they are not properties
+    !isCaseClassSelector(m)
+  }
+
+  /**
+   * Scala 3 gives a case class the public methods `_1`, `_2` and so on, which repeat its parameters. They are properties
+   * only of tuples, and of a class that names a parameter that way.
+   */
+  private def isCaseClassSelector(m: Method): Boolean = {
+    val name = m.getName
+    val cls = m.getDeclaringClass
+    name.length > 1 && name.charAt(0) == '_' && name.substring(1).forall(c => c >= '0' && c <= '9') &&
+    !cls.getName.startsWith("scala.Tuple") &&
+    cls.getDeclaredMethods.exists(d => d.getName == "productElementName" && d.getParameterCount == 1) &&
+    !cls.getDeclaredFields.exists(_.getName == name)
   }
 
   private[optimus] def isPreDefMethod(m: Method): Boolean = {
