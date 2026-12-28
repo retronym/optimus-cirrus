@@ -72,6 +72,13 @@
 @container (max-width:719px) { .s3-phase { grid-template-columns:minmax(0,1fr); } }
 .s3-ev { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1.6fr); gap:4px var(--cds-gap-lg); padding:var(--cds-pad-md) 0; border-top:1px solid var(--color-border-line); }
 @container (max-width:719px) { .s3-ev { grid-template-columns:minmax(0,1fr); } }
+.s3-fork { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:var(--cds-gap-lg); align-items:center; }
+.s3-forks { display:flex; flex-direction:column; gap:var(--cds-gap-md); position:relative; }
+.s3-fork .s3-part { display:flex; flex-direction:column; gap:6px; }
+.s3-fork .s3-list { margin:0; padding-left:1.2em; }
+.s3-fork .s3-is3 { border-color:var(--s3-new); }
+.s3-forks::before { content:""; position:absolute; left:calc(-1 * var(--cds-gap-lg)); width:calc(var(--cds-gap-lg) - 2px); top:14%; bottom:26%; border:1px solid var(--color-fg-muted); border-right:0; box-sizing:border-box; opacity:.6; }
+@container (max-width:719px) { .s3-fork { grid-template-columns:minmax(0,1fr); } .s3-forks::before { display:none; } }
 @media print { .s3-tabs, .s3-tools, .s3-colpick { display:none; } .s3-page[hidden] { display:flex; } .s3-page { break-before:page; } }
 .s3-arch { --t:.7s cubic-bezier(.4,0,.2,1); max-width:820px; }
 .s3-part { border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:8px 10px; min-height:44px; box-sizing:border-box; background:color-mix(in srgb, var(--s3-lane, transparent) 14%, var(--color-panel)); transition:background var(--t), opacity var(--t), border-color var(--t); overflow:hidden; }
@@ -113,6 +120,7 @@
     <button type="button" class="s3-tab" role="tab" id="tab-map" data-tab="map" aria-selected="true">Findings map</button>
     <button type="button" class="s3-tab" role="tab" id="tab-risks" data-tab="risks" aria-selected="false">Risks</button>
     <button type="button" class="s3-tab" role="tab" id="tab-plan" data-tab="plan" aria-selected="false">Plan and decisions</button>
+    <button type="button" class="s3-tab" role="tab" id="tab-reflection" data-tab="reflection" aria-selected="false">Reflection shim</button>
     <button type="button" class="s3-tab" role="tab" id="tab-evidence" data-tab="evidence" aria-selected="false">Evidence</button>
     <button type="button" class="s3-tab" role="tab" id="tab-system" data-tab="system" aria-selected="false">Before and after</button>
     <button type="button" class="s3-tab" role="tab" id="tab-reference" data-tab="reference" aria-selected="false">Data</button>
@@ -152,6 +160,40 @@
       <section class="s3-page" id="plan" hidden>
         <div class="s3-card" id="decisions" data-embeddable><h2 class="s3-h">Decisions waiting for you</h2><p class="s3-muted">Select one for the suggestion and the work it affects.</p><div class="s3-pair" data-draw="decisions" data-source="items"></div></div>
         <div class="s3-card" id="phases" data-embeddable><h2 class="s3-h">Work by phase</h2><div data-draw="phases" data-source="phases items"></div></div>
+      </section>
+      <section class="s3-page" id="reflection" hidden>
+        <div class="s3-card" id="shim" data-embeddable>
+          <h2 class="s3-h">Old reflection code keeps its source and changes its imports</h2>
+          <p class="s3-lede">scala-reflect crashes on the current Scala 3 library. The shim offers the part of its API that Optimus uses, on both compilers. It is a working prototype: four DAL schema files run on it, and some operations are still missing.</p>
+          <div class="s3-fork">
+            <div class="s3-part"><b>Code that reflects</b><code class="s3-cmd">import optimus.reflect.universe._
+
+mirror.classSymbol(c).toType
+  .members.filter(_.isMethod)</code><span class="s3-small">Was scala.reflect.runtime.universe._</span></div>
+            <div class="s3-forks">
+              <div class="s3-part"><b>On 2.13</b>5 lines that forward to scala-reflect<span class="s3-small">Behaviour can't change, so code can move today</span></div>
+              <div class="s3-part s3-is3"><b>On Scala 3</b>About 550 lines, with three sources
+                <ul class="s3-list"><li>A macro records the types that code names</li><li>tasty-query reads classes, members and annotations</li><li>Java reflection loads classes, reads fields and calls methods</li></ul></div>
+            </div>
+          </div>
+        </div>
+        <div class="s3-card" id="shim-results" data-embeddable>
+          <h2 class="s3-h">How its answers compare with scala-reflect</h2>
+          <div data-draw="shim-items" data-source="items"></div>
+        </div>
+        <div class="s3-card" id="routes" data-embeddable>
+          <h2 class="s3-h">Where the shim fits</h2>
+          <p class="s3-muted">A proposal. The shim is for the long tail; anything stored or sent should still move to a descriptor.</p>
+          <div class="s3-scroll"><table class="s3-table" data-source="routes" data-row-key="route">
+            <thead><tr><th data-field="route">Route</th><th data-field="use_for">Use it for</th><th data-field="why">Why</th><th data-field="effort">Change to the code</th><th data-field="state">State</th></tr></thead>
+            <tbody data-draw="routes-rows"></tbody></table></div>
+        </div>
+        <div class="s3-card" id="shim-coverage" data-embeddable>
+          <h2 class="s3-h">What it covers</h2>
+          <div class="s3-scroll"><table class="s3-table" data-source="shim" data-row-key="need">
+            <thead><tr><th data-field="need">scala-reflect feature</th><th data-field="on_scala_3">How the Scala 3 side does it</th><th data-field="state">State</th></tr></thead>
+            <tbody data-draw="shim-rows"></tbody></table></div>
+        </div>
       </section>
       <section class="s3-page" id="evidence" hidden>
         <div class="s3-card" id="evidence-list" data-embeddable><h2 class="s3-h">What was tested, and what it doesn't show</h2><p class="s3-muted">Nearly all are scripts in the repository. Select one for its command and what it led to.</p><div data-draw="evidence" data-source="items"></div></div>
@@ -200,7 +242,7 @@
       <div class="s3-link">loaded by</div>
       <div class="s3-runtime">
         <div class="s3-part s3-agent" data-new="1 2"><b>Loom agent</b><div class="s3-swap"><span data-on="0">Optional</span><span data-on="1">Creates nodes at class load</span><span data-on="2">Accepts classes from both</span><span data-on="3">Creates nodes at class load</span></div></div>
-        <div class="s3-part" data-new="1"><b>Type information</b><div class="s3-swap"><span data-on="0">scala-reflect, at runtime</span><span data-on="1 2 3">Recorded by the compiler</span></div></div>
+        <div class="s3-part" data-new="1"><b>Type information</b><div class="s3-swap"><span data-on="0">scala-reflect, at runtime</span><span data-on="1">Recorded by the compiler. Old code moves to the reflection shim</span><span data-on="2 3">Recorded by the compiler, or read from TASTy by the reflection shim</span></div></div>
         <div class="s3-part"><b>Scheduler and cache</b><div class="s3-swap"><span data-on="0 1 2 3">Same design throughout</span></div></div>
       </div>
     </div>
@@ -259,7 +301,7 @@ const $$ = (q) => [...document.querySelectorAll(q)];
 const KIND = {evidence: 'Tested', finding: 'Found', risk: 'Risk', work: 'Work', decision: 'Decision'};
 const AREAS = ['Nodes and entities', 'Queries', 'Reflection', 'Source code', 'Behaviour', 'Build', 'IDE and language'];
 const LEVEL = ['', 'Low', 'Medium', 'High'];
-const DATA = {modules: ['Errors by module', 'modules'], gaps: ['All incremental compilation gaps', 'gaps'], lints: ['All constructs and fixes', 'lints'], syntax: ['Syntax by compiler', 'syntax'], policy: ['Proposed feature limits', 'policy']};
+const DATA = {shim: ['How the reflection shim works', 'shim', 'reflection'], modules: ['Errors by module', 'modules'], gaps: ['All incremental compilation gaps', 'gaps'], lints: ['All constructs and fixes', 'lints'], syntax: ['Syntax by compiler', 'syntax'], policy: ['Proposed feature limits', 'policy']};
 const ready = () => ['items', 'links'].every((k) => dash.data(k).status === 'ok');
 const failed = (...ids) => ids.some((k) => dash.data(k).status === 'error');
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined)); return e; };
@@ -280,7 +322,7 @@ function choose(id, keepTrail) {
   if (!id) S.trail = [];
   S.sel = id;
   $$('.s3-side').forEach((e) => { e.hidden = !id; }); $$('.s3-split').forEach((e) => { e.classList.toggle('s3-open', !!id); });
-  for (const d of ['detail', 'graph', 'matrix', 'phases', 'decisions', 'evidence']) dash.draw(d);
+  for (const d of ['detail', 'graph', 'matrix', 'phases', 'decisions', 'evidence', 'shim-items']) dash.draw(d);
   dash.setLink(id ? 'i-' + id : S.tab);
   const side = document.querySelector('.s3-side'), root = document.querySelector('.s3');
   if (id && side && root.clientWidth < 1000) side.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto'});
@@ -387,7 +429,7 @@ dash.draw('detail', (box) => {
   const group = (title, list) => list.length ? kids.push(part(title, ...list.map((x) => node(x, x.kind === 'evidence' ? x.result : x.kind === 'work' ? `Phase ${x.phase}, ${x.state.toLowerCase()}` : '')))) : 0;
   group('Based on', from.filter((x) => x.kind === 'evidence')); group('Findings behind it', from.filter((x) => x.kind === 'finding')); group('Reduces these risks', from.filter((x) => x.kind === 'risk')); group('Waits on', from.filter((x) => x.kind === 'decision'));
   group('Led to these findings', to.filter((x) => x.kind === 'finding')); group('Raises these risks', to.filter((x) => x.kind === 'risk')); group(i.kind === 'decision' ? 'Affects this work' : 'What to do about it', to.filter((x) => x.kind === 'work'));
-  if (DATA[i.data]) kids.push(btn(DATA[i.data][0], () => { choose(null); open('reference'); $$('#' + DATA[i.data][1]).forEach((e) => e.scrollIntoView({block: 'start'})); }));
+  if (DATA[i.data]) kids.push(btn(DATA[i.data][0], () => { choose(null); open(DATA[i.data][2] || 'reference'); $$('#' + DATA[i.data][1]).forEach((e) => e.scrollIntoView({block: 'start'})); }));
   if (i.command) kids.push(part('Run it, from scala3-migration', el('code', 's3-cmd', i.command)));
   if (/^https:\/\//.test(i.url || '')) { const a = el('a', '', i.url.replace('https://', '')); a.href = i.url; a.target = '_blank'; a.rel = 'noopener'; a.style.overflowWrap = 'anywhere'; kids.push(part('More', a)); }
   box.replaceChildren(...kids);
@@ -531,6 +573,14 @@ dash.draw('modules-chart', (el) => {
     .on('pointerleave', () => tip.style('display', 'none'));
 });
 
+rows('shim-rows', 'shim', ['need', 'on_scala_3', 'state']);
+rows('routes-rows', 'routes', ['route', 'use_for', 'why', 'effort', 'state']);
+dash.draw('shim-items', (box) => {
+  const g = dash.data('items');
+  if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The results could not be loaded.' : '—'; return; }
+  const ids = ['facade', 'facade-scale', 'race', 'f-facade-cost', 'f-order', 'r-facade', 'w-facade', 'w-race'], by = new Map(g.data.map((i) => [i.id, i]));
+  box.replaceChildren(...ids.map((k) => by.get(k)).filter(Boolean).map((i) => el('div', 's3-ev', node(i, KIND[i.kind]), el('div', '', i.result || i.text), el('div', 's3-small', i.limits))));
+});
 rows('gaps-rows', 'gaps', ['gap', 'effect', 'also_on_213', 'state', 'workaround']);
 rows('lints-rows', 'lints', ['construct', 'kind', 'problem', 'found_by', 'fix']);
 {

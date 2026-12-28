@@ -96,15 +96,16 @@ Java reflection gave the same answers on both compilers for every case tried, in
 
 Jackson's Scala module uses Java reflection too, but two things change. Version 2.17.2 can't write an `Enumeration` value on the Scala 3 library, even from 2.13 classes, because a private field was renamed; 2.23.1 can. Writing a bare case object gives `{}` on 2.13 and an error on Scala 3, with either version.
 
-**A source-compatible library can carry the long tail.** `probes/reflect-facade` replaces the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it forwards to `scala-reflect`; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. The four DAL schema files that hold `ClassInfo` compile against it with only their imports changed, plus two lines Scala 3 rejects for other reasons.
+**A reflection shim can carry the long tail.** The prototype in `probes/reflect-facade` is source-compatible with the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it forwards to `scala-reflect`; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. The four DAL schema files that hold `ClassInfo` compile against it with their imports changed, plus two lines Scala 3 rejects for other reasons.
 
 - 345 of 349 answers about the test classes match 2.13. Three of the four that differ are a type parameter's name in one label and a refinement type shown as its first parent. The fourth is the set of `Product` methods on a case class.
-- For all 2,600 classes of `core`, built by 2.13, 2,041 give the same list of members as `scala-reflect`. The other differences are not triaged. 66 classes fail only with the library, 118 only with `scala-reflect`.
+- 23 of 26 checks on operations the schema code doesn't use also match, such as `staticClass`, `baseType` and `reflectMethod`. The other three differ only in printed text.
+- For all 2,600 classes of `core`, built by 2.13, 2,041 give the same list of members as `scala-reflect`. The other differences are not triaged. 66 classes fail only with the shim, 118 only with `scala-reflect`.
 - Starting takes about half a second, as with `scala-reflect`. Reading all of `core` holds about 100 MB, against 37 MB.
 - Field order is lost for classes built by 2.13, because `tasty-query` keeps their members in a hash map. Classes built by Scala 3 keep it.
-- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. Until that is released, the library needs its own lock.
+- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. Until that is released, the shim needs its own lock.
 
-`tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. The library doesn't cover `ToolBox`, or class loaders that don't list their URLs. It is for code not worth rewriting; stored types and picklers still move to compile-time descriptors.
+`tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: `reflectClass`, `reflectConstructor`, `WeakTypeTag`, `asSeenFrom`, and class loaders that don't list their URLs. `ToolBox` is out of scope. The shim is for code not worth rewriting; stored types and picklers still move to compile-time descriptors.
 
 ### PriQL can keep its runtime model
 
@@ -199,7 +200,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
-- Extend the source-compatible library to the other files that use runtime reflection, checking each answer against `scala-reflect` on 2.13.
+- Extend the reflection shim to the other files that use runtime reflection, checking each answer against `scala-reflect` on 2.13.
 - Upgrade Jackson, and compare its JSON output on both compilers.
 - Delete the unused ToolBox paths. The REPL can stay on 2.13 for longer.
 
