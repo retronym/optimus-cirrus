@@ -43,8 +43,8 @@ import scala.collection.Map
 import scala.collection.SortedSet
 import scala.collection.immutable
 import scala.reflect.ManifestFactory
-import scala.reflect.runtime.{currentMirror => cm}
-import scala.reflect.runtime.{universe => ru}
+import optimus.reflect.{currentMirror => cm}
+import optimus.reflect.{universe => ru}
 
 object PicklerSelector {
   val IdentityPickler = new IdentityPickler[Any]

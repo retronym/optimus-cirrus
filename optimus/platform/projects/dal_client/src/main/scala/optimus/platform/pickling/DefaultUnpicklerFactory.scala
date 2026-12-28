@@ -37,7 +37,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import scala.collection.immutable
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 class DefaultUnpicklerFactory extends UnpicklerFactory with DefaultFactory[Unpickler] {
   import DefaultUnpicklers._

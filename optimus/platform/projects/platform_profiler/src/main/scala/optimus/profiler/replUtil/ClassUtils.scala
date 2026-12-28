@@ -16,7 +16,7 @@ import optimus.core.utils.RuntimeMirror
 import java.util.{HashMap => JHashMap}
 import scala.language.postfixOps
 import scala.reflect.ClassTag
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 object ClassUtils {
 

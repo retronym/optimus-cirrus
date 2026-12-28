@@ -28,6 +28,7 @@ main {
       optimus.platform.dal_core,
       optimus.platform.entityplugin,
       optimus.platform.priql,
+      optimus.platform.reflect,
       optimus.platform.utils,
       optimus.platform.versioning_runtime
     ]

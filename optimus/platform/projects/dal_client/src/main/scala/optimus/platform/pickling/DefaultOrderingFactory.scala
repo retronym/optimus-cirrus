@@ -15,7 +15,7 @@ import java.time.LocalDate
 import optimus.utils.datetime.OrderingImplicits._
 import optimus.scalacompat.collection._
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 class DefaultOrderingFactory extends OrderingFactory {
 

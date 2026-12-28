@@ -28,8 +28,8 @@ import optimus.platform.util.ReflectUtils
 import optimus.platform.util.ScalaCompilerUtils
 
 import scala.collection.mutable
-import scala.reflect.runtime.currentMirror
-import scala.reflect.runtime.universe.{Type => _, _}
+import optimus.reflect.currentMirror
+import optimus.reflect.universe.{Type => _, _}
 
 final class ASMProxyGenerator(mainType: TypeInfo[_], extType: TypeInfo[_]) extends ASMGeneratorUtils with ASMConstants {
   import ASMProxyGenerator._

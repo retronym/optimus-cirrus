@@ -28,7 +28,7 @@ import spray.json.JsString
 import spray.json.JsValue
 import spray.json.RootJsonFormat
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 /**
  * This is a general purpose Enum implementation using case objects. It is preferable to Scala Enumeration unless it's

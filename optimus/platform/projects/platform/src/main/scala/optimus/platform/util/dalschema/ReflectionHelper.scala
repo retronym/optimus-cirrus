@@ -19,9 +19,9 @@ import optimus.platform.annotations.valAccessor
 import optimus.scalacompat.reflect.NamedArgTree
 
 import java.lang.reflect.InvocationTargetException
-import scala.reflect.runtime.currentMirror
-import scala.reflect.runtime.universe
-import scala.reflect.runtime.universe._
+import optimus.reflect.currentMirror
+import optimus.reflect.universe
+import optimus.reflect.universe._
 
 @entity private[optimus] object ReflectionHelper {
 

@@ -32,8 +32,8 @@ import optimus.scalacompat.collection._
 // Using mutable structures when building the
 // relationship graphs
 import scala.collection.mutable
-import scala.reflect.runtime._
-import scala.reflect.runtime.universe._
+import optimus.reflect._
+import optimus.reflect.universe._
 import scala.util.Try
 
 trait ClassInfo {

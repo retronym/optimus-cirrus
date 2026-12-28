@@ -24,7 +24,7 @@ import optimus.platform.pickling.Registry
 import optimus.platform.pickling.Unpickler
 import optimus.platform.util.ClassUtils
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 // pickled is `AnyRef` because a pickled embeddable can either be a `String` or a `Map[String, Any]`
 @embeddable(customPickling = classOf[LazyEmbeddableWrapperCustomPicklingSpec.type])

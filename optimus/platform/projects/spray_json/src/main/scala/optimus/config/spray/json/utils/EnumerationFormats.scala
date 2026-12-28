@@ -19,7 +19,7 @@ import optimus.config.spray.json.RootJsonFormat
 
 import scala.reflect.ClassTag
 import scala.reflect.{classTag => TagOfClass}
-import scala.reflect.runtime.{universe => ru}
+import optimus.reflect.{universe => ru}
 
 trait EnumerationFormats {
   implicit def EnumerationFormat[T <: Enumeration: ru.TypeTag]: RootJsonFormat[T#Value] = new RootJsonFormat[T#Value] {

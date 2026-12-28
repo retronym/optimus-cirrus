@@ -15,7 +15,7 @@ import optimus.core.utils.RuntimeMirror
 import optimus.exceptions.RTException
 import optimus.platform._
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 object ReflectionUtils {
   // see optimus.stargazer.utils.ReflectionHelper.reflectValue

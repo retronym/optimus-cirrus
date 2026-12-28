@@ -27,6 +27,7 @@ main {
       optimus.platform.priql,
       optimus.platform.priql_dal,
       optimus.platform.priql_dal_persistence,
+      optimus.platform.reflect,
       optimus.platform.utils,
       optimus.platform.versioning_runtime
     ]

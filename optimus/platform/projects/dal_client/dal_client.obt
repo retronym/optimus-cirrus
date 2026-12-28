@@ -31,6 +31,7 @@ main {
       optimus.platform.dal_core,
       optimus.platform.entityagent,
       optimus.platform.entityplugin,
+      optimus.platform.reflect,
       optimus.platform.utils,
       optimus.platform.versioning_runtime
     ]

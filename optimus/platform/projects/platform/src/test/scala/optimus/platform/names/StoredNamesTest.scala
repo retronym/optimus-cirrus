@@ -18,7 +18,7 @@ import optimus.platform.versioning.RegisteredFieldType
 import optimus.platform.versioning.runtime.TypeInfoRuntime
 import org.junit.Test
 
-import scala.reflect.runtime.universe.TypeTag
+import optimus.reflect.universe.TypeTag
 
 class StoredNamesTest {
   private def pickled[T: TypeTag](value: T): String = {

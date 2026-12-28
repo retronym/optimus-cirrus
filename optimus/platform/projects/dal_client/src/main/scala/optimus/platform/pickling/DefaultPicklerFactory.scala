@@ -32,7 +32,7 @@ import optimus.platform.storable.Entity
 
 import scala.collection.immutable
 import scala.collection.SortedSet
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 import optimus.breadcrumbs.ChainedID
 import optimus.datatype._
 import optimus.platform.dal.session.RolesetMode

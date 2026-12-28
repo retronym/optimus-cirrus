@@ -19,8 +19,8 @@ import optimus.platform.versioning.VersioningUtilsBase
 
 import scala.collection.immutable.SortedMap
 import scala.reflect.api.JavaUniverse
-import scala.reflect.runtime.{currentMirror => cm}
-import scala.reflect.runtime.{universe => ru}
+import optimus.reflect.{currentMirror => cm}
+import optimus.reflect.{universe => ru}
 
 object TypeInfoRuntime {
   val runtime = new TypeInfoRuntime(cm)

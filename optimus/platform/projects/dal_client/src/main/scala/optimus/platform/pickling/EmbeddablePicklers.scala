@@ -38,7 +38,7 @@ import optimus.scalacompat.collection._
 import scala.annotation.nowarn
 import scala.collection.compat._
 import scala.collection.immutable.SortedSet
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 import scala.util.Try
 
 object EmbeddablePicklers extends StorableSerializer {
