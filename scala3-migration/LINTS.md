@@ -41,7 +41,13 @@ A new lint should start as a warning with a count per module, become an error fo
 | `given` and `enum` as identifiers | Now keywords | `-Xsource:3`: 8 hits | Quick fix: backticks, or an alias |
 | `{ _: R =>` as a self type | Error | New 20408: 1 hit | Quick fix: `this: R =>` |
 | `forSome` | Error | New 20409: 2 hits | Wildcard types |
-| `val (a: T, b) = x` where the pattern can fail | Error | `-Xlint:valpattern`: 69 in `priql` | Match explicitly |
+| `val (a: T, b) = x` where the pattern can fail | Error if `T` is narrower than the value's type | `-Xlint:valpattern`: 69 in `priql` | Match explicitly. A cast differs: it lets `null` through, where the pattern throws |
+| Value class that extends `Comparable` directly | 3.9 rejects it: a compiler bug, only for `Comparable`. The compiler treats it as allowed for value classes, then its class file's own signature overrides that | New 20412. Three found by compiling | `Ordered`, or a universal trait that extends `Comparable` |
+| Case class with a private constructor | `apply` and `copy` become private too | `-Xsource:3` | A factory method in the companion |
+| Implicit with an inferred result type | Not found, or a cyclic reference. Caused nearly all of `spray_json`'s 100 errors | `-Xsource:3` | Write the type |
+| Argument passed explicitly to a context bound | Error for library methods built by Scala 3 | Not covered | Leave it out, or make the instance a local implicit |
+| `(x: @unchecked) match { case i: Array[Int] => new C(i): C[T] }` | Matching an array type tells Scala 3 nothing about `T` | Not covered; one place in `priql` | Name the type argument and cast |
+| Type names imported by two wildcards | Ambiguous, for example `Type` from both ASM and `scala-reflect` | Not covered | Hide one: `{Type => _, _}` |
 | Implicit found through a package prefix | Not found | `-Xsource:3`: 3 hits | Import it |
 
 `-Xlint` as a whole gives a false error in `priql`; use `-Xlint:-missing-interpolator,_`.

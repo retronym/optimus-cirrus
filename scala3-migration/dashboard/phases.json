@@ -7,7 +7,7 @@
  {
   "phase": "1. Lints and common subset on 2.13",
   "status": "Started",
-  "outcome": "11 lints are prototyped. Problem constructs are rewritten, and modules are clean under -Xsource:3-cross"
+  "outcome": "12 lints are prototyped. Problem constructs are rewritten, and modules are clean under -Xsource:3-cross"
  },
  {
   "phase": "2. Replace runtime reflection",
@@ -21,8 +21,8 @@
  },
  {
   "phase": "4. Macros",
-  "status": "Prototypes",
-  "outcome": "Logger, SourceLocation, TypeInfo and PriQL queries prototyped, and every macro that core defines"
+  "status": "Started",
+  "outcome": "Every macro in core and priql has a Scala 3 version, except pivot tables and the exception check on recover"
  },
  {
   "phase": "5. Entity plugin, loom only",
@@ -31,8 +31,8 @@
  },
  {
   "phase": "6. Modules, bottom up",
-  "status": "Probe done for core",
-  "outcome": "core compiles and runs on Scala 3. Next the modules below it, then priql, dal and platform"
+  "status": "Probe done through priql",
+  "outcome": "priql, core and the 13 modules below it compile and run on Scala 3. Next dal_client and platform, which need internal sources"
  },
  {
   "phase": "7. Prove equivalence",

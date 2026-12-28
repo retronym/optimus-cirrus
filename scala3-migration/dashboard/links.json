@@ -40,6 +40,34 @@
 "target": "f-rows"
 },
 {
+"source": "priql3",
+"target": "f-priql3"
+},
+{
+"source": "priql3",
+"target": "f-priql"
+},
+{
+"source": "priql3",
+"target": "f-isabstract"
+},
+{
+"source": "priql3",
+"target": "f-addmember"
+},
+{
+"source": "priql3",
+"target": "f-interp"
+},
+{
+"source": "priql3",
+"target": "f-override"
+},
+{
+"source": "priql3",
+"target": "w-modules"
+},
+{
 "source": "variants",
 "target": "f-variants"
 },
@@ -224,6 +252,18 @@
 "target": "f-facade"
 },
 {
+"source": "core3",
+"target": "f-comparable"
+},
+{
+"source": "core3",
+"target": "f-implicits"
+},
+{
+"source": "core3",
+"target": "f-compiletime"
+},
+{
 "source": "f-plugin",
 "target": "r-scope"
 },
@@ -270,6 +310,38 @@
 {
 "source": "f-priql",
 "target": "w-priql"
+},
+{
+"source": "f-priql3",
+"target": "w-priql"
+},
+{
+"source": "f-priql3",
+"target": "w-modules"
+},
+{
+"source": "f-addmember",
+"target": "r-pretyper"
+},
+{
+"source": "f-addmember",
+"target": "w-priql"
+},
+{
+"source": "f-interp",
+"target": "w-warn"
+},
+{
+"source": "f-override",
+"target": "w-plugin"
+},
+{
+"source": "f-isabstract",
+"target": "r-reflect"
+},
+{
+"source": "f-isabstract",
+"target": "w-facade"
 },
 {
 "source": "f-silent",
@@ -334,6 +406,18 @@
 {
 "source": "f-sig",
 "target": "w-sig"
+},
+{
+"source": "f-comparable",
+"target": "w-lints"
+},
+{
+"source": "f-implicits",
+"target": "w-lints"
+},
+{
+"source": "f-compiletime",
+"target": "w-modules"
 },
 {
 "source": "f-rtcheck",

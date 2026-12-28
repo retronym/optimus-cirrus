@@ -15,6 +15,11 @@
   "state": "Works with limits"
  },
  {
+  "need": "isAbstract, isFinal, isPublic and other flags",
+  "on_scala_3": "TASTy. 98% of 27,680 classes and members of core match; most others are vals marked final, or Java constructors",
+  "state": "Works with limits"
+ },
+ {
   "need": "primaryConstructor",
   "on_scala_3": "TASTy. For 2.13 classes, the constructor whose parameters match the fields",
   "state": "Works"

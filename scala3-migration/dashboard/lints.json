@@ -22,6 +22,20 @@
  },
  {
   "kind": "Behaves differently",
+  "construct": "A with B as a parameter, field or result type, where neither extends the other",
+  "problem": "2.13 erases to the first, Scala 3 may choose another, so calls between the two builds fail when run",
+  "found_by": "Not covered by a lint. probes/core3/LinkCheck.java finds the broken calls in class files",
+  "fix": "Put the type Scala 3 picks first"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "classOf of a class in scala-reflect or scala-compiler",
+  "problem": "Those jars are absent on Scala 3, so the enclosing object fails to load",
+  "found_by": "Not covered by a lint. LinkCheck.java finds it",
+  "fix": "Use the name as a string"
+ },
+ {
+  "kind": "Behaves differently",
   "construct": "Lambda, lazy val and bitmap names; order of getDeclaredFields and getDeclaredMethods",
   "problem": "Generated names and field order differ",
   "found_by": "New 20405 (38 hits) for member lists; new 20406 (2 hits) for names in string literals",
@@ -142,9 +156,51 @@
  {
   "kind": "Won't compile or start",
   "construct": "val (a: T, b) = x where the pattern can fail",
-  "problem": "Error",
+  "problem": "Error if T is narrower than the value's type",
   "found_by": "-Xlint:valpattern: 69 in priql",
-  "fix": "Match explicitly"
+  "fix": "Match explicitly. A cast differs: it lets null through, where the pattern throws"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Value class that extends Comparable directly",
+  "problem": "3.9 rejects it: a compiler bug, only for Comparable. The compiler treats it as allowed for value classes, then its class file's own signature overrides that",
+  "found_by": "New 20412. Three found by compiling",
+  "fix": "Ordered, or a universal trait that extends Comparable"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Case class with a private constructor",
+  "problem": "apply and copy become private too",
+  "found_by": "-Xsource:3",
+  "fix": "A factory method in the companion"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Implicit with an inferred result type",
+  "problem": "Not found, or a cyclic reference. Caused nearly all of spray_json's 100 errors",
+  "found_by": "-Xsource:3",
+  "fix": "Write the type"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Argument passed explicitly to a context bound",
+  "problem": "Error for library methods built by Scala 3",
+  "found_by": "Not covered",
+  "fix": "Leave it out, or make the instance a local implicit"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "(x: @unchecked) match { case i: Array[Int] => new C(i): C[T] }",
+  "problem": "Matching an array type tells Scala 3 nothing about T",
+  "found_by": "Not covered; one place in priql",
+  "fix": "Name the type argument and cast"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Type names imported by two wildcards",
+  "problem": "Ambiguous, for example Type from both ASM and scala-reflect",
+  "found_by": "Not covered",
+  "fix": "Hide one: {Type => _, _}"
  },
  {
   "kind": "Won't compile or start",

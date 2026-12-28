@@ -1,0 +1,82 @@
+[
+ {
+  "kind": "step",
+  "step": "Modules below core",
+  "state": "Done",
+  "note": "13 of 13 compile",
+  "item": "w-modules",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "core on top of them",
+  "state": "Done",
+  "note": "25 of 25 and 33 of 33 results match",
+  "item": "core3",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "2.13 still builds",
+  "state": "Done",
+  "note": "Lower modules and core",
+  "item": "w-modules",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Compile priql",
+  "state": "Done",
+  "note": "Whole module, 0 link errors",
+  "item": "w-priql",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Port query macros",
+  "state": "Working",
+  "note": "All but pivot tables",
+  "item": "w-priql",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Compare queries",
+  "state": "Done",
+  "note": "92 of 92 results match",
+  "item": "priql",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Findings from priql added to every tab",
+  "item": "",
+  "at": "2026-12-28T04:54:56Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "92 queries give the same results on priql built by either compiler. Porting the pivot table macros and writing up findings",
+  "item": "",
+  "at": "2026-12-28T04:53:40Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "2.13 priql builds as the reference, and its ordinary Scala 3 errors are fixed. Writing the Scala 3 query macros",
+  "item": "",
+  "at": "2026-12-28T04:38:40Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Annotations, alarms, scala_compat, core_macro, spray_json, staging and collections compile. Working on utils",
+  "item": "",
+  "at": "2026-12-28T04:26:23Z"
+ }
+]

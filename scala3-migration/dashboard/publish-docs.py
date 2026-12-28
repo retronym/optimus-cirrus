@@ -3,9 +3,11 @@ import datetime, json, os, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 out, blobs = sys.argv[1], dict(a.split("=", 1) for a in sys.argv[2:])
 info = {
+    "now": ("Current work", "What Claude is working on in this session, updated as steps finish"),
     "timeline": ("Overall status", "Steps of the spike and phases of the migration, kept by hand to match scala3-migration/PLAN.md"),
     "shim": ("Reflection shim coverage", "What scala3-migration/probes/reflect-facade supports, read from its code by Claude"),
     "routes": ("Ways to replace runtime reflection", "Claude's proposal for which code takes which route"),
+    "ports": ("Ports side by side", "2.13 plugin and macro code next to its Scala 3 version, quoted from this repo, with line counts from a script and notes by Claude"),
     "items": ("Findings, risks and work", "Written by Claude in scala3-migration/dashboard/build-findings.py, from the probes and PLAN.md. Risk levels are estimates"),
     "links": ("How the findings connect", "Which test led to which finding, risk and work item, from build-findings.py"),
     "gaps": ("Incremental compilation gaps", "Results of scala3-migration/probes/zinc on Scala 3.10.1 and 2.13.18, with the state of each fix"),

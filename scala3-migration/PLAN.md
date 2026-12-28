@@ -28,10 +28,11 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 
 Not shown: stored entities, F-bounded entities, and Metals.
 
-### `core` builds and runs on Scala 3
+### `core` and everything below it build and run on Scala 3
 
 `probes/core3` compiles all of `core` with 3.9.0, through every phase: 417 Scala and 169 Java files, from the repo's own sources. 2.13 still builds the same sources. No `scala-reflect` is on the class path when it runs; the reflection shim takes its place. This is the first run of the shim, the ported macros, the plugin and the loom agent together.
 
+- All 13 modules below `core` compile on Scala 3 too, so nothing on the class path is Scala built by 2.13. They needed edits in 11 files, mostly result types on implicits.
 - The unchanged `SimpleCalcs` entity gives the same 25 results on an all-2.13 and an all-Scala 3 stack.
 - `Tour.scala` adds async collections, error recovery, `TypeInfo`, pickling and reflection: 33 of 33 results match.
 - `core` needed small source changes in 16 files, all of which 2.13 accepts. One renames `StorageKind.Val`, which `dal_client` also uses; that module cannot be compiled from the public export, so its half of the rename is unchecked. Its macros have Scala 3 versions. Five files that only implement 2.13 macros are left out or replaced, including PriQL's reifier, which `probes/priql` covers.
@@ -140,6 +141,19 @@ How ready the other 37 non-test files that use runtime reflection are. Only `cor
 | Needs a rewrite | `TypeInfoRuntime`, written against `scala-reflect`'s internal API |
 | Not possible | `RuntimeExecutor`, `ScalaCompilerUtils` and `ScalaToolboxManager` compile code with `ToolBox` |
 
+### `priql` builds on Scala 3 and gives the same answers
+
+`probes/priql3` compiles all of `priql`, 170 files, from the repo's sources on top of the Scala 3 `core`, using the prototype entity plugin. Every class links. The query macros are ported onto the real `Query`; 2.13 still builds the same sources, with small edits in 11 files.
+
+- 92 queries run on both builds and give the same results. Two of them throw, with the same exception on both: a trait the proxy generator doesn't support, and `untype` on a type with no properties, where the class it generates doesn't verify.
+- 88 query trees are identical. Three differ because Scala 3 desugars `for` differently. The fourth uses a string interpolator: on 2.13, asking for its tree throws `NoClassDefFoundError: scala/<repeated>`. In-memory queries never ask, but a DAL query would. Scala 3 reifies it.
+- Most query methods became one-line `inline` definitions, where only the lambda goes through a macro. `map`, `on` and the default aggregation rules still need macros of their own.
+- **Equality on anonymous rows needs compiler internals.** The 2.13 macro adds `equals` and `hashCode` to a user's `new { }` row. The Scala 3 macro API can only add members to classes the macro itself creates.
+- **`priql` needs the entity plugin to compile.** Its classes implement abstract nodes. This found a bug in the prototype, now fixed: a node that implements a method without `override`.
+- **The first real use of the shim found a silent error.** `isAbstract` was false for every method, which broke every generated proxy class. The shim's test now compares the flags of 27,680 classes and members of `core`: 98% match, and none differ on `isAbstract`.
+
+Not covered: the DAL binders, `@reified`, and compiling source text at run time. Lambdas run synchronously on Scala 3, because the prototype plugin doesn't pick node versions yet, so concurrency is not compared.
+
 ### PriQL can keep its runtime model
 
 A query macro keeps the compiled function and also builds a tree of `RelationElement`s from the lambda's source, which binders translate for the DAL. `probes/priql` compiles one unchanged query file on both compilers. The 2.13 side uses the repo's own reifier; the Scala 3 side is 323 lines of quotes. Of 61 queries, 58 produce the same tree and all 61 the same result.
@@ -149,7 +163,7 @@ A query macro keeps the compiled function and also builds a tree of `RelationEle
 - `new { }` rows work unchanged if `map` is a transparent inline method, at the cost of an implicit that allows structural selection wherever `optimus.platform._` is imported. A named `Row` parent is cleaner for new code.
 - **Reification failures are silent.** The filter moves to the client, so a Scala 3 gap shows up as a slow query, not a compile error.
 
-Not shown: the real binders and DAL, pivot tables, `@reified`, and the async variants of query methods.
+Not shown: the real binders and DAL, and `@reified`.
 
 ### Some code compiles and behaves differently
 
@@ -164,27 +178,27 @@ Running 2.13 classes on the 3.9 library changed nothing, so these come from the 
 
 ### Most of the errors come from a few macros
 
-Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`). For `core` and `priql` it also corrects one alias in `scala_compat`. For `core` it includes everything in `probes/core3`; with only the two macros and the alias it was 221.
+Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`). For `core` and `priql` it also corrects one alias in `scala_compat`. For `core` it includes everything in `probes/core3`; with only the two macros and the alias it was 221. The last column is after the full port.
 
-| Module | Lines | Errors | After fixes |
-|---|---:|---:|---:|
-| annotations | 260 | 0 | |
-| collections | 3,472 | 0 | |
-| scala_compat | 1,907 | 33 | |
-| core_macro | 1,008 | 36 | |
-| spray_json | 3,401 | 101 | |
-| utils | 6,959 | 48 | 41 |
-| breadcrumbs | 6,308 | 76 | 8 |
-| instrumentation | 7,710 | 147 | 8 |
-| core | 76,517 | 621 | 0 |
-| priql | 34,000 | not measured | 330 |
+| Module | Lines | Errors | After fixes | Ported |
+|---|---:|---:|---:|---:|
+| annotations | 260 | 0 | | 0 |
+| collections | 3,472 | 0 | | 0 |
+| scala_compat | 1,907 | 33 | | 0 |
+| core_macro | 1,008 | 36 | | 0 |
+| spray_json | 3,401 | 101 | | 0 |
+| utils | 6,959 | 48 | 41 | 0 |
+| breadcrumbs | 6,308 | 76 | 8 | 0 |
+| instrumentation | 7,710 | 147 | 8 | 0 |
+| core | 76,517 | 621 | 0 | 0 |
+| priql | 34,000 | 742 | 330 | 0 |
 
 - Of `core`'s 221, 179 were in files that define macros or use reflection.
 - Of `priql`'s 330, 37 are ordinary source errors. The rest are calls to Scala 2 macros, macro-supplied implicits, or files full of macros, which may hide more.
 - The alias is `IterableLike` in `scala_compat`, which passes `Any` where a type constructor is expected. It breaks `.apar` and `.aseq`, used in 154 files. `type AnyK[X] = Any` in its place compiles on both.
 - `dal_core` and everything above it need generated and internal sources that the public export lacks. A parser-only check found 6 errors.
 
-Except for `core`, checking stops at pickling, so later phases may add errors. Nothing here measures silent changes in meaning.
+`priql`'s 742 is from the first build in `probes/priql3`, on the Scala 3 `core`. The first two counts stop at pickling, so later phases can add errors. The ported modules go through every phase. Nothing here measures silent changes in meaning.
 
 ### Source incompatibilities users will meet
 
@@ -250,12 +264,12 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 
 ### 4. Macros: STARTED (prototypes)
 
-104 definitions in 24 files. Keep the signature the same in both version folders and put only the implementation behind the split.
+151 definitions in 29 files. Keep the signature the same in both version folders and put only the implementation behind the split.
 
 | Group | Definitions | Approach |
 |---|---:|---|
 | `Logger` | 30 | `inline def`. Prototype done |
-| PriQL (`Query`, reified lambdas) | 39 in `Query`, more in pivot | See below. Prototype done |
+| PriQL (`Query`, reified lambdas) | 39 in `Query`, more in pivot | See below. Ported onto the real `Query`, except pivot tables |
 | `TypeInfo` | 1 main | Quotes macro. In a prototype 56 of 64 cases match; the rest are the `new { }` rule, inferred common supertypes, and a 2.13 bug |
 | Pipes and conditionals (`MiscUtils`) | 9 live | `inline def` with no quotes |
 | Source positions | 3 | Small quotes macros. One prototyped |
@@ -286,11 +300,12 @@ Loom mode on 2.13 already skips the warnings for sync code calling async code (`
 
 ### 6. Modules, in dependency order: STARTED (probe)
 
-DONE: `core` compiles and runs on Scala 3 in `probes/core3`, against modules built by 2.13.
+DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in `probes/core3` and `probes/priql3`.
 
-- Next: build the modules below `core` with Scala 3 too, then `priql`.
+- Next: `dal_client` and `platform`, which need the generated and internal sources that the public export lacks.
+- Separate code that runs in the compiler from code that runs in production. The alarm catalogue, the staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path.
 - Run `LinkCheck` on every module while 2.13-built and Scala 3-built jars are mixed.
-- Move the macro definitions that `probes/core3/split.py` swaps into version-specific folders.
+- Move the macro definitions that `split.py` swaps in `probes/core3` and `probes/priql3` into version-specific folders.
 
 annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
 
@@ -298,7 +313,7 @@ annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrum
 
 - Diff what each compiler resolved at each call site.
 - Diff node structure: which calls became nodes, and the `@loom` metadata per class.
-- Diff the relational trees that PriQL builds.
+- Diff the relational trees that PriQL builds, on queries from the monorepo. `probes/priql3/run.sh` does this for 92.
 - Serialization between a 2.13 process and a Scala 3 process (distribution, persisted entities) needs its own test plan.
 
 ### 8. User code, flip, de-cross: TODO

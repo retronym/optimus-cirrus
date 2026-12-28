@@ -3,49 +3,49 @@
   "module": "annotations",
   "lines": 260,
   "errors": 0,
-  "after_port": null
+  "after_port": 0
  },
  {
   "module": "collections",
   "lines": 3472,
   "errors": 0,
-  "after_port": null
+  "after_port": 0
  },
  {
   "module": "scala_compat",
   "lines": 1907,
   "errors": 33,
-  "after_port": null
+  "after_port": 0
  },
  {
   "module": "core_macro",
   "lines": 1008,
   "errors": 36,
-  "after_port": null
+  "after_port": 0
  },
  {
   "module": "spray_json",
   "lines": 3401,
   "errors": 101,
-  "after_port": null
+  "after_port": 0
  },
  {
   "module": "utils",
   "lines": 6959,
   "errors": 48,
-  "after_port": 41
+  "after_port": 0
  },
  {
   "module": "breadcrumbs",
   "lines": 6308,
   "errors": 76,
-  "after_port": 8
+  "after_port": 0
  },
  {
   "module": "instrumentation",
   "lines": 7710,
   "errors": 147,
-  "after_port": 8
+  "after_port": 0
  },
  {
   "module": "core",
@@ -56,7 +56,7 @@
  {
   "module": "priql",
   "lines": 34000,
-  "errors": null,
-  "after_port": 330
+  "errors": 742,
+  "after_port": 0
  }
 ]

@@ -41,7 +41,13 @@
 .s3-box[data-state="Done"] span { opacity:1; }
 .s3-box[data-state="Started"] { background:color-mix(in srgb, var(--color-ok) 20%, var(--color-panel)); border-color:var(--color-ok); }
 .s3-box[data-state="Problem"] { background:color-mix(in srgb, var(--color-warn) 18%, var(--color-panel)); border-color:var(--color-warn); }
-.s3-box[data-state="Next"] { border:2px dashed var(--color-ok); padding:7px 9px; }
+.s3-box[data-state="Next"], .s3-box[data-state="Working"] { border:2px dashed var(--color-ok); padding:7px 9px; }
+.s3-box[data-state="Working"] b::before { content:""; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:var(--color-ok); animation:s3-pulse 1.6s ease-in-out infinite; }
+@keyframes s3-pulse { 50% { opacity:.25; } }
+@media (prefers-reduced-motion:reduce) { .s3-box b::before { animation:none !important; } }
+.s3-log { margin:0; padding:0; list-style:none; font-size:var(--cds-font-size-caption); }
+.s3-log li { display:grid; grid-template-columns:4em minmax(0,1fr); gap:8px; padding:2px 0; }
+.s3-log time { color:var(--color-fg-muted); font-variant-numeric:tabular-nums; }
 @container (min-width:1000px) {
   .s3-line > div { grid-template-columns:repeat(var(--s3-n),minmax(0,1fr)); }
   .s3-box:not(:last-child)::after { content:""; position:absolute; left:calc(100% + 1px); top:50%; width:10px; border-top:2px solid var(--color-fg-muted); opacity:.5; }
@@ -125,16 +131,48 @@
 .s3-cell { position:absolute; overflow:hidden; border-radius:2px; padding:5px 7px; line-height:1.25; font-size:var(--cds-font-size-caption); background:color-mix(in srgb, var(--s3-hue) 24%, var(--color-panel)); box-sizing:border-box; }
 .s3-cell b { display:block; font-weight:var(--cds-font-weight-medium); }
 .s3-tip { position:absolute; pointer-events:none; background:var(--cds-surface-popover); border:1px solid var(--cds-border); box-shadow:var(--cds-shadow-popover); border-radius:var(--cds-radius); padding:var(--cds-pad-sm); font-size:var(--cds-font-size-caption); max-width:200px; }
+.s3-port { border-top:1px solid var(--color-border-line); }
+.s3-port > summary { cursor:pointer; padding:var(--cds-pad-md) 0; display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:4px 10px; align-items:start; list-style:none; }
+.s3-port > summary::-webkit-details-marker { display:none; }
+.s3-port > summary::before { content:"▸"; color:var(--color-fg-muted); }
+.s3-port[open] > summary::before { content:"▾"; }
+.s3 summary:focus-visible, .s3-code:focus-visible { outline:2px solid var(--s3-new); outline-offset:2px; }
+.s3-port h3 { margin:0; font-size:var(--cds-font-size-body); font-weight:var(--cds-font-weight-medium); }
+.s3-tags { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+.s3-tag { font-size:var(--cds-font-size-caption); border:1px solid var(--color-border-line); border-radius:99px; padding:1px 10px; white-space:nowrap; }
+.s3-tag[data-size="Mechanical"] { border-color:var(--color-ok); }
+.s3-tag[data-size="Redesigned"], .s3-tag[data-size="No equivalent"] { border-color:var(--color-warn); }
+.s3-tag[data-size="Dropped"] { border-style:dashed; border-color:var(--color-fg-muted); }
+.s3-portbody { display:flex; flex-direction:column; gap:var(--cds-gap-md); padding-bottom:var(--cds-pad-lg); min-width:0; }
+.s3-lr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 12px; }
+.s3-file { font-size:var(--cds-font-size-caption); overflow-wrap:anywhere; }
+.s3-file b { font-weight:var(--cds-font-weight-medium); }
+.s3-code { overflow-x:auto; border:1px solid var(--color-border-line); border-radius:var(--cds-radius); background:var(--color-bg); font-family:ui-monospace,Menlo,monospace; font-size:12px; line-height:1.55; padding:6px 0; }
+.s3-code > div { min-width:100%; width:max-content; }
+.s3-ln { display:grid; grid-template-columns:3.4em 1.9em max-content; white-space:pre; padding-right:10px; }
+.s3-ln > span:first-child { text-align:right; color:var(--color-fg-muted); user-select:none; }
+.s3-ln[data-note] { background:color-mix(in srgb, var(--s3-new) 14%, transparent); }
+.s3-ln i { font-style:normal; color:var(--color-fg-muted); } .s3-ln b { font-weight:600; } .s3-ln u { text-decoration:none; color:var(--color-ok); }
+.s3-num { display:inline-block; box-sizing:border-box; min-width:1.5em; height:1.5em; line-height:1.5em; border-radius:99px; text-align:center; font:600 11px/1.5em ui-monospace,Menlo,monospace; background:var(--color-fg); color:var(--color-bg); justify-self:center; align-self:center; }
+.s3-notes { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; max-width:62em; }
+.s3-notes li { display:grid; grid-template-columns:1.6em minmax(0,1fr); gap:8px; }
+.s3-notes .s3-num { align-self:start; margin-top:3px; }
+.s3-plan { border:1px dashed var(--color-fg-muted); border-radius:var(--cds-radius); padding:var(--cds-pad-md); align-self:start; }
+.s3-counttable td, .s3-counttable th { min-width:0; } .s3-counttable td:nth-child(6), .s3-counttable td:nth-child(8) { min-width:12em; }
+.s3-counttable .s3-n { text-align:right; font-variant-numeric:tabular-nums; }
+.s3-counttable tr:last-child td { font-weight:var(--cds-font-weight-medium); }
+@container (max-width:799px) { .s3-lr { grid-template-columns:minmax(0,1fr); } .s3-port > summary { grid-template-columns:16px minmax(0,1fr); } .s3-tags { grid-column:2; justify-content:flex-start; } }
 </style>
 <div class="s3">
   <header>
     <h1 class="s3-title" id="top">Optimus can move to Scala 3, once reflection and incremental builds are fixed</h1>
-    <p class="s3-lede">All of core now builds and runs on Scala 3, and small test programs give the same results from both compilers. Runtime reflection must go before any process can start on the new library, and Scala 3 incremental builds are not yet safe for a large monorepo.</p>
+    <p class="s3-lede">PriQL, core and everything below them now build and run on Scala 3, and test programs and queries give the same results from both compilers. Runtime reflection must go before any process can start on the new library, and Scala 3 incremental builds are not yet safe for a large monorepo.</p>
   </header>
   <section class="s3-card" id="status" data-embeddable>
     <h2 class="s3-h">Where we are</h2>
+    <div data-draw="now" data-source="now"></div>
     <div data-draw="timeline" data-source="timeline"></div>
-    <p class="s3-small">Solid green is done, pale green is started or prototyped. Orange is tested but needs fixes, dashed is under way now, and no fill is to do. Select a box for details.</p>
+    <p class="s3-small">Solid green is done, pale green is started or prototyped. Orange is tested but needs fixes, dashed is in progress, and no fill is to do. Select a box for details.</p>
   </section>
   <div class="s3-counts" data-draw="counts" data-source="items"></div>
   <nav class="s3-tabs" role="tablist" aria-label="Views">
@@ -142,6 +180,7 @@
     <button type="button" class="s3-tab" role="tab" id="tab-risks" data-tab="risks" aria-selected="false">Risks</button>
     <button type="button" class="s3-tab" role="tab" id="tab-plan" data-tab="plan" aria-selected="false">Plan and decisions</button>
     <button type="button" class="s3-tab" role="tab" id="tab-reflection" data-tab="reflection" aria-selected="false">Reflection shim</button>
+    <button type="button" class="s3-tab" role="tab" id="tab-ports" data-tab="ports" aria-selected="false">Ports side by side</button>
     <button type="button" class="s3-tab" role="tab" id="tab-evidence" data-tab="evidence" aria-selected="false">Evidence</button>
     <button type="button" class="s3-tab" role="tab" id="tab-system" data-tab="system" aria-selected="false">Before and after</button>
     <button type="button" class="s3-tab" role="tab" id="tab-reference" data-tab="reference" aria-selected="false">Data</button>
@@ -216,6 +255,28 @@ mirror.classSymbol(c).toType
             <tbody data-draw="shim-rows"></tbody></table></div>
         </div>
       </section>
+      <section class="s3-page" id="ports" hidden>
+        <p class="s3-muted">The 2.13 code is from this repo, and the Scala 3 code from the probes under scala3-migration. An ellipsis marks skipped lines. The code on each side does the same job, but the lines do not match one to one.</p>
+        <div class="s3-card" id="ports-plugins" data-embeddable>
+          <h2 class="s3-h">Compiler plugins</h2>
+          <div data-draw="ports-plugins-sum" data-source="ports"></div>
+          <div class="s3-scroll" tabindex="0" role="region" aria-label="Compiler plugins, line counts"><table class="s3-table s3-counttable">
+            <thead><tr><th>Part</th><th class="s3-n">2.13 lines</th><th class="s3-n">Definitions</th><th>Change</th><th>State</th><th>On Scala 3 today</th><th class="s3-n">Scala 3 lines</th><th>Not ported</th></tr></thead>
+            <tbody data-draw="ports-plugins-counts" data-source="ports"></tbody>
+          </table></div>
+          <div data-draw="ports-plugins-pairs" data-source="ports"></div>
+        </div>
+        <div class="s3-card" id="ports-macros" data-embeddable>
+          <h2 class="s3-h">Macro implementations</h2>
+          <div data-draw="ports-macros-sum" data-source="ports"></div>
+          <div class="s3-scroll" tabindex="0" role="region" aria-label="Macro implementations, line counts"><table class="s3-table s3-counttable">
+            <thead><tr><th>Part</th><th class="s3-n">2.13 lines</th><th class="s3-n">Macro methods</th><th>Change</th><th>State</th><th>On Scala 3 today</th><th class="s3-n">Scala 3 lines</th><th>Not ported</th></tr></thead>
+            <tbody data-draw="ports-macros-counts" data-source="ports"></tbody>
+          </table></div>
+          <div data-draw="ports-macros-pairs" data-source="ports"></div>
+        </div>
+        <p class="s3-small">Line counts leave out blank lines and comments. They were made by a script from this branch, and each 2.13 line is counted once, under the part that uses it most. Definitions are defs, classes, traits and objects, including local ones. A part that runs still lacks what the last column lists, so its two line counts do not measure the same features. The kind of change is Claude's judgement, and an estimate wherever nothing is ported.</p>
+      </section>
       <section class="s3-page" id="evidence" hidden>
         <div class="s3-card" id="evidence-list" data-embeddable><h2 class="s3-h">What was tested, and what it doesn't show</h2><p class="s3-muted">Nearly all are scripts in the repository. Select one for its command and what it led to.</p><div data-draw="evidence" data-source="items"></div></div>
       </section>
@@ -273,10 +334,10 @@ mirror.classSymbol(c).toType
       <section class="s3-page" id="reference" hidden>
   <section class="s3-card" id="modules" data-embeddable>
     <h2 class="s3-h" id="modules-title">Scala 3 errors by module</h2>
-    <p class="s3-muted">Compiled with 3.9.0 in migration mode against dependencies built with 2.13. The fixes port Logger and SourceLocation, and were measured only where those macros are used. For core and priql they also correct the IterableLike alias.</p>
-    <div class="s3-legend"><span><i class="s3-key s3-key-a"></i>Before the fixes</span><span><i class="s3-key s3-key-b"></i>After the fixes</span></div>
+    <p class="s3-muted">Compiled with 3.9.0 in migration mode. The second count is after porting each module in the probes, with its macros.</p>
+    <div class="s3-legend"><span><i class="s3-key s3-key-a"></i>Before</span><span><i class="s3-key s3-key-b"></i>Ported</span></div>
     <div class="s3-chart" data-draw="modules-chart" data-source="modules"></div>
-    <p class="s3-muted">Checking stops before the later compiler phases, so more errors will follow: collections has one there. Most of those left in core and priql are in macro and reflection code. For priql only the figure after the fixes was measured. The dal and platform modules need sources that the public export lacks.</p>
+    <p class="s3-muted">All of these modules now compile through every phase. The first count comes from typechecking against dependencies built by 2.13, except for priql, where it is the first build on the Scala 3 core.</p>
   </section>
 
 
@@ -451,6 +512,8 @@ dash.draw('detail', (box) => {
   group('Based on', from.filter((x) => x.kind === 'evidence')); group('Findings behind it', from.filter((x) => x.kind === 'finding')); group('Reduces these risks', from.filter((x) => x.kind === 'risk')); group('Waits on', from.filter((x) => x.kind === 'decision'));
   group('Led to these findings', to.filter((x) => x.kind === 'finding')); group('Raises these risks', to.filter((x) => x.kind === 'risk')); group(i.kind === 'decision' ? 'Affects this work' : 'What to do about it', to.filter((x) => x.kind === 'work'));
   if (DATA[i.data]) kids.push(btn(DATA[i.data][0], () => { choose(null); open(DATA[i.data][2] || 'reference'); $$('#' + DATA[i.data][1]).forEach((e) => e.scrollIntoView({block: 'start'})); }));
+  const code = dash.data('ports').status === 'ok' ? dash.data('ports').data.filter((p) => p.kind === 'pair' && p.item === i.id) : [];
+  if (code.length) kids.push(part('The code, side by side', el('div', 's3-steps', ...code.map((p) => btn(p.title, () => { S.port.add(p.id); choose(null); open('ports'); dash.draw(`ports-${p.part}-pairs`); setTimeout(() => $$('#port-' + p.id).forEach((e) => { e.open = true; e.scrollIntoView({block: 'start'}); e.querySelector('summary').focus({preventScroll: true}); })); })))));
   if (i.command) kids.push(part('Run it, from scala3-migration', el('code', 's3-cmd', i.command)));
   if (/^https:\/\//.test(i.url || '')) { const a = el('a', '', i.url.replace('https://', '')); a.href = i.url; a.target = '_blank'; a.rel = 'noopener'; a.style.overflowWrap = 'anywhere'; kids.push(part('More', a)); }
   box.replaceChildren(...kids);
@@ -476,20 +539,30 @@ dash.draw('decisions', (box) => {
   if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The decisions could not be loaded.' : '—'; return; }
   box.replaceChildren(...g.data.filter((i) => i.kind === 'decision').map((i) => node(i, 'Phase ' + i.phase)));
 });
+const STATES = {Done: 'Done', Started: 'Started', Problem: 'Needs fixes', Next: 'In progress', Working: 'In progress', 'To do': 'To do'};
+function stepLine(name, list) {
+  const line = el('div', '', ...list.map((r) => {
+    const b = el('button', 's3-box', el('b', '', (r.state === 'Done' ? '✓ ' : '') + r.step), el('span', '', r.note));
+    b.type = 'button'; b.dataset.state = r.state; b.setAttribute('aria-label', `${r.step}. ${STATES[r.state] || r.state}. ${r.note}`);
+    b.addEventListener('click', () => { if (r.item.startsWith('tab:')) { choose(null); open(r.item.slice(4)); } else choose(r.item); });
+    return b;
+  }));
+  line.style.setProperty('--s3-n', list.length);
+  return el('div', 's3-line', el('h3', 's3-small', name), line);
+}
+dash.draw('now', (box) => {
+  const g = dash.data('now');
+  if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'Current work could not be loaded.' : '—'; return; }
+  const steps = g.data.filter((r) => r.kind === 'step'), log = g.data.filter((r) => r.kind === 'log');
+  const when = (s) => { const d = new Date(s), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); return el('time', '', t); };
+  const last = log.length ? new Date(log[0].at).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+  box.replaceChildren(...(steps.length ? [stepLine('Working on now' + (last ? ', updated ' + last : ''), steps)] : []),
+    el('ul', 's3-log', ...log.slice(0, 4).map((r) => el('li', '', when(r.at), el('span', '', r.note)))));
+});
 dash.draw('timeline', (box) => {
   const g = dash.data('timeline');
   if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The timeline could not be loaded.' : '—'; return; }
-  const words = {Done: 'Done', Started: 'Started', Problem: 'Needs fixes', Next: 'In progress', 'To do': 'To do'};
-  box.replaceChildren(...d3.groups(g.data, (r) => r.row).map(([name, list]) => {
-    const line = el('div', '', ...list.map((r) => {
-      const b = el('button', 's3-box', el('b', '', (r.state === 'Done' ? '✓ ' : '') + r.step), el('span', '', r.note));
-      b.type = 'button'; b.dataset.state = r.state; b.setAttribute('aria-label', `${r.step}. ${words[r.state] || r.state}. ${r.note}`);
-      b.addEventListener('click', () => { if (r.item.startsWith('tab:')) { choose(null); open(r.item.slice(4)); } else choose(r.item); });
-      return b;
-    }));
-    line.style.setProperty('--s3-n', list.length);
-    return el('div', 's3-line', el('h3', 's3-small', name), line);
-  }));
+  box.replaceChildren(...d3.groups(g.data, (r) => r.row).map(([name, list]) => stepLine(name, list)));
 });
 dash.draw('phases', (box) => {
   const g = dash.data('items'), p = dash.data('phases');
@@ -586,7 +659,7 @@ dash.draw('modules-chart', (el) => {
   const W = el.clientWidth, row = 38, H = data.length * row, left = 112, right = 48;
   const x = d3.scaleLinear([0, d3.max(data, (d) => Math.max(d.errors ?? 0, d.after ?? 0))], [0, Math.max(40, W - left - right)]);
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-    .attr('aria-label', 'Scala 3 errors by module. ' + data.map((d) => `${d.module}: ` + [d.errors === null ? null : `${d.errors} before`, d.after === null ? null : `${d.after} after the fixes`].filter(Boolean).join(', ')).join('. '));
+    .attr('aria-label', 'Scala 3 errors by module. ' + data.map((d) => `${d.module}: ` + [d.errors === null ? null : `${d.errors} before`, d.after === null ? null : `${d.after} once ported`].filter(Boolean).join(', ')).join('. '));
   const tip = d3.select(el).append('div').attr('class', 's3-tip').style('display', 'none');
   const f = d3.format(',');
   const s = svg.selectAll('g').data(data).join('g').attr('transform', (d, i) => `translate(0,${i * row})`);
@@ -602,7 +675,7 @@ dash.draw('modules-chart', (el) => {
   s.append('rect').attr('width', W).attr('height', row).style('fill', 'transparent')
     .on('pointerenter pointermove', (e, d) => {
       const [px, py] = d3.pointer(e, el);
-      tip.style('display', null).text(`${d.module}, ${f(d.lines)} lines: ` + [d.errors === null ? null : `${f(d.errors)} errors before`, d.after === null ? null : `${f(d.after)} after the fixes`].filter(Boolean).join(', '));
+      tip.style('display', null).text(`${d.module}, ${f(d.lines)} lines: ` + [d.errors === null ? null : `${f(d.errors)} errors before`, d.after === null ? null : `${f(d.after)} once ported`].filter(Boolean).join(', '));
       const n = tip.node();
       tip.style('left', Math.max(0, Math.min(px + 12, W - n.offsetWidth)) + 'px').style('top', Math.max(0, Math.min(py + 12, H - n.offsetHeight)) + 'px');
     })
@@ -617,6 +690,62 @@ dash.draw('shim-items', (box) => {
   const ids = ['facade', 'facade-scale', 'race', 'f-facade-cost', 'f-order', 'f-synthetic', 'f-reflect-odd', 'f-toolbox', 'r-facade', 'w-facade', 'w-race'], by = new Map(g.data.map((i) => [i.id, i]));
   box.replaceChildren(...ids.map((k) => by.get(k)).filter(Boolean).map((i) => el('div', 's3-ev', node(i, KIND[i.kind]), el('div', '', i.result || i.text), el('div', 's3-small', i.limits))));
 });
+S.port = new Set(['phases', 'logger']);
+const WORDS = /(\/\/.*$|\/\*.*?(?:\*\/|$)|^\s*\*.*$)|("(?:\\.|[^"\\])*")|\b(abstract|case|class|def|else|extends|final|for|given|if|import|inline|lazy|macro|match|new|object|override|private|sealed|then|transparent|using|val|var|with|yield)\b/g;
+function tint(text) {
+  const out = []; let at = 0;
+  for (const m of text.matchAll(WORDS)) { out.push(text.slice(at, m.index), el(m[1] ? 'i' : m[2] ? 'u' : 'b', '', m[0])); at = m.index + m[0].length; }
+  return [...out, text.slice(at)];
+}
+function codeBox(label, code, spec, notes) {
+  const lines = code.split('\n'), out = []; let k = 0;
+  spec.split(',').forEach((range, n) => {
+    if (n) { k++; out.push(el('div', 's3-ln', el('span', '', '…'), el('span'), el('span'))); }
+    const [a, b = a] = range.split('-').map(Number);
+    for (let line = a; line <= b; line++) {
+      const hit = notes.filter((x) => Number(x.line) === line), row = el('div', 's3-ln', el('span', '', String(line)), hit.length ? el('span', 's3-num', hit.map((x) => x.n).join(',')) : el('span'), el('span', '', ...tint(lines[k++] || '')));
+      if (hit.length) row.dataset.note = 'yes';
+      out.push(row);
+    }
+  });
+  const box = el('div', 's3-code', el('div', '', ...out)); box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', label);
+  return box;
+}
+function port(p, all, items) {
+  let n = 0;
+  const notes = all.filter((x) => x.kind === 'note' && x.id === p.id).map((x) => ({...x, n: ++n}));
+  const file = (name, path) => el('div', 's3-file', el('b', '', name), ' ', el('span', 's3-small', path.split('/').pop())), left = p.old_code.split('\n;;\n'), right = p.new_code.split('\n;;\n'), oldAt = p.old_lines.split(';'), newAt = p.new_lines ? p.new_lines.split(';') : [];
+  const inside = (spec, line) => (spec || '').split(',').some((r) => { const [a, b = a] = r.split('-').map(Number); return Number(line) >= a && Number(line) <= b; });
+  const on = (side, spec) => notes.filter((x) => x.side === side && inside(spec, x.line));
+  const list = (some) => some.length ? el('ol', 's3-notes', ...some.map((x) => el('li', '', el('span', 's3-num', String(x.n)), el('span', '', x.text)))) : null;
+  const body = el('div', 's3-portbody');
+  if (newAt.length) oldAt.forEach((spec, c) => {
+    const a = on('2.13', spec), b = on('Scala 3', newAt[c]);
+    body.append(el('div', 's3-lr', el('div', '', file('2.13', p.old_path), codeBox(`${p.title}, 2.13, part ${c + 1}`, left[c], spec, a)), el('div', '', file('Scala 3', p.new_path), codeBox(`${p.title}, Scala 3, part ${c + 1}`, right[c], newAt[c], b))));
+    const l = list([...a, ...b].sort((x, y) => x.n - y.n)); if (l) body.append(l);
+  });
+  else {
+    const boxes = el('div', '', file('2.13', p.old_path), ...oldAt.map((spec, c) => { const b = codeBox(`${p.title}, 2.13, part ${c + 1}`, left[c], spec, on('2.13', spec)); if (c) b.style.marginTop = '8px'; return b; }));
+    body.append(el('div', 's3-lr', boxes, el('div', '', el('div', 's3-file', el('b', '', 'Scala 3')), el('div', 's3-plan', p.new_code)))); const l = list(notes); if (l) body.append(l);
+  }
+  const paths = el('div', 's3-small', [p.old_path, p.new_path].filter(Boolean).join(' → ')); paths.style.overflowWrap = 'anywhere'; body.append(paths);
+  const i = items.find((x) => x.id === p.item); if (i) { const w = el('div', '', node(i, KIND[i.kind])); w.style.maxWidth = '26em'; body.append(w); }
+  const tag = el('span', 's3-tag', p.size); tag.dataset.size = p.size;
+  const d = el('details', 's3-port', el('summary', '', el('div', '', el('h3', '', p.title), el('div', 's3-small', p.text)), el('div', 's3-tags', tag, el('span', 's3-tag', p.state))), body);
+  d.id = 'port-' + p.id; d.open = S.port.has(p.id);
+  d.addEventListener('toggle', () => S.port[d.open ? 'add' : 'delete'](p.id));
+  return d;
+}
+for (const part of ['plugins', 'macros']) {
+  const get = (box, fn) => { const g = dash.data('ports'); if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The ports could not be loaded.' : '—'; return; } fn(g.data.filter((r) => r.part === part)); };
+  dash.draw(`ports-${part}-sum`, (box) => get(box, (all) => box.replaceChildren(...all.filter((r) => r.kind === 'summary').flatMap((r) => [el('div', 's3-big', r.title), el('p', 's3-lede', r.text)]))));
+  dash.draw(`ports-${part}-pairs`, (box) => get(box, (all) => { const items = dash.data('items'); box.replaceChildren(...all.filter((r) => r.kind === 'pair').map((p) => port(p, all, items.status === 'ok' ? items.data : []))); }));
+  dash.draw(`ports-${part}-counts`, (box) => get(box, (all) => {
+    const counts = all.filter((r) => r.kind === 'count'), third = part === 'macros' ? 'macros_213' : 'defs_213', num = (v) => Number(v).toLocaleString('en'), sum = (k) => num(d3.sum(counts, (r) => Number(r[k])));
+    const tr = (...cells) => el('tr', '', ...cells.map((c, n) => el('td', [1, 2, 6].includes(n) ? 's3-n' : '', c)));
+    box.replaceChildren(...counts.map((r) => tr(r.title, num(r.lines_213), num(r[third]), r.size + (r.state === 'Not ported' ? ' (estimate)' : ''), r.state, r.today || 'Nothing', num(r.lines_3), r.missing || 'Nothing known')), tr('Total', sum('lines_213'), sum(third), '', '', '', sum('lines_3'), ''));
+  }));
+}
 rows('gaps-rows', 'gaps', ['gap', 'effect', 'also_on_213', 'state', 'workaround']);
 rows('lints-rows', 'lints', ['construct', 'kind', 'problem', 'found_by', 'fix']);
 {
@@ -625,7 +754,7 @@ rows('lints-rows', 'lints', ['construct', 'kind', 'problem', 'found_by', 'fix'])
     if (h.startsWith('i-')) choose(h.slice(2), true); else if (pages.includes(h)) open(h);
   };
   go();
-  addEventListener('beforeprint', () => $$('.s3-page').forEach((p) => { p.hidden = false; }));
-  addEventListener('afterprint', () => open(S.tab));
+  addEventListener('beforeprint', () => { $$('.s3-page').forEach((p) => { p.hidden = false; }); $$('.s3-port').forEach((p) => { p.dataset.was = p.open ? 'open' : ''; p.open = true; }); });
+  addEventListener('afterprint', () => { $$('.s3-port').forEach((p) => { p.open = !!p.dataset.was; }); open(S.tab); });
 }
 </script>
