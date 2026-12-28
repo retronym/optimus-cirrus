@@ -496,6 +496,22 @@
   "phase": null
  },
  {
+  "id": "reflcount",
+  "kind": "evidence",
+  "area": "Reflection",
+  "title": "Counting reflection in a running program",
+  "text": "The agent counts each call to scala-reflect. The DAL round trip runs with this on and off, on 2.13 under loom.",
+  "state": "",
+  "result": "3,460 calls found in 260 classes; the results stay the same",
+  "limits": "One small program. A process that is killed writes nothing, and calls through a helper count against the helper.",
+  "command": "bash probes/reflect/run-counter.sh",
+  "url": "",
+  "data": "",
+  "impact": null,
+  "likelihood": null,
+  "phase": null
+ },
+ {
   "id": "shimrace",
   "kind": "evidence",
   "area": "Reflection",
@@ -1872,6 +1888,22 @@
   "phase": null
  },
  {
+  "id": "f-reflcount",
+  "kind": "finding",
+  "area": "Reflection",
+  "title": "Most reflection calls name their type",
+  "text": "In the DAL round trip, 2,870 of 3,460 calls only build or read type tags. The other 590 start from a class, a value or a name. The agent can now list both for any program on 2.13.",
+  "state": "Works",
+  "result": "",
+  "limits": "",
+  "command": "",
+  "url": "",
+  "data": "",
+  "impact": null,
+  "likelihood": null,
+  "phase": null
+ },
+ {
   "id": "f-shapes",
   "kind": "finding",
   "area": "Reflection",
@@ -2292,7 +2324,7 @@
   "kind": "work",
   "area": "Source code",
   "title": "Count problem constructs in the monorepo",
-  "text": "Run the lints, log every use of scala-reflect in production, and list macros and libraries. The estimates here depend on it.",
+  "text": "Run the lints, run tests and applications with the agent's reflection counter on, and list macros and libraries. The tools exist; the estimates here depend on the run.",
   "state": "To do",
   "result": "",
   "limits": "",

@@ -139,6 +139,14 @@
   "kind": "log",
   "step": "",
   "state": "",
+  "note": "The agent can now count uses of scala-reflect on 2.13 and list the code that makes them. Ready to run in the monorepo",
+  "item": "",
+  "at": "2026-12-28T23:14:23Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
   "note": "Every module now imports the reflection shim, which several threads can use. A new test found that entities had empty versioning shapes on Scala 3; fixed",
   "item": "",
   "at": "2026-12-28T22:37:28Z"
@@ -222,13 +230,5 @@
   "note": "Stored entities and embeddables work in the Scala 3 plugin. The names that Optimus stores or sends match 2.13, except two inferred types",
   "item": "",
   "at": "2026-12-28T05:38:52Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "275 dal and platform files compile on Scala 3, and ScenarioMap behaves the same from UI handlers. All probes pass with the final plugin",
-  "item": "",
-  "at": "2026-12-28T05:29:33Z"
  }
 ]

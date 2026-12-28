@@ -380,6 +380,10 @@
 "target": "f-race"
 },
 {
+"source": "reflcount",
+"target": "f-reflcount"
+},
+{
 "source": "shimrace",
 "target": "f-race"
 },
@@ -1013,6 +1017,18 @@
 },
 {
 "source": "f-toolbox",
+"target": "w-descriptor"
+},
+{
+"source": "f-reflcount",
+"target": "r-reflect"
+},
+{
+"source": "f-reflcount",
+"target": "w-inventory"
+},
+{
+"source": "f-reflcount",
 "target": "w-descriptor"
 },
 {

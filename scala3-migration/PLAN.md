@@ -307,7 +307,10 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 ### 2. Replace runtime reflection, on 2.13: TODO
 
 - DONE: today's stored and transmitted names are recorded as golden files. The tests have not run under OBT.
-- Take an inventory in the monorepo. `RuntimeMirror` already sends a breadcrumb when it falls back to `scala-reflect`; extend that to every use, and have the agent report code that calls `scala-reflect` directly. Static search misses uses that start from a class name.
+- Take an inventory in the monorepo, by running tests and applications with `-Doptimus.monitor.scalaReflection=<directory>`. The entity agent then counts every call to `scala-reflect` in the classes that are loaded, libraries included, and each process writes a CSV file on exit. Calls whose type is known at compile time are listed apart, because a descriptor can replace them. Three limits:
+  - A process that is killed writes nothing. Sending the counts as breadcrumbs from `core` would cover those.
+  - Calls count against the method that makes them, so uses through a helper show under the helper.
+  - `RuntimeMirror.moduleByName` tries Java reflection first, and only its fallback counts.
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.

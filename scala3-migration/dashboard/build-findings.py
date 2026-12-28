@@ -78,6 +78,8 @@ E("facade-scale", T, "Reflection shim on all of core", "Every class of core, bui
   "f-facade-cost f-order f-synthetic f-reflect-odd", result="2,646 of 2,747 classes identical", limits="Every difference has a known cause. Compares lists of members only, for classes built by 2.13.", command="bash probes/reflect-facade/run-scale.sh <work dir>")
 E("race", T, "tasty-query under eight threads", "Eight threads query a fresh context over 4,837 classes, with the released library and with a three-line fix.",
   "f-race", result="Wrong in 72 of 1,204 rounds, 0 of 1,188 with the fix", limits="The fix is tested only by this program so far.", command="bash probes/reflect-facade/run-race.sh <work dir>")
+E("reflcount", T, "Counting reflection in a running program", "The agent counts each call to scala-reflect. The DAL round trip runs with this on and off, on 2.13 under loom.",
+  "f-reflcount", result="3,460 calls found in 260 classes; the results stay the same", limits="One small program. A process that is killed writes nothing, and calls through a helper count against the helper.", command="bash probes/reflect/run-counter.sh")
 E("shimrace", T, "The shim under eight threads", "Eight threads read the same 386 classes through the shim, from an empty cache each round, with and without its lock.",
   "f-race", result="Wrong in 28 of 114 rounds without the lock, 0 of 63 with it", limits="With the lock, eight threads are no faster than one: 0.9 s for all of core, where they took 0.5 s.", command="bash probes/reflect-facade/run-shim-race.sh")
 E("zinc", Z, "Edits under Zinc, compared with clean builds", "72 small edits on Scala 3.10.1 with Zinc 1.13.1, plus 30 scripted tests already marked pending in the fork.",
@@ -172,6 +174,7 @@ F("f-facade", T, "A reflection shim lets old code keep its source", "The API tha
 F("f-synthetic", T, "The shim can't list members of compiler-made classes", "35 of core's classes, mostly specialised partial functions, have no Scala signature. scala-reflect reads their bytecode. The shim reports a clear error.", "w-facade", state="Limits")
 F("f-reflect-odd", T, "Some differences are scala-reflect's own oddities", "It lists Java bridge methods, omits Java constructors that aren't public, and misnames inner classes. The shim doesn't copy these, so code that relies on them would change.", "w-facade", state="Limits")
 F("f-toolbox", T, "A few files need more than the shim", "The profiler's console and one test utility need a replacement for the Scala 2 REPL and toolbox.", "w-facade w-descriptor", state="Limits")
+F("f-reflcount", T, "Most reflection calls name their type", "In the DAL round trip, 2,870 of 3,460 calls only build or read type tags. The other 590 start from a class, a value or a name. The agent can now list both for any program on 2.13.", "r-reflect w-inventory w-descriptor", state="Works")
 F("f-shapes", T, "Entities had empty shapes on Scala 3, with no error", "The DAL schema and the shapes for versioning find stored fields by annotations that the 2.13 entity plugin adds. The Scala 3 plugin did not, so shapes were empty and schemas held only keys. Fixed; both now match 2.13 in the round trip.", "r-reflect", state="Works")
 F("f-order", T, "The shim loses field order for 2.13 classes", "tasty-query keeps members of a 2.13 class in a hash map. Classes built by Scala 3 are fine, because their TASTy holds source positions.", "r-facade w-facade", state="Limits")
 F("f-facade-cost", T, "The shim costs little to run", "About half a second to start, as for scala-reflect, and about 110 MB of heap against 40 MB for all of core. Its own class path reader would take over 400 MB, so the prototype replaces it.", "r-facade w-facade", state="Works")
@@ -202,7 +205,7 @@ R("r-syntax", S, "Shared code stays on old syntax for years", "The new language 
 R("r-unmeasured", S, "The unmeasured part is larger than the measured one", "Everything here comes from the public export. The monorepo's own counts decide the cost.", "w-inventory w-modules", impact=3, likelihood=2)
 
 # ---- work, with its phase
-W("w-inventory", S, "Count problem constructs in the monorepo", "Run the lints, log every use of scala-reflect in production, and list macros and libraries. The estimates here depend on it.", state="To do", phase=1)
+W("w-inventory", S, "Count problem constructs in the monorepo", "Run the lints, run tests and applications with the agent's reflection counter on, and list macros and libraries. The tools exist; the estimates here depend on the run.", state="To do", phase=1)
 W("w-lints", S, "Land the lints and rewrites on 2.13", "Warn first, then fail new code, then all code. Turn on -Xsource:3-cross one module at a time.", state="Started", phase=1, data="lints")
 W("w-warn", Q, "Warn when a query isn't rebuilt", "Alarm 101002 is on this branch for 2.13. Turn it on in the monorepo to get a baseline.", state="Started", phase=1)
 W("w-golden", T, "Pin stored and sent names with golden files", "The files are recorded. The tests still have to run under OBT.", state="Started", phase=2)
