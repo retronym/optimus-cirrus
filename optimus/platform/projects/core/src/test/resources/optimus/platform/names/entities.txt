@@ -1,0 +1,9 @@
+Person.class = optimus.platform.names.corpus.Person
+HasName.class = optimus.platform.names.corpus.HasName
+NestedEntity.class = optimus.platform.names.corpus.Holder$NestedEntity
+AllFields.class = optimus.platform.names.corpus.AllFields
+Person.baseTypes = optimus.platform.names.corpus.HasName,optimus.platform.names.corpus.Person
+HasName.baseTypes = optimus.platform.names.corpus.HasName
+NestedEntity.baseTypes = optimus.platform.names.corpus.Holder$NestedEntity
+AllFields.baseTypes = optimus.platform.names.corpus.AllFields
+Singleton.token = optimus.platform.names.corpus.Singleton$

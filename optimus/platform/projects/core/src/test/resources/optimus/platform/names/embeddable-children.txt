@@ -1,0 +1,9 @@
+Tree.Empty = optimus.platform.names.corpus.Tree$Empty$
+Tree.Labelled = optimus.platform.names.corpus.Tree$Labelled
+Tree.Node = optimus.platform.names.corpus.Tree$Node
+Tree.Odd$minusLeaf = optimus.platform.names.corpus.Odd$minusLeaf
+Tree.Outside = optimus.platform.names.corpus.Outside
+Tree.OutsideObject = optimus.platform.names.corpus.OutsideObject$
+SubTree.Odd$minusLeaf = optimus.platform.names.corpus.Odd$minusLeaf
+SubTree.Outside = optimus.platform.names.corpus.Outside
+SubTree.OutsideObject = optimus.platform.names.corpus.OutsideObject$

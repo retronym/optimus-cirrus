@@ -1,0 +1,11 @@
+topLevel = {_tag: TopLevel, i: 1, s: s}
+nested = {_tag: In, n: 1}
+nestedObject = Leaf
+deep = {_tag: Deeper, n: 1}
+fields = {_tag: Fields, box: {_tag: Box, value: 3}, in: {_tag: In, n: 1}, odd-name: 1, opt: [{_tag: In, n: 2}]}
+generic = {_tag: Box, value: {_tag: In, n: 1}}
+node = {_tag: Node, left: Empty, right: {_tag: Outside, n: 1}}
+object = OutsideObject
+oddName = {_tag: Odd$minusLeaf, n: 1}
+scalaEnum = Tue
+javaEnum = DAYS
