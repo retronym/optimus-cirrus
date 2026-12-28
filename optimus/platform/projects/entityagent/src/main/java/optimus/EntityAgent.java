@@ -91,6 +91,7 @@ public class EntityAgent {
     HotCodeReplaceTransformer hotCodeReplaceTransformer =
         new HotCodeReplaceTransformer(instrumentation);
     CleanerInjector cleanerInjector = new CleanerInjector();
+    ScalaReflectionCounter scalaReflectionCounter = new ScalaReflectionCounter();
 
     {
       if (DiagnosticSettings.enableHotCodeReplace) {
@@ -134,6 +135,12 @@ public class EntityAgent {
       if (DiagnosticSettings.loomTransformations) {
         transformed =
             safeTransform(loomInjector, loader, clsName, clsRedefined, domain, transformed);
+      }
+
+      if (DiagnosticSettings.scalaReflectionUsesDir != null) {
+        transformed =
+            safeTransform(
+                scalaReflectionCounter, loader, clsName, clsRedefined, domain, transformed);
       }
 
       ClassFileTransformer cft = customTransformers.get(clsName);
@@ -334,6 +341,10 @@ public class EntityAgent {
     if (DiagnosticSettings.useStrictMath) {
       strictenMath();
     }
+    if (DiagnosticSettings.scalaReflectionUsesDir != null) {
+      ScalaReflectionCounter.writeOnExit(DiagnosticSettings.scalaReflectionUsesDir);
+    }
+
     // org/apache/logging/log4j/core/lookup/JndiLookup is used in LogJam exploit
     instrumentation.addTransformer(new JndiDefanger());
 

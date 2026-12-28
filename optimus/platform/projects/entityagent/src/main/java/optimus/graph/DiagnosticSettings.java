@@ -65,6 +65,10 @@ public class DiagnosticSettings {
   private static final String RESET_SS_ON_COMPLETION =
       "optimus.graph.resetScenarioStackOnCompletion";
 
+  /** The directory for lists of the code that uses Scala runtime reflection, or null */
+  public static final String scalaReflectionUsesDir =
+      getStringProperty("optimus.monitor.scalaReflection");
+
   private static final String USE_STRICT_MATH = "optimus.strictfp";
   public static final boolean enableJunitRunnerMonitorInjection;
   public static final boolean isClassMonitorEnabled;
