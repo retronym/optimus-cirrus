@@ -21,6 +21,8 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 - dotc drops `@node` from `val` getters, where the agent looks for it, so the plugin has to restore it.
 - A private node called through an `inline` method works, but such calls run one after another until the agent handles inline accessor names.
 - `probes/simplecalcs` compiles `SimpleCalcs.scala` unchanged on 3.9.0 and runs it under the real agent, on `core` built by 2.13. All 25 results match 2.13, including tweaks. 2.13 code can't yet tweak a Scala 3 entity's properties, because the property infos are private fields there; the plugin would have to make them public.
+- `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler. All 29 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
+- **A missing piece of the plugin can give wrong numbers without an error.** 2.13 links the property of an overriding node to the ones it overrides. With those links left out, a tweak of the property in the parent class skips the subclass, and the program runs to the end. Each phase of the 2.13 plugin needs a test that compares results, not only one that compiles.
 - The interactive compiler fails if a plugin schedules against a phase it lacks, so the plugin offers only its first phase there.
 - Phases before typer work but are undocumented. We want a test or agreement upstream.
 
@@ -294,7 +296,7 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - API, before typer: `Entity` parent, companion, `apply`, property infos, `@node` function types.
 - Code, after pickler: `$queued` and `$newNode` stubs, `@nodeLift` arguments and tweaks, val accessors, entity info.
 - Late: `@loom` metadata from final names.
-- Next: nested entities, `@entity object`, tweak handlers and entity metadata files, which the probe rejects or leaves out.
+- Next: `@stored` entities, entities nested in classes, an entity object with an entity class of the same name, node vals in entity objects, and entity metadata files, which the probe rejects or leaves out.
 - Then stored entities, events and embeddables, then `AutoAsync`, which is large but only needed for parallelism.
 - Reject `@loomOff` with an error.
 - Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.

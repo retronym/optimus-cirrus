@@ -35,7 +35,7 @@
   "kind": "step",
   "step": "Port query macros",
   "state": "Working",
-  "note": "All but pivot tables",
+  "note": "Pivot tables are left",
   "item": "w-priql",
   "at": ""
  },
@@ -43,9 +43,25 @@
   "kind": "step",
   "step": "Compare queries",
   "state": "Done",
-  "note": "92 of 92 results match",
+  "note": "92 of 92, plus 15 of 15 that call nodes",
   "item": "priql",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Entity objects and overridden nodes work in the Scala 3 plugin, 29 of 29. Leaving out one step of the 2.13 plugin gave wrong numbers with no error",
+  "item": "",
+  "at": "2026-12-28T05:08:39Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Queries that call nodes run concurrently on Scala 3 as on 2.13. Next: entity objects in the plugin",
+  "item": "",
+  "at": "2026-12-28T05:01:44Z"
  },
  {
   "kind": "log",

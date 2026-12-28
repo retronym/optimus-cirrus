@@ -6,7 +6,7 @@ import core.*, Contexts.*, Names.*, StdNames.*, Symbols.*, Types.*, Flags.*, Dec
 import Annotations.*, NameOps.*
 
 /** The members that Optimus core expects of an entity and its companion, beyond the nodes themselves. They are added after
- *  pickling, as on 2.13. Covers top-level entity classes that are not @stored; anything else is reported as an error. */
+ *  pickling, as on 2.13. Covers entity classes that are top-level or in an object, and entity objects, if they are not @stored; anything else is reported as an error. */
 class OptimusEntities(nodes: Nodes):
   import tpd.*, nodes.*
 
@@ -14,6 +14,8 @@ class OptimusEntities(nodes: Nodes):
   private def entityCls(using Context) = requiredClass("optimus.platform.storable.Entity")
   private def entityInfo(using Context) = requiredClass("optimus.entity.EntityInfo")
   private def classEntityInfo(using Context) = requiredClass("optimus.entity.ClassEntityInfo")
+  private def moduleEntityInfo(using Context) = requiredClass("optimus.entity.ModuleEntityInfo")
+  private def isEntityObject(s: Symbol)(using Context) = s.is(ModuleClass) && isEntity(s)
   private def propertyInfo(using Context) = requiredClass("optimus.graph.PropertyInfo")
 
   private def isCompanion(s: Symbol)(using Context) = s.is(ModuleClass) && isEntity(s.companionClass)
@@ -34,7 +36,8 @@ class OptimusEntities(nodes: Nodes):
       add("info", Override, classEntityInfo.typeRef).addAnnotation(Annotation(defn.TransientAnnot, cls.span))
       ci.derivedClassInfo(decls = ds).asInstanceOf[ClassInfo]
     else
-      add("$info", Override | Method, ExprType(entityInfo.typeRef))
+      if cls.is(ModuleClass) then add("$info", Override, entityInfo.typeRef).addAnnotation(Annotation(defn.TransientAnnot, cls.span))
+      else add("$info", Override | Method, ExprType(entityInfo.typeRef))
       // The value the property was created with, for code that must not see tweaks. LoomAnnotation connects it to the field.
       if !cls.is(Trait) then
         for s <- ci.decls.toList if isStoredNode(s) do add(s"${s.name}$$impl", Private | Method, ExprType(s.info.widenExpr.widen))
@@ -47,14 +50,17 @@ class OptimusEntities(nodes: Nodes):
   def transformTemplate(t: Template, cls: ClassSymbol)(using Context): Template =
     if isCompanion(cls) then
       val sym = cls.info.decl("info".toTermName).symbol.asTerm
-      cpy.Template(t)(body = t.body :+ ValDef(sym, newInfo(cls)).withSpan(t.span.focus))
+      cpy.Template(t)(body = infosFirst(t.body, ValDef(sym, newInfo(cls)).withSpan(t.span.focus), cls))
     else
-      if !cls.isStatic || cls.is(ModuleClass) then report.error("entityprobe supports only top-level entity classes", t.srcPos)
+      if !cls.isStatic then report.error("entityprobe supports only entities that are top-level or in an object", t.srcPos)
+      if cls.is(ModuleClass) && isEntity(cls.companionClass) then report.error("entityprobe does not support an entity object with an entity class of the same name", t.srcPos)
+      if cls.is(ModuleClass) && cls.info.decls.exists(isStoredNode) then report.error("entityprobe does not support node vals in entity objects", t.srcPos)
       if cls.annotations.exists(_.symbol.fullName.toString == "optimus.platform.stored") then report.error("entityprobe does not support @stored", t.srcPos)
       val span = t.span.focus
       val self = This(cls)
       def member(n: String) = cls.info.decl(n.toTermName).symbol
-      val infoDef = DefDef(member("$info").asTerm, ref(cls.companionModule).select("info".toTermName)).withSpan(span)
+      val infoDef = if cls.is(ModuleClass) then ValDef(member("$info").asTerm, newInfo(cls)).withSpan(span)
+        else DefDef(member("$info").asTerm, ref(cls.companionModule).select("info".toTermName)).withSpan(span)
       val storedNodes = cls.info.decls.toList.filter(isStoredNode).filterNot(_ => cls.is(Trait))
       val impls = storedNodes.map { s =>
         val impl = member(s"${s.name}$$impl").asTerm
@@ -77,21 +83,55 @@ class OptimusEntities(nodes: Nodes):
         DefDef(member("argsHash").asTerm, hash).withSpan(span) :: eq.withSpan(span) :: Nil
       val parents = if t.parents.head.tpe.classSymbol == defn.ObjectClass && !cls.is(Trait) then
         New(entityImpl.typeRef, Nil).withSpan(t.parents.head.span) :: t.parents.tail else t.parents
-      cpy.Template(t)(parents = parents, body = t.body ++ impls ++ (infoDef :: identity))
+      if cls.is(ModuleClass) then cpy.Template(t)(parents = parents, body = infosFirst(t.body, infoDef, cls))
+      else cpy.Template(t)(parents = parents, body = t.body ++ impls ++ (infoDef :: identity))
 
+  def isInfo(s: Symbol)(using Context) = s.exists && s.isTerm && !s.is(Method) && s.info.widen.derivesFrom(propertyInfo)
+
+  /** The rest of the body may call nodes of the entity, so the infos that the plugin added have to exist by then. */
+  private def infosFirst(body: List[Tree], entityInfo: Tree, holder: ClassSymbol)(using Context): List[Tree] =
+    val (infos, rest) = body.partition(d => isInfo(d.symbol) && !d.span.isSourceDerived)
+    infos ++ (entityInfo :: links(holder)) ++ rest
+
+  /** The property info of a node, which is in the companion of its class, or beside the node in an entity object. */
+  private def infoOf(node: Symbol)(using Context): Option[Symbol] =
+    val (holder, name) = if isEntityObject(node.owner) then (node.owner, node.name.toString + "_info") else (node.owner.companionModule.moduleClass, node.name.toString)
+    if !holder.exists then None else holder.info.decl(name.toTermName).alternatives.map(_.symbol).find(isInfo)
+  private def infoRef(s: Symbol, from: ClassSymbol)(using Context) = if s.owner == from then This(from).select(s) else ref(s.owner.sourceModule).select(s)
+
+  /** The nodes of an entity and its parents, without those that are overridden. */
+  private def allNodes(cls: ClassSymbol)(using Context): List[Symbol] =
+    cls.baseClasses.filter(isEntity).foldLeft((List.empty[Symbol], Set.empty[Symbol])) { case ((found, overridden), c) =>
+      val own = c.info.decls.toList.reverse.filter(s => isDirect(s) && !overridden(s) && (c == cls || !s.is(Private)))
+      (found ++ own, overridden ++ own.flatMap(_.allOverriddenSymbols))
+    }._1
+
+  /** info.matchOn = the infos of the nodes it overrides. Without this, a tweak of the property in the parent would miss the subclass. */
+  private def links(holder: ClassSymbol)(using Context): List[Tree] =
+    def result(s: Symbol) = s.info.widen.argInfos.lastOption
+    val cls = if isEntityObject(holder) then holder else holder.companionClass.asClass
+    for
+      node <- cls.info.decls.toList if isDirect(node)
+      info <- infoOf(node).toList
+      parents = node.allOverriddenSymbols.toList.flatMap(infoOf).filter(p =>
+        p.info.widen.classSymbol.fullName.toString.startsWith("optimus.graph.TwkPropertyInfo") && result(p).exists(r => result(info).exists(_ =:= r)))
+      if parents.nonEmpty
+    yield
+      val f = infoRef(info, holder).select("matchOn_=".toTermName)
+      f.appliedTo(list(parents.map(infoRef(_, holder)), f.tpe.widen.firstParamTypes.head.argInfos.head))
+
+  private def list(ts: List[Tree], tp: Type)(using Context): Tree =
+    ref(defn.ListModule).select(nme.apply).appliedToType(tp).appliedTo(SeqLiteral(ts, TypeTree(tp)).pipeRepeated(tp))
   private def newInfo(companion: ClassSymbol)(using Context): Tree =
-    val cls = companion.companionClass.asClass
-    // On 2.13 the plugin lists them last to first.
-    val props = companion.info.decls.toList.filter(s => s.isTerm && !s.is(Method) && s.info.widen.derivesFrom(propertyInfo)).reverse
+    val cls = if isEntityObject(companion) then companion else companion.companionClass.asClass
     val propType = propertyInfo.typeRef.appliedTo(TypeBounds.empty)
     val parents = cls.info.parents.map(_.classSymbol).filter(isEntity)
-    def list(ts: List[Tree], tp: Type) =
-      ref(defn.ListModule).select(nme.apply).appliedToType(tp).appliedTo(SeqLiteral(ts, TypeTree(tp)).pipeRepeated(tp))
-    New(classEntityInfo.typeRef, List(
+    val common = List(
       clsOf(cls.typeRef), Literal(Constant(false)),
-      list(props.map(p => This(companion).select(p)), propType),
-      list(parents.map(p => ref(p.companionModule).select("info".toTermName)), classEntityInfo.typeRef),
-      ref(defn.NilModule), ref(defn.NoneModule)))
+      list(allNodes(cls).flatMap(infoOf).map(infoRef(_, companion)), propType),
+      list(parents.map(p => ref(p.companionModule).select("info".toTermName)), classEntityInfo.typeRef))
+    if isEntityObject(companion) then New(moduleEntityInfo.typeRef, common)
+    else New(classEntityInfo.typeRef, common ++ List(ref(defn.NilModule), ref(defn.NoneModule)))
 
   extension (t: Tree) private def pipeRepeated(tp: Type)(using Context): Tree =
     Typed(t, TypeTree(defn.RepeatedParamType.appliedTo(tp)))

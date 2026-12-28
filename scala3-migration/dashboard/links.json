@@ -20,6 +20,14 @@
 "target": "f-tweak213"
 },
 {
+"source": "objects",
+"target": "f-entityobject"
+},
+{
+"source": "objects",
+"target": "f-links"
+},
+{
 "source": "loom",
 "target": "f-loom"
 },
@@ -366,6 +374,22 @@
 {
 "source": "f-rows",
 "target": "w-priql"
+},
+{
+"source": "f-entityobject",
+"target": "w-plugin"
+},
+{
+"source": "f-links",
+"target": "r-scope"
+},
+{
+"source": "f-links",
+"target": "r-behaviour"
+},
+{
+"source": "f-links",
+"target": "w-plugin"
 },
 {
 "source": "f-agentskip",
