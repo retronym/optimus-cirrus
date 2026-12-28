@@ -169,3 +169,39 @@
 21952 | projected def through a class that is not embeddable | reported | reported
 21953 | projected def of a val that is not a parameter | reported | reported
 21954 | projected def of a tweakable node | reported | reported
+11001 | compound key as a val | reported | reported
+21015 | index that overrides an index | reported | reported
+21009 | key of a constant | reported | reported
+29204 | key and index on the same value | reported | reported
+29204 | index on an indexed parameter | reported | reported
+29204 | compound keys with the same parts | reported | reported
+21301 | inlined entity object | reported | reported
+26002 | inlined entity with a key | reported | reported
+26002 | class of an inlined entity with a key | reported | reported
+11000 | node on a final val that can't be tweaked | reported | reported
+26003 | index added to an inherited stored val | reported | reported
+21920 | embeddable with its own equals | reported | reported
+21922 | embeddable that inherits a final equals | reported | reported
+21912 | embeddable with a node constructor and readResolve | reported | reported
+17000 | node called by the constructor of an object | reported | reported
+17000 | async call by the constructor of an object | reported | reported
+17000 | node called by a lazy val of an object | reported | reported
+17000 | node called in a closure of an object | - | -
+17007 | node called for the parent of an object | reported | reported
+22110 | async overloads that expose their argument types | reported | reported
+22110 | async overload that doesn't expose its argument types | - | -
+22003 | index of a value computed in the class | reported | reported
+22003 | overridden index that refers to a method outside | reported | reported
+22300 | inlined entity in a stored one | - | -
+71000 | recover with a function that isn't a literal | reported | reported
+71002 | recover from an exception that can change between runs | reported | reported
+71002 | one of two exceptions that can change between runs | reported | reported
+71003 | recover from every exception | reported | reported
+71003 | recover from every exception by name | reported | reported
+71003 | recover from every exception that isn't fatal | reported | reported
+71004 | recover from the trait of all known exceptions | reported | reported
+71006 | extractor inside RTException | reported | reported
+71001 | case class pattern of an unknown exception | reported | reported
+71002 | allowed ways to recover | - | -
+17000 | object that refers to a node without calling it | - | -
+12004 | scenario-independent node that refers to a tweakable one without calling it | - | -

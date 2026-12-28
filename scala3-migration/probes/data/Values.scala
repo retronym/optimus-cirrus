@@ -29,11 +29,14 @@ object Effects {
   @impure @async def waits(): Int = Work.slow(3)
   @impure def inferred = "s"
 }
+@entity class Start(val s: Int) { @node(tweak = true) val a: Int = s; val b: Int = a + 1; val c: Int = List(1).map(_ + a).sum; def d: Int = this.a }
 @inline @entity trait Shared { def n: Int }
 @entity class Uses(val n: Int) extends Shared
 @entity class Counter(val n: Int) { @impure def next(): Int = n + 1 }
 /** Async lazy vals start from the scenario of the runtime environment. */
 class Clockwork extends RuntimeEnvironment(null, null) { override private[optimus] def initialRuntimeScenarioStack(ss: ScenarioStack, at: java.time.Instant): ScenarioStack = ss }
+sealed abstract class Colour(val code: Int)
+object Colour { case object Red extends Colour(3); case object Green extends Colour(1); object Blue extends Colour(2); val other = 1 }
 object Values {
   val runs = new AtomicInteger
   def show(n: String)(v: => Any): Unit = println(s"### $n = ${try v catch { case t: Throwable => "THROWS " + t.getClass.getSimpleName }}")
@@ -54,6 +57,8 @@ object Values {
     show("lazy")({ val l = new Loader(4); (count((l.value, l.value, l.inferred)), count(Work.reads(new Loader(7))), count((Lazies.one, Lazies.one))) })
     show("lazy members")(classOf[Loader].getDeclaredMethods.map(_.getName).filter(n => n.startsWith("value") || n.startsWith("inferred")).filterNot(n => n.contains("compute") || n.contains("INIT")).toList.sorted)
     show("inlined entity")((classOf[storable.InlineEntity].isAssignableFrom(classOf[Shared]), classOf[storable.InlineEntity].isAssignableFrom(classOf[Counter])))
+    show("initializer that refers to a tweakable val") { `given`(Start.a := 10) { val x = Start(2); (x.a, x.b, x.c, x.d) } }
+    show("objects by field")(optimus.utils.CaseObjectExtractor.extractFieldValueToCaseObjects[Int, Colour](_.code).toList.sortBy(_._1).map(p => p._1 -> p._2.getClass.getSimpleName))
     show("impure")((Effects.plain(), Effects.hidden(), Effects.waits(), Effects.inferred, Counter(1).next()))
     show("impure called by a node through another method")(Work.callsHidden)
   }

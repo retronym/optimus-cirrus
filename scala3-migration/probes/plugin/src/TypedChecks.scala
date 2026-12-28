@@ -8,7 +8,7 @@ import plugins.PluginPhase
 import util.SrcPos
 import optimus.tools.scalacplugins.entity.reporter.OptimusErrors.*
 import optimus.tools.scalacplugins.entity.reporter.OptimusNonErrorMessages
-import OptimusNonErrorMessages.{MUTABLE_NODE_PARAMS, MUTABLE_NODE_RETTYPES, SI_CALL_NONSI, SI_CALL_NONSI_NOT_NODE, TWEAK_IN_SI_CONTEXT}
+import OptimusNonErrorMessages.{CALL_ON_GRAPH_IN_CTOR, CALL_ON_GRAPH_IN_CTOR_SUPER, MUTABLE_NODE_PARAMS, MUTABLE_NODE_RETTYPES, SI_CALL_NONSI, SI_CALL_NONSI_NOT_NODE, TWEAK_IN_SI_CONTEXT}
 import Alarms.alarm
 
 /** The rules that need types: what an entity, event or embeddable class may extend, what may override what, and which nodes a key or a tweak
@@ -50,6 +50,9 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
   private def isTweakable(s: Symbol)(using Context) = tweak(s).contains(true)
   private def kind(s: Symbol)(using Context) = if isEvent(s) then "@event" else "@entity"
   private def isVal(s: Symbol)(using Context) = s.isTerm && !s.isOneOf(Method | Mutable | Module)
+  private def inlineEntity(using Context) = requiredClass("optimus.platform.storable.InlineEntity")
+  /** Whether a method takes the node itself, not its value. */
+  private def isLifted(m: Symbol, p: Name)(using Context) = has(m, "nodeLift", "nodeLiftByName", "nodeLiftByValue") || m.paramSymss.flatten.exists(s => s.name == p && has(s, "nodeLift", "nodeLiftByName", "nodeLiftByValue"))
   private def isCollection(tp: Type)(using Context) = tp.derivesFrom(defn.ArrayClass) || tp.derivesFrom(requiredClass("scala.collection.Iterable"))
 
   private def isIndependent(s: Symbol)(using Context) = has(s, "scenarioIndependent", "scenarioIndependentInternal")
@@ -101,6 +104,7 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
       case td @ TypeDef(_, t: Template) =>
         val cls = td.symbol.asClass
         checkClass(cls, t, td)
+        if cls.is(ModuleClass) && td.span.isSourceDerived && !cls.derivesFrom(requiredClass("scala.DelayedInit")) then checkInitializer(t)
         traverse(t.constr)
         // The parents are constructor calls, which the rule against `new` is not about.
         for p <- t.parents do p.foreachSubTree { case Apply(_, as) => as.foreach(traverse); case _ => () }
@@ -114,6 +118,23 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
         if isTweakOperator(fun.symbol) then checkTweak(arg)
         traverseChildren(tree)
       case _ => traverseChildren(tree)
+
+    /** An object is created once in a process, so a value that its initializer takes from a node would outlive the scenario and the environment. */
+    private def checkInitializer(t: Template): Unit =
+      def immediate(warn: Tree => Unit) = new TreeTraverser:
+        def traverse(tree: Tree)(using Context) = tree match
+          case _: DefDef | _: TypeDef | closureDef(_) => ()
+          case t: Select if isNode(t.symbol) => warn(t); traverseChildren(t)
+          case t: Ident if isNode(t.symbol) => warn(t)
+          case Apply(f, args) => f.tpe.widen match
+            case mt: MethodType if mt.paramInfos.length == args.length =>
+              args.lazyZip(mt.paramNames).lazyZip(mt.paramInfos).foreach((a, n, p) => if !p.isInstanceOf[ExprType] && !isLifted(f.symbol, n) then traverse(a)); traverse(f)
+            case _ => traverseChildren(tree)
+          case _ => traverseChildren(tree)
+      val body = immediate(t => alarm(CALL_ON_GRAPH_IN_CTOR(t.show), t.srcPos))
+      t.body.foreach(body.traverse)
+      val parents = immediate(t => alarm(CALL_ON_GRAPH_IN_CTOR_SUPER(t.show), t.srcPos))
+      for p <- t.parents if p.isTerm do parents.traverse(p)
 
     private def isTweakOperator(m: Symbol) =
       m.is(Method) && m.annotations.exists(_.symbol.fullName.toString == "optimus.platform.annotations.nodeLift") && m.name.toString.startsWith("value2TweakTarget")
@@ -144,12 +165,13 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
         else if flag(cls, "event", "contained") && cls.info.decls.exists(isKeyed) then alarm(CONTAINED_EVENT_WITH_KEY_INDEX(), pos)
         checkKeysAndStoredVals(cls, t)
         checkShadowedKeys(cls, pos)
+        if cls.derivesFrom(inlineEntity) && cls.baseClasses.exists(b => isEntity(b) && b.info.decls.exists(isKeyed)) then alarm(INLINE_ENTITY_WITH_INDEX_KEY(), pos)
       else if isEmbeddable(cls) || has(cls, "stable") then checkEmbeddable(cls, pos)
       else for p <- cls.baseClasses.tail.find(isEmbeddable) do alarm(EMBEDDABLE_SUBTYPE(cls.show, p.show), pos)
       if has(cls, "upcastingTarget") && (!isEntityOrEvent(cls) || cls.isOneOf(Trait | Abstract)) then alarm(UPCAST_WITH_WRONG_TYPE(), pos)
 
     private def checkParents(cls: ClassSymbol, pos: SrcPos): Unit =
-      val parents = cls.info.parents.map(_.classSymbol).filter(p => p != defn.ObjectClass && p != entityCls && p != eventCls)
+      val parents = cls.info.parents.map(_.classSymbol).filter(p => p != defn.ObjectClass && p != entityCls && p != eventCls && p != inlineEntity)
       for p <- parents if p.isClass do
         if isEntity(cls) && has(cls, "stored") && !cls.is(ModuleClass) && isEntity(p) && !has(p, "stored") && !has(p, "inline") then alarm(TRANSIENT_INHERIT(cls.show, p.show), pos)
         if has(p, "embeddable") then alarm(ENTITY_EXTEND_EMBEDDABLE(cls.show, p.show), pos)
@@ -286,6 +308,8 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
             if isVal(s) && !s.isAllOf(PrivateLocal) then
               val hidden = cls.baseClasses.tail.flatMap(b => b.info.decl(s.name).alternatives.map(_.symbol)).find(o => isVal(o) && o.is(Private) && !o.isAllOf(PrivateLocal))
               if hidden.isDefined && isEntityOrEvent(hidden.get.owner) then alarm(IMPLICIT_OVERRIDE_ERROR(s.name), d.namePos)
+              if isKeyed(s) then for o <- cls.baseClasses.tail.find(b => isEntityOrEvent(b) && isVal(b.info.decl(s.name).symbol)) do
+                alarm(INDEX_ADDED_TO_EXISTING_STORED_VAL(s.name, o.name), d.namePos)
         // The statements run when an entity is created, but not when it is loaded.
         case e: Tree if e.isTerm && (has(cls, "stored") || isEvent(cls)) && !cls.is(Trait) =>
           val called = methPart(e).symbol.name.toString
@@ -311,11 +335,14 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
           val own = cls.info.decl(n).alternatives.map(_.symbol).find(m => m.allOverriddenSymbols.exists(_.owner == defn.AnyClass) && !m.is(Synthetic))
           val base = cls.baseClasses.tail.find(b => b != defn.ObjectClass && b != defn.AnyClass && b.info.decl(n).alternatives.exists(d =>
             !d.symbol.isOneOf(Deferred | Synthetic) && d.symbol.allOverriddenSymbols.exists(_.owner == defn.AnyClass)))
-          if own.isDefined then { if stable then alarm(NO_CUSTOM_METHOD_IN_STABLE_CASE_CLASS(n), pos) }
+          if own.isDefined then
+            if stable then alarm(NO_CUSTOM_METHOD_IN_STABLE_CASE_CLASS(n), pos)
+            if embeddable then alarm(NO_CUSTOM_METHOD_IN_EMBEDDABLE_CASE_CLASS(n), pos)
           // A case class that inherits one of these gets none of its own.
           else for b <- base do
             if stable then alarm(NO_METHOD_IN_STABLE_CASE_CLASS(n), pos)
-            else if n == nme.equals_ && !isEmbeddable(b) && b.fullName.toString != "scala.Enumeration.Value" then alarm(EMBEDDABLE_WITH_UNSTABLE_EQUALS(b.show, cls.show), pos)
+            else if b.fullName.toString != "scala.Enumeration.Value" then alarm(NO_METHOD_IN_EMBEDDABLE_CASE_CLASS(n), pos)
+            if !stable && n == nme.equals_ && !isEmbeddable(b) && b.fullName.toString != "scala.Enumeration.Value" then alarm(EMBEDDABLE_WITH_UNSTABLE_EQUALS(b.show, cls.show), pos)
         if !cls.is(Final) && !(cls.is(Sealed) && cls.children.isEmpty) then
           if embeddable then alarm(EMBEDDABLE_CASE_CLASS_NOT_FINAL(), pos)
           if stable then alarm(STABLE_CASE_CLASS_NOT_FINAL(), pos)
@@ -350,6 +377,7 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
           if has(s, "stored") && isVal(s) && !isStoredEntity(owner) && !isEvent(owner) then alarm(STORED_MEMBER_ON_NON_STORED_OWNER(), pos)
           if isNode(s) && (owner.isValueClass || owner.is(Trait) && owner.info.parents.head.classSymbol == defn.AnyClass) then alarm(NOT_SUPPORTED_NODE(), pos)
           if isKeyed(s) then checkKeyed(d)
+          else if s.is(Method) && s.allOverriddenSymbols.exists(isKeyed) then checkOverridingKey(d)
           if isNode(s) then checkNode(d)
           if has(s, "elevated") then
             if has(owner, "embeddable") then alarm(ELEVATED_WITH_WRONG_ANNOTATION("embeddable"), pos)
@@ -375,7 +403,11 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
         if s.is(Method) && isEntity(s.owner) then
           for o <- s.owner.info.decls.lookupAll(s.name).find(o => o != s && has(o, "node") && o.span.exists && o.span.start < s.span.start) do
             alarm(NODE_OVERLOAD_ERROR(o.srcPos.line + 1), pos)
-      else if tailrec then alarm(ASYNC_WITH_WRONG_ANNOTATION("tailrec"), pos)
+      def exposes(m: Symbol) = flag(m, "node", "exposeArgTypes") || flag(m, "async", "exposeArgTypes")
+      if exposes(s) && !(has(s, "node") && isEntity(s.owner)) then
+        for o <- s.owner.info.member(s.name).alternatives.map(_.symbol).find(o => o != s && exposes(o) && o.span.exists && o.span.start < s.span.start) do
+          alarm(CREATE_NODE_TRAIT_OVERLOAD_ERROR(o.srcPos.line + 1), pos)
+      if !has(s, "node") && tailrec then alarm(ASYNC_WITH_WRONG_ANNOTATION("tailrec"), pos)
       if isTweakable(s) then
         // A tweak sets the value through a reference of a supertype, which would accept any value of the wider type.
         val covariant = new TypeAccumulator[Option[Symbol]]:
@@ -424,6 +456,11 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
         case t if t.isEmpty || !t.isInstanceOf[RefTree | Literal] => if !t.isEmpty then alarm(CANT_GENERATE_INDEX2(d.rhs.show), d.namePos)
         case t: RefTree if !isPath(t, isOwn) && !(isOwnMember(t) && isStable(t.symbol)) => alarm(INDEX_MUST_EMBEDDABLE_PATH(), d.namePos)
         case _ => ()
+    /** The value of a key or index that a subclass overrides without the annotation. */
+    private def checkOverridingKey(d: ValOrDefDef): Unit = stripBlock(d.rhs) match
+      case t: Select if !isPath(t, isOwn) => alarm(INDEX_MUST_EMBEDDABLE_PATH(), d.namePos)
+      case t: Select if !t.symbol.is(ParamAccessor) && !isEntityOrEvent(t.symbol.owner) => alarm(INDEX_MUST_REFER_CTOR_PARAM(), d.namePos)
+      case _ => ()
     private def stripBlock(t: Tree): Tree = t match { case Block(Nil, e) => stripBlock(e); case Typed(e, _) => stripBlock(e); case Inlined(_, Nil, e) => stripBlock(e); case _ => t }
     private def isOwnMember(t: Tree) = t match { case Select(q, _) => isOwn(q); case _: Ident => true; case _ => false }
     private def checkMapped(d: ValOrDefDef, coll: Tree, f: DefDef): Unit =
@@ -483,7 +520,6 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
     private def callsItsArguments(s: Symbol) = has(s, "scenarioIndependentTransparent") ||
       s.is(Method) && s.fullName.toString.startsWith("scala.collection.") && s.info.paramInfoss.flatten.exists { p =>
         val tp = p.widenExpr.repeatedToSingle; defn.isFunctionType(tp) || tp.isRef(defn.PartialFunctionClass) }
-    private def isLifted(m: Symbol, p: Name) = m.paramSymss.flatten.exists(s => s.name == p && has(s, "nodeLift", "nodeLiftByName", "nodeLiftByValue"))
 
     private def checkUse(tree: Tree): Unit =
       val s = tree.symbol

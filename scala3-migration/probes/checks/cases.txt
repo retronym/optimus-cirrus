@@ -393,3 +393,76 @@ final case class P(n: Int); @stored(projected = true) @entity class A(@projected
 @embeddable final case class P(n: Int) { val twice: Int = n * 2 }; @stored(projected = true) @entity class A(@projected val p: P) { @projected def b: Int = p.twice }
 //// 21954 projected def of a tweakable node
 @embeddable final case class P(n: Int); @stored(projected = true) @entity class A(@projected val n: Int) { @node(tweak = true) val p: P = P(1); @projected def b: Int = p.n }
+//// 11001 compound key as a val
+@stored @entity class A(val a: Int, val b: Int) { @key val k: (Int, Int) = (a, b) }
+//// 21015 index that overrides an index
+@stored @entity trait T { val n: Int; @indexed def k: Int }; @stored @entity class A(val n: Int) extends T { @indexed override def k = n }
+//// 21009 key of a constant
+@stored @entity class A(val a: Int) { @key def k = (a, 3) }
+//// 29204 key and index on the same value
+@stored @entity class A(val a: Int) { @key def k = a; @indexed def i = a }
+//// 29204 index on an indexed parameter
+@stored @entity class A(@indexed val a: Int) { @key def k = a }
+//// 29204 compound keys with the same parts
+@stored @entity class A(val a: Int, val b: Int) { @key def k = (a, b); @indexed def i = (b, a) }
+//// 21301 inlined entity object
+@inline @entity object A { @node def x: Int = 1 }
+//// 26002 inlined entity with a key
+@inline @stored @entity trait T { val n: Int; @key def k = n }
+//// 26002 class of an inlined entity with a key
+@inline @stored @entity trait T { val n: Int }; @stored @entity class A(val n: Int) extends T { @key def k = n }
+//// 11000 node on a final val that can't be tweaked
+@entity class A { @node final val x: Int = 3 }
+//// 26003 index added to an inherited stored val
+@stored @entity trait T { val n: Int }; @stored @entity class A(@indexed val n: Int) extends T
+//// 21920 embeddable with its own equals
+@embeddable final case class P(n: Int) { override def equals(o: Any) = o.isInstanceOf[P]; override def hashCode = 1 }
+//// 21922 embeddable that inherits a final equals
+abstract class B { final override def equals(o: Any) = true; final override def hashCode = 1 }; @embeddable final case class P(n: Int) extends B
+//// 21912 embeddable with a node constructor and readResolve
+@embeddable final case class P @node() (n: Int) { def readResolve(): AnyRef = this }
+//// 17000 node called by the constructor of an object
+@entity class A { @node def a: Int = 2 }; object U { val x: Int = A().a }
+//// 17000 async call by the constructor of an object
+class A { @async def a: Int = 2 }; object U { println(new A().a) }
+//// 17000 node called by a lazy val of an object
+@entity class A { @node def a: Int = 2 }; object U { lazy val x: Int = A().a }
+//// 17000 node called in a closure of an object
+@entity class A { @node def a: Int = 2 }; object U { val x: () => Int = () => A().a }
+//// 17007 node called for the parent of an object
+@entity class A { @node def a: Int = 2 }; class B(n: Int); object U extends B(A().a)
+//// 22110 async overloads that expose their argument types
+class T { @async(exposeArgTypes = true) def a(x: Int): Int = 2; @async(exposeArgTypes = true) def a(x: String): Int = 2 }
+//// 22110 async overload that doesn't expose its argument types
+class T { @async(exposeArgTypes = true) def a(x: Int): Int = 2; @async def a(x: String): Int = 2 }
+//// 22003 index of a value computed in the class
+@stored @entity trait T { @indexed def i: Int }; @stored @entity class A(val a: Int) extends T { def z: Int = 1; override def i: Int = z }
+//// 22003 overridden index that refers to a method outside
+object O { val z: Int = 1 }; @stored @entity trait T { @indexed def i: Int }; @stored @entity class A(val a: Int) extends T { override def i: Int = O.z }
+//// 22300 inlined entity in a stored one
+@inline @stored @entity trait T { val n: Int }; @stored @entity class A(val n: Int) extends T
+//// 71000 recover with a function that isn't a literal
+object U { def f(n: NodeTry[Int], p: PartialFunction[Throwable, Int]) = n.recover(p) }
+//// 71002 recover from an exception that can change between runs
+object U { def f(n: NodeTry[Int]) = n.recover { case _: java.io.IOException => 1 } }
+//// 71002 one of two exceptions that can change between runs
+object U { def f(n: NodeTry[Int]) = n.getOrRecover { case e @ (_: IllegalArgumentException | _: java.io.IOException) => 1 } }
+//// 71003 recover from every exception
+object U { def f(n: NodeTry[Int]) = n.recover { case _ => 1 } }
+//// 71003 recover from every exception by name
+object U { def f(n: NodeTry[Int]) = n.recoverWith { case e => n } }
+//// 71003 recover from every exception that isn't fatal
+object U { def f(n: NodeTry[Int]) = n.recover { case scala.util.control.NonFatal(e) => 1 } }
+//// 71004 recover from the trait of all known exceptions
+object U { def f(n: NodeTry[Int]) = n.recover { case e: optimus.exceptions.RTExceptionTrait => 1 } }
+//// 71006 extractor inside RTException
+object U { def f(n: NodeTry[Int]) = n.recover { case optimus.exceptions.RTException(scala.util.control.NonFatal(e)) => 1 } }
+//// 71001 case class pattern of an unknown exception
+case class E(n: Int) extends Exception; object U { def f(n: NodeTry[Int]) = n.recover { case E(x) => x } }
+//// 71002 allowed ways to recover
+import optimus.exceptions._; case class E(n: Int) extends Exception with RTExceptionTrait
+object U { def f(n: NodeTry[Int]) = List(n.recover { case RTException(e) => 1; case RTException(_) => 1; case E(x) => x; case E(1) => 2 }, n.recover { case e @ RTException => 1 }, n.recover { case RTException => 1 }, n.recover { case e @ TestSolverExceptionProxy => 1 }, n.recover { case RTException(e: IllegalArgumentException) => 1 }, n.recover { case _: IllegalArgumentException | _: ArithmeticException => 1; case x: E if x.n > 1 => 1 }) }
+//// 17000 object that refers to a node without calling it
+@entity object A { @node(tweak = true) def a: Int = 2 }; object U { val key = nodeKeyOf(A.a); val tweak = Tweaks.byValue(A.a := 3) }
+//// 12004 scenario-independent node that refers to a tweakable one without calling it
+@entity object A { @node(tweak = true) def a: Int = 2; @scenarioIndependent @node def k: Any = nodeKeyOf(A.a) }

@@ -5,6 +5,7 @@ import ast.untpd, untpd.*
 import core.*, Contexts.*, StdNames.*, Flags.*, Constants.*
 import optimus.tools.scalacplugins.entity.reporter.OptimusErrors.*
 import Alarms.alarm
+import optimus.tools.scalacplugins.entity.reporter.OptimusNonErrorMessages.{COMPOUND_KEY_MUST_DEF, NODE_WITH_NONTWEAKABLE_VAL}
 
 /** The rules that need only the annotations and modifiers of a definition. They run on the source, before the plugin adds to it, so that a
  *  mistake is reported as such and not as a type error in generated code. */
@@ -40,6 +41,7 @@ class DefinitionChecks(using Context) extends UntypedTreeTraverser:
     val handlers = t.body.collect { case d: DefDef if d.name.toString.endsWith("_:=") => d.name.toString.stripSuffix("_:=") }.toSet
     for case d: ValOrDefDef <- t.constr.paramss.flatten ++ t.body do
       if isEntity(owner) || isEvent(owner) then entityMember(d, owner, handlers) else plainMember(d, owner)
+    if isEntity(owner) || isEvent(owner) then checkKeysDiffer(t.constr.paramss.flatten.collect { case v: ValDef => v } ++ t.body.collect { case d: ValOrDefDef => d })
     for t <- t.constr.paramss.flatten ++ t.parents ++ t.body do traverse(t)
 
   private def checkClass(cd: TypeDef, t: Template): Unit =
@@ -67,12 +69,15 @@ class DefinitionChecks(using Context) extends UntypedTreeTraverser:
     val constructors = t.constr :: t.body.collect { case d: DefDef if d.name == nme.CONSTRUCTOR => d }
     for c <- constructors if has(c, "node") do
       if !has(cd, "embeddable", "stable") then alarm(ONLY_ALLOW_NODE_FOR_EMBEDDABLE_CTOR(cd.name), c.namePos)
+      for case d: DefDef <- t.body.find { case d: DefDef => d.name == nme.readResolve; case _ => false } do
+        alarm(NO_READRESOLVE_OVERRIDDEN_IS_ALLOWED_IN_NODE_EMBEDDABLE(cd.name), d.namePos)
       if constructors.exists(!has(_, "node")) then alarm(ALL_EMBEDDABLE_CTOR_MUST_BE_NODE_IF_ONE_IS_NODE(cd.name), c.namePos)
 
   private def checkObject(md: ModuleDef): Unit =
     if isEvent(md) then alarm(EVENT_WITH_OBJECT(), md.namePos)
     if isEntity(md) then
       if has(md, "transient") then alarm(ENTITY_WITH_TRANSIENT(), md.namePos)
+      if has(md, "inline") then alarm(INLINE_WITH_ENTITY(), md.namePos)
       schemaVersion(md, concrete = true)
     if has(md, "embeddable") then
       if isEntity(md) then alarm(EMBEDDABLE_AND_ENTITY(), md.namePos)
@@ -86,6 +91,23 @@ class DefinitionChecks(using Context) extends UntypedTreeTraverser:
       else if !concrete then alarm(ABSTRACT_ENTITY_WITH_SCHEMA_VERSION(), d.namePos)
     case _ => ()
 
+  /** Two keys or indexes with the same content would be two names for one thing. */
+  private def checkKeysDiffer(ds: List[ValOrDefDef]): Unit =
+    def names(ts: List[Tree]) = ts.collect { case Ident(n) => n }.toSet
+    def same(other: ValOrDefDef, a: Tree, b: Tree): Boolean = (a, b) match
+      case (Select(q, n), Select(r, m)) => n == m && same(other, q, r)
+      case (Ident(n), Ident(m)) => n == m
+      case (Ident(n), EmptyTree) => n == other.name
+      case (Tuple(as), Tuple(bs)) => names(as).subsetOf(names(bs))
+      case (Apply(Select(q, n), as), Apply(Select(r, m), bs)) => n == m && n.toString == "map" && same(other, q, r) && as.corresponds(bs)(same(other, _, _))
+      case (Function(ps, a), Function(qs, b)) => ps.corresponds(qs) { case (p: ValDef, q: ValDef) => p.name == q.name; case _ => false } && same(other, a, b)
+      case (Parens(a), b) => same(other, a, b)
+      case (a, Parens(b)) => same(other, a, b)
+      case _ => false
+    def named(d: ValOrDefDef) = s"${if has(d, "key") then "@key" else "@indexed"} ${d.name}"
+    for case d: DefDef <- ds if isKeyed(d); o <- ds if o.name != d.name && isKeyed(o) && same(o, d.rhs, o.rhs) do
+      alarm(UNSUPPORTED_INDEX_KEY_REFERENCE(s"${named(d)} reference to ${named(o)} is not allowed."), d.namePos)
+
   private def params(d: ValOrDefDef) = d match { case d: DefDef => d.paramss.flatten.collect { case v: ValDef => v }; case _ => Nil }
   private def typeParams(d: ValOrDefDef) = d match { case d: DefDef => d.paramss.flatten.collect { case t: TypeDef => t }; case _ => Nil }
 
@@ -98,6 +120,12 @@ class DefinitionChecks(using Context) extends UntypedTreeTraverser:
       if cls.isInstanceOf[ModuleDef] then alarm(KEY_INDEX_IN_OBJ_ENTITY(), pos)
       else if !event && !has(cls, "stored") then alarm(NON_STORED_KEY_INDEX(), pos)
       if event && flag(d, "indexed", "unique") then alarm(UNIQUE_INDEX_OF_EVENT(cls.name), pos)
+      if d.mods.is(Override) then alarm(NO_INDEX_OVERRIDE(), pos)
+      d.rhs match
+        case Tuple(as) => d match
+          case _: ValDef => alarm(COMPOUND_KEY_MUST_DEF(), pos)
+          case _ => for a <- as if !a.isInstanceOf[Ident | Select | Apply] do alarm(UNSUPPORTED_KEY_INDEX_SPEC(a.show), a.srcPos)
+        case _ => ()
       if event && has(d, "indexed") && d.mods.is(Private) then alarm(NO_PRIVATE_EVENT_INDEX(), pos)
     d match
       case d: ValDef =>
@@ -115,6 +143,7 @@ class DefinitionChecks(using Context) extends UntypedTreeTraverser:
         if !event && (has(d, "node") || isStored) then
           if isPrivateThis(d) then alarm(if d.mods.is(ParamAccessor) then NODE_WITH_FORMAL_PARAM() else NODE_WITH_PRIVATE_VAL(), pos)
           if d.mods.is(Mutable) then alarm(NODE_WITH_VAR(), pos)
+          if has(d, "node") && !isTweakable(d) && d.mods.is(Final) then alarm(NODE_WITH_NONTWEAKABLE_VAL(), pos)
           if has(d, "node") && handlers(d.name.toString) then alarm(NODE_WITH_TWEAKHANDLER(), pos)
           if isKeyed(d) && has(d, "node") && (isTweakable(d) || constant(d, "node", "tweak").isEmpty && !d.mods.is(Final) && !cls.mods.is(Final)) then
             alarm(KEY_INDEX_MUST_STABLE(), pos)

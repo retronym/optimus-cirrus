@@ -18,4 +18,4 @@ go() { for m in Projected Values; do timeout 90 $J/java -XX:+UseSerialGC -javaag
   -cp $1:$2 optimus.platform.datatest.$m > $1.$m.raw 2>&1; grep '^###' $1.$m.raw; done > $1.txt; }
 go $W/o2 $C2 & go $W/o3 $C3 & wait
 grep -l 'safeTransform error' $W/*.raw && { echo 'the agent failed on a class'; exit 1; }
-diff $W/o2.txt $W/o3.txt && [ $(wc -l < $W/o3.txt) = 31 ] && echo "identical, 31 results"
+diff $W/o2.txt $W/o3.txt && [ $(wc -l < $W/o3.txt) = 33 ] && echo "identical, 33 results"
