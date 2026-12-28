@@ -275,8 +275,8 @@
  {
   "kind": "Won't compile or start",
   "construct": "Tweak handler foo_:= whose result isn't exactly Seq[Tweak], or whose parameters differ from the node's",
-  "problem": "Compiles in loom mode on 2.13, then fails with NoSuchMethodError",
-  "found_by": "Not covered; 2.13 checks it only without loom",
+  "problem": "The loom agent can't find it. 2.13 without loom accepts subtypes such as List[Tweak]",
+  "found_by": "An error in loom mode, on 2.13 and 3",
   "fix": "Correct the types"
  },
  {

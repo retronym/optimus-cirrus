@@ -71,7 +71,7 @@ Not shown: distribution, and OBT's own tests. The Scala 3 partial-function macro
 
 The agent on this branch has the changes this needs: skip the forwarders Scala 3 adds for inherited trait nodes, which otherwise create a second node; follow boxing bridges to the lambda they wrap; accept both lambda naming schemes; and handle function types that aren't serializable.
 
-`run-gaps.sh` adds tweaks, `@async`, lambda serialization and virtual threads, all the same as 2.13. It also showed that by-name tweaks and tweak handlers failed in loom mode on 2.13 too; both are fixed here. 2.13 also stops checking the types of a tweak handler in loom mode: one that returns `List[Tweak]`, which works without loom, or that takes the wrong type compiles and then fails with `NoSuchMethodError`. The Scala 3 plugin reports both; 2.13 still needs the check.
+`run-gaps.sh` adds tweaks, `@async`, lambda serialization and virtual threads, all the same as 2.13. It also showed that by-name tweaks and tweak handlers failed in loom mode on 2.13 too; both are fixed here. Loom mode on 2.13 also accepted tweak handlers of the wrong type, which then failed with `NoSuchMethodError`. Both plugins now report them (`TweakHandlerTypesTest`). Loom needs `Seq[Tweak]` exactly, so a handler that returns `List[Tweak]` works without loom and has to change first.
 
 Not shown: stored values, serialization between processes, and the site's own virtual thread helper script, which this repo lacks.
 

@@ -58,7 +58,7 @@ A new lint should start as a warning with a count per module, become an error fo
 | Extension method called on a class that has a `private[pkg]` member of the same name | Scala 3 stops at the member it can't use | Not covered; 6 in `platform_profiler` and `dal_client` | Call the implicit class explicitly |
 | Case class that inherits a `copy` with default arguments | The generated `copy` clashes with it | Not covered; one in `dal_core` | Write a private `copy` |
 | `protected[x]` member that overrides or implements a `private[x]` one, or the reverse | The typer accepts it. A later phase finds that access got weaker, but only reports it under `-Ycheck:all` | Not covered; 8 in `dal_client` and `platform` | Use the same modifier on both |
-| Tweak handler `foo_:=` whose result is not exactly `Seq[Tweak]`, or whose parameters differ from the node's | Compiles in loom mode on 2.13, then fails with `NoSuchMethodError` | Not covered. 2.13 checks it only without loom, and more loosely | Correct the types |
+| Tweak handler `foo_:=` whose result is not exactly `Seq[Tweak]`, or whose parameters differ from the node's | The loom agent can't find it. 2.13 without loom accepts subtypes such as `List[Tweak]` | An error in loom mode, on 2.13 and 3 | Correct the types |
 | Inherited method declared again without a body | Hides the concrete one, so `super.m` in a subclass fails | Not covered; 2 found | Delete the declaration |
 | `x.asInstanceOf[{ def m: T }].m` | Needs an import that 2.13 lacks | `-feature` lists structural calls | Java reflection |
 | `xs.minBy { case ... => n }` | Ambiguous `Ordering` when the result type is inferred | Not covered; one in `platform_profiler` | `minBy[Int]` |

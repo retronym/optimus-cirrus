@@ -83,6 +83,14 @@
   "kind": "log",
   "step": "",
   "state": "",
+  "note": "2.13 loom mode now reports tweak handlers of the wrong type at compile time, with a unit test",
+  "item": "",
+  "at": "2026-12-28T10:05:26Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
   "note": "Entities inside classes and tweak handlers work in the Scala 3 plugin, 55 of 55. 2.13 loom mode lets handlers with wrong types through, and they fail at run time",
   "item": "",
   "at": "2026-12-28T09:54:10Z"
