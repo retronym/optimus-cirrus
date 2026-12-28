@@ -20,12 +20,12 @@ private[platform] trait NodeTryMacros[+T] {
     3. If recovery partial function has exception, complete with new exception.
    */
   inline def apply[U >: T](inline pf: PartialFunction[Throwable, U]): U =
-    asInstanceOf[NodeTryImpl[T]].recoverAndGetPF[U](PartialFunctionMacro.toOpf[Throwable, U](pf))
+    asInstanceOf[NodeTryImpl[T]].recoverAndGetPF[U](PartialFunctionMacro.toRecovery[U](pf))
   inline def getOrRecover[U >: T](inline pf: PartialFunction[Throwable, U]): U =
-    asInstanceOf[NodeTryImpl[T]].recoverAndGetPF[U](PartialFunctionMacro.toOpf[Throwable, U](pf))
+    asInstanceOf[NodeTryImpl[T]].recoverAndGetPF[U](PartialFunctionMacro.toRecovery[U](pf))
 
   inline def recover[U >: T](inline pf: PartialFunction[Throwable, U]): NodeTry[U] =
-    asInstanceOf[NodeTryImpl[T]].recoverPF[U](PartialFunctionMacro.toOpf[Throwable, U](pf))
+    asInstanceOf[NodeTryImpl[T]].recoverPF[U](PartialFunctionMacro.toRecovery[U](pf))
   inline def recoverWith[U >: T](inline pf: PartialFunction[Throwable, NodeTry[U]]): NodeTry[U] =
-    asInstanceOf[NodeTryImpl[T]].recoverWithPF[U](PartialFunctionMacro.toOpf[Throwable, NodeTry[U]](pf))
+    asInstanceOf[NodeTryImpl[T]].recoverWithPF[U](PartialFunctionMacro.toRecovery[NodeTry[U]](pf))
 }

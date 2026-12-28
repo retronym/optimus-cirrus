@@ -22,9 +22,14 @@ object OptimusReporter {
   def abort(alarm: OptimusMacroAlarm, at: Expr[Any])(using Quotes): Nothing =
     quotes.reflect.report.errorAndAbort(alarm.toString, at)
 
-  def alarm(alarm: OptimusMacroAlarm)(using Quotes): Unit = {
-    import quotes.reflect.*
-    val pos = Position.ofMacroExpansion
+  def abortAt(using q: Quotes)(alarm: OptimusMacroAlarm, pos: q.reflect.Position): Nothing =
+    q.reflect.report.errorAndAbort(alarm.toString, pos)
+
+  def alarm(alarm: OptimusMacroAlarm)(using q: Quotes): Unit =
+    alarmAt(alarm, q.reflect.Position.ofMacroExpansion)
+
+  def alarmAt(using q: Quotes)(alarm: OptimusMacroAlarm, pos: q.reflect.Position): Unit = {
+    import q.reflect.*
     alarm.id.tpe match {
       case OptimusAlarmType.ERROR | OptimusAlarmType.ABORT => report.error(alarm.toString, pos)
       case OptimusAlarmType.WARNING                        => report.warning(alarm.toString, pos)
