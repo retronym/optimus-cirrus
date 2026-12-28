@@ -11,9 +11,6 @@
  */
 package optimus.tools.scalacplugins.entity
 
-import scala.reflect.internal.util.SourceFile
-import scala.tools.nsc._, plugins._
-
 object OptimusPhases {
 
   // we don't have whole phase list here
@@ -174,32 +171,4 @@ object OptimusPhases {
   val POSITION = _POSITION
   val EXPORTINFO = _EXPORTINFO
   val CAPTURE_BY_VALUE = _CAPTURE_BY_VALUE
-}
-
-object PluginDataAccessFromReflection {
-  // we have to access this reflectively as it is typically loaded in a different classloader
-  // it is also essential that all of the passed types are simple types in the parent classloader
-  // e.g. String, Int etc. Keep in step with trait PluginDataAccess below
-
-  type PluginDataAccess = {
-    def debugMessages: Boolean
-    def silence(alarmId: Int): Boolean
-  }
-}
-trait PluginDataAccess {
-  val pluginData: PluginData
-  def debugMessages: Boolean = pluginData.alarmConfig.debug
-  def silence(alarmId: Int): Boolean = pluginData.alarmConfig.silence(alarmId)
-}
-
-object ScalaVersionData {
-  val scalaVersion = Properties.versionNumberString
-}
-
-trait WithOptimusPhase extends PluginComponent with PluginDataAccess {
-  val phaseInfo: OptimusPhaseInfo
-  val phaseName: String = phaseInfo.phaseName
-  val runsAfter = phaseInfo.runsAfter :: Nil
-  override val runsBefore = phaseInfo.runsBefore :: Nil
-  override val description: String = phaseInfo.description
 }
