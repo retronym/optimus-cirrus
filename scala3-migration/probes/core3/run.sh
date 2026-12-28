@@ -19,7 +19,7 @@ REF="-Xplugin:$O/entityplugin:$O/stagingplugin:$O/alarms:$O/scala_compat:$O/anno
 S3="-Xplugin:$W/plug -P:entityprobe:optimus -P:entityprobe:loom -Ycheck:all"
 { $J/javac -nowarn -proc:none -cp $D2 -d $W/common2 $SC/common/*.java; scalac -cp $W/common2:$D2 -d $W/common2 $SC/common/Api.scala; cp -R $SC/common/META-INF $W/common2/
   scalac $REF -cp $W/common2:$D2 -d $W/ref $SRC; scalac $REF -cp $W/ref:$W/common2:$D2 -d $W/refmain $SC/main/Main.scala $H/main/Tour.scala; } & ref=$!
-{ dotc -classpath $L3 -d $W/plug $(dirname $H)/plugin/src/{EntityProbe,OptimusEntities}.scala; cp $(dirname $H)/plugin/res/plugin.properties $W/plug/
+{ dotc -classpath $L3 -d $W/plug $(dirname $H)/plugin/src/{LateInfo,KeyMembers,StoredFields,EntityProbe,OptimusEntities}.scala; cp $(dirname $H)/plugin/res/plugin.properties $W/plug/
   $J/javac -nowarn -proc:none -cp $D3 -d $W/common3 $SC/common/*.java; dotc $Y -classpath $W/common3:$D3 -d $W/common3 $SC/common/Api.scala; cp -R $SC/common/META-INF $W/common3/
   dotc $Y -classpath $D3 -d $W/types $SC/scala3/PropertyInfoTypes.scala   # only for typing: not on the run's class path
   dotc $Y $S3 -classpath $W/types:$W/common3:$D3 -d $W/s3 $SRC; dotc $Y $S3 -classpath $W/types:$W/s3:$W/common3:$D3 -d $W/s3main $SC/main/Main.scala $H/main/Tour.scala; } & s3=$!

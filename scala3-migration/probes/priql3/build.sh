@@ -14,7 +14,7 @@ cp -R $H/scala-3 $W/src/; cp $H/../simplecalcs/scala3/PropertyInfoTypes.scala $W
 grep -rlE 'scala\.reflect\.runtime' $W/src | xargs sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'
 find $W/src -name '*.scala' -o -name '*.java' > $W/srcs
 G=$H/../plugin; mkdir -p $W/plug   # node methods and loom metadata come from the Scala 3 entity plugin prototype
-[ $W/plug/plugin.properties -nt $G/src/EntityProbe.scala ] || { $J/java -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -classpath $L3 -d $W/plug $G/src/{EntityProbe,OptimusEntities}.scala && cp $G/res/plugin.properties $W/plug/ && touch $W/plug/plugin.properties; } || exit 1
+[ -z "$(find $G/src -newer $W/plug/plugin.properties 2>&1)" ] || { $J/java -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -classpath $L3 -d $W/plug $G/src/{LateInfo,KeyMembers,StoredFields,EntityProbe,OptimusEntities}.scala && cp $G/res/plugin.properties $W/plug/ && touch $W/plug/plugin.properties; } || exit 1
 $J/java -Xss16m -Xmx4g -cp $L3 dotty.tools.dotc.Main -color:never -Xplugin:$W/plug -P:entityprobe:optimus -P:entityprobe:loom -source:3.0-migration -Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq -language:implicitConversions,higherKinds,existentials,postfixOps,reflectiveCalls "$@" -classpath $CP -d $W/out @$W/srcs > $W/log 2>&1; r=$?
 echo "priql Scala 3: exit $r errors=$(grep -cE '^-- .*Error: ' $W/log) $(grep -m1 -E 'Exception in thread|exception occurred' $W/log)"; [ $r = 0 ] || exit 1
 grep '\.java$' $W/srcs > $W/jsrcs; $J/javac -nowarn -proc:none -cp $W/out:$CP -d $W/out @$W/jsrcs 2>&1 | grep -v '^Note'; echo "javac exit ${PIPESTATUS[0]}"

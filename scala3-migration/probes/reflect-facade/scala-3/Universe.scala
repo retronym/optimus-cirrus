@@ -269,6 +269,7 @@ object universe:
     def isLazy = term.kind == TermSymbolKind.LazyVal
     def isParamWithDefault: Boolean = term.isParamWithDefault || term.name.isInstanceOf[tn.DefaultGetterName]
     def isGetter = role == Role.Getter
+    def getter: Symbol = Members.sameRole(term, mirror, Role.Getter).getOrElse(NoSymbol)
     // scala-reflect ends a field's name with a space when it also has a getter.
     def name: Name = TermName(encoded(plainName(term)) + (if role == Role.Field && Members.hasGetter(term) then " " else ""))
     def isParamAccessor = term.isParamAccessor
@@ -432,6 +433,11 @@ object universe:
     case _ => false
 
   // ---- types
+  type TypeRefApi = TypeRef; type RefinedTypeApi = RefinedType; type ExistentialTypeApi = ExistentialType; type ConstantTypeApi = ConstantType
+  type NullaryMethodTypeApi = NullaryMethodType; type MethodSymbolApi = MethodSymbol
+  /** Never made: annotations on types are dropped. */
+  sealed abstract class AnnotatedType extends Type(NoType.tpe, defaultMirror) { def annotations: List[Annotation] }
+  type AnnotatedTypeApi = AnnotatedType
   sealed class Type private[reflect] (private[reflect] val tpe: tt.TypeOrMethodic, private[reflect] val mirror: Mirror):
     protected given ctx: tc.Context = mirror.ctx
     private[reflect] def proper: Option[tt.Type] = tpe match { case t: tt.Type => Some(t); case _ => None }
@@ -771,7 +777,14 @@ object universe:
 
   // ---- annotations
   sealed abstract class Tree { def tpe: Type = NoType; def symbol: Symbol = NoSymbol }
-  final case class Constant(value: Any)
+  final case class Constant(value: Any):
+    def tpe: Type =
+      val d = defaultMirror.ctx.defn
+      val t = value match
+        case _: Int => d.IntType; case _: Long => d.LongType; case _: Boolean => d.BooleanType; case _: Double => d.DoubleType; case _: Float => d.FloatType
+        case _: Char => d.CharType; case _: Byte => d.ByteType; case _: Short => d.ShortType; case _: Unit => d.UnitType; case _: String => d.StringType
+        case null => d.NullType; case c: Type => return c; case _ => d.AnyType
+      Type(t, defaultMirror)
   final case class Literal(value: Constant) extends Tree { override def toString = value.value match { case s: String => "\"" + s + "\""; case v => String.valueOf(v) } }
   final case class Ident(name: Name)(override val symbol: Symbol) extends Tree { override def toString = name.toString }
   final case class Select(qualifier: Tree, name: Name)(override val symbol: Symbol) extends Tree { override def toString = name.toString }

@@ -24,8 +24,11 @@ if sys.argv[1] == 'deps':
 object BreadcrumbRegistration extends BreadcrumbRegistration
 '''))
   edit(deps + 'utils/scala/optimus/utils/MiscUtils.scala',
-    # only the profiler and PriQL call these two
-    (R(r'  implicit def codeStringCandy.*?(?=  object Endoish \{)'), ''),
+    (R(r'  def codeString\[X\].*?(?=  object Endoish \{)'), '''  inline def codeString[X](inline x: X): (() => X, String) = ${ SourceCodeMacros.codeString[X]('x) }
+  inline def codeBetweenComments(inline commentBefore: String, inline commentAfter: String): String =
+    ${ SourceCodeMacros.codeBetweenComments('commentBefore, 'commentAfter) }
+
+'''),
     ('def so[T](t: T): Option[T] = macro EndoishMacros.condOption[T]', 'inline def so[T](inline t: T): Option[T] = if (b) Some(t) else None'),
     ('def |>[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]', 'inline def |>[U](inline f: T => U): U = f(t)'),
     ('def pipe[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]', 'inline def pipe[U](inline f: T => U): U = f(t)'),
@@ -88,7 +91,7 @@ edit(core + 'platform/relational/tree/MethodPosition.scala',
   (R(r'  implicit def position: MethodPosition = macro positionImpl.*?\n  }\n'),
    '  implicit inline def position: MethodPosition = ${ MethodPositionMacro.impl }\n'))
 edit(core + 'platform/pickling/PicklingMacros.scala', (R(r'  import scala\.reflect\.macros.*?\n}\s*$'), '''
-  inline def findPickler[T](t: T): Pickler[T] = ${ FindPicklerMacro.impl[T] }
+  inline def findPickler[T](inline t: T): Pickler[T] = ${ FindPicklerMacro.impl[T] }
 }
 '''), ('import optimus.graph.PicklingMacroUtils\n', ''))
 edit(core + 'graph/diagnostics/ProfileUtil.scala',

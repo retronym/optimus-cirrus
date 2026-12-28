@@ -52,8 +52,9 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
   /** Without this, dotc leaves @node on the constructor parameter or the field of a val, and drops it from the val and its
    *  getter. The 2.13 plugin does the same. */
   private def keepOnGetters()(using Context): Unit =
-    val node = getClassIfDefined(api.node)
-    if node.exists && !node.hasAnnotation(defn.GetterMetaAnnot) then node.addAnnotation(Annotation(defn.GetterMetaAnnot, node.span))
+    for n <- api.node :: (if api eq OptimusApi then List("optimus.platform.indexed", "optimus.platform.key") else Nil) do
+      val a = getClassIfDefined(n)
+      if a.exists && !a.hasAnnotation(defn.GetterMetaAnnot) then a.addAnnotation(Annotation(defn.GetterMetaAnnot, a.span))
 
   override def run(using Context): Unit =
     keepOnGetters()
@@ -73,13 +74,21 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
       case f @ Function(ps, Annotated(r, Apply(Select(New(t: RefTree), _), _))) if f.isType && (api eq OptimusApi) && t.name.toString == "node" =>
         given SourceFile = ctx.source
         AppliedTypeTree(path(s"optimus.platform.NodeFunction${ps.size}", f.span.focus), ps :+ r).withSpan(f.span)
+      case md: ModuleDef if api eq OptimusApi =>
+        val ds = md.impl.body.collect { case d: DefDef if exposesArgs(d) => d }
+        if ds.isEmpty then md
+        else
+          given SourceFile = ctx.source
+          val self = SingletonTypeTree(Ident(md.name)).withSpan(md.nameSpan.focus)
+          val infos = if hasAnnot(md, api.entity) then Nil else ds.map(asyncInfo(_, md))
+          untpd.cpy.ModuleDef(md)(md.name, untpd.cpy.Template(md.impl)(body = infos ++ md.impl.body ++ ds.map(argsTrait(_, self))))
       case other => other
     override def transformStats(trees: List[Tree], owner: Symbol)(using Context): List[Tree] =
       val out = super.transformStats(trees, owner).map {
         case md: ModuleDef if (api eq OptimusApi) && hasAnnot(md, api.entity) => entityObject(md)
         case other => other
       } match { case ts => if api eq OptimusApi then embeddables(ts) else ts }
-      val entities = out.collect { case cd: TypeDef if cd.rhs.isInstanceOf[Template] && hasAnnot(cd, api.entity) => cd.name.toString -> cd }.toMap
+      val entities = out.collect { case cd: TypeDef if cd.rhs.isInstanceOf[Template] && (hasAnnot(cd, api.entity) || isEvent(cd)) => cd.name.toString -> cd }.toMap
       if entities.isEmpty then out
       else
         val modules = out.collect { case m: ModuleDef => m.name.toString }.toSet
@@ -87,10 +96,12 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           case cd @ TypeDef(cname, t: Template) if entities.contains(cname.toString) =>
             given SourceFile = ctx.source
             val sp = cd.nameSpan.focus
-            val cd1 = cpy.TypeDef(cd)(rhs = cpy.Template(t)(parents = t.parents :+ path(api.entityBase, sp))).withMods(if api eq OptimusApi then metadata(cd, "Entity") else cd.mods)
+            val cd1 = if isEvent(cd) then keys.finalDefs(eventClass(cd)) else keys.finalDefs(
+              cpy.TypeDef(cd)(rhs = cpy.Template(t)(parents = t.parents :+ path(api.entityBase, sp))).withMods(if api eq OptimusApi then metadata(cd, "Entity") else cd.mods))
             if modules(cname.toString) then cd1 :: Nil
             else ModuleDef(cname.toTermName,
-              Template(emptyConstructor, companionBase(cd, sp) :: Nil, Nil, EmptyValDef, companionMembers(cd, Set.empty))).withSpan(sp) :: cd1 :: Nil
+              Template(emptyConstructor, companionBase(cd, sp, alone = true) :: Nil, Nil, EmptyValDef, companionMembers(cd, Set.empty))).withSpan(sp)
+              .withMods(Modifiers(cd.mods.flags & AccessFlags, cd.mods.privateWithin, Nil)) :: cd1 :: Nil
           case md @ ModuleDef(mname, impl) if entities.contains(mname.toString) =>
             given SourceFile = ctx.source
             val cd = entities(mname.toString)
@@ -137,6 +148,40 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
   private def propertyVals(stats: List[Tree])(using Context): List[ValDef] = stats.collect {
     case d: ValDef if (api eq OptimusApi) && !hasAnnot(d, api.node) && !d.mods.isOneOf(Lazy | Mutable) && !d.mods.isAllOf(PrivateLocal) => d }
 
+  private def isEvent(md: MemberDef)(using Context) = (api eq OptimusApi) && hasAnnot(md, "optimus.platform.event")
+  private object keys extends KeyMembers:
+    def isEvent(md: MemberDef)(using Context) = AdjustAst.this.isEvent(md)
+    def annot(md: MemberDef, n: String)(using Context) = if api eq OptimusApi then AdjustAst.this.annot(md, n) else None
+    def path(n: String, sp: util.Spans.Span)(using Context) = AdjustAst.this.path(n, sp)
+
+  /** An event takes its valid time as an extra constructor argument. Versioning calls foo$init for a field that a stored event lacks. */
+  private def eventClass(cd: TypeDef)(using Context): TypeDef =
+    given SourceFile = ctx.source
+    val sp = cd.nameSpan.focus
+    val t = cd.rhs.asInstanceOf[Template]
+    def withValidTime(d: DefDef, mods: Modifiers): DefDef =
+      val vals = d.paramss.collect { case vs @ ((_: ValDef) :: _) => vs; case Nil => Nil }
+      if vals.sizeIs > 1 then report.error("an event has one parameter list", d.srcPos)
+      val vt = ValDef("validTime".toTermName, path("java.time.Instant", sp), term("optimus.platform.storeContext", sp)).withSpan(sp).withMods(mods)
+      val clauses = if vals.isEmpty then d.paramss :+ List(vt) else d.paramss.init :+ (d.paramss.last.asInstanceOf[List[ValDef]] :+ vt)
+      untpd.cpy.DefDef(d)(d.name, clauses.asInstanceOf[List[ParamClause]], d.tpt, d.rhs)
+    val concrete = !cd.mods.isOneOf(Trait | Abstract)
+    val constr = if concrete then withValidTime(t.constr, Modifiers(ParamAccessor | Override)) else t.constr
+    val members = t.constr.paramss.flatten.collect { case v: ValDef => v } ++ t.body.collect { case v: ValDef => v }
+    val defaults = t.constr.paramss.flatten.collect { case v: ValDef if !v.rhs.isEmpty => ValDef(v.name, v.tpt, v.rhs).withSpan(sp) }
+    val inits = members.filter(v => !v.rhs.isEmpty && !v.mods.isAllOf(PrivateLocal | ParamAccessor)).flatMap { v =>
+      val name = v.name.toString + "$init"
+      val missing = Apply(term("optimus.graph.PluginSupport.disabledConstructorDefaultValues", sp), Literal(Constant(v.name.toString)) :: Nil)
+      Option.when(!t.body.exists { case d: DefDef => d.name.toString == name; case _ => false })(
+        DefDef(name.toTermName, List(Nil), v.tpt, Block(defaults, If(term("optimus.versioning.RuntimeConstants.allowConstructorDefaultValuesInVersioning", sp), v.rhs, missing)))
+          .withSpan(sp).withMods(Modifiers(Synthetic | (v.mods.flags & Override))))
+    }
+    val body = t.body.map { case d: DefDef if concrete && d.name == nme.CONSTRUCTOR => withValidTime(d, Modifiers(Param)); case s => s }
+    untpd.cpy.TypeDef(cd)(rhs = untpd.cpy.Template(t)(constr = constr, parents = t.parents :+ path("optimus.platform.BusinessEvent", sp), body = inits ++ body))
+  private def term(n: String, sp: util.Spans.Span)(using Context): Tree =
+    given SourceFile = ctx.source
+    n.split('.').foldLeft(Ident(nme.ROOTPKG): Tree)((q, s) => Select(q, s.toTermName)).withSpan(sp)
+
   /** An entity object holds its own property infos. They are called foo_info, since the object also has the node foo, and come
    *  first, so that code in the body can call nodes. */
   private def entityObject(md: ModuleDef)(using Context): Tree =
@@ -145,6 +190,31 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val infos = propertyNodes(md.impl.body).map(info(Nil, SingletonTypeTree(Ident(md.name)).withSpan(sp), _, "_info"))
     untpd.cpy.ModuleDef(md)(md.name, untpd.cpy.Template(md.impl)(
       parents = md.impl.parents :+ path(api.entityBase, sp), body = infos ++ md.impl.body)).withMods(metadata(md, "Entity"))
+
+  private def exposesArgs(d: DefDef)(using Context) = List("node", "async").flatMap(annot(d, _)).exists {
+    case Apply(_, args) => args.exists { case NamedArg(n, Literal(Constant(true))) => n.toString == "exposeArgTypes"; case _ => false }
+    case _ => false }
+
+  /** foo$node, which scheduler plugins match on to read the arguments of a node. The agent makes the class of the node implement it. */
+  private def argsTrait(d: DefDef, self: Tree)(using Context): Tree =
+    given SourceFile = ctx.source
+    val sp = d.nameSpan.focus
+    val tps = d.paramss.collect { case ps @ ((_: TypeDef) :: _) => ps.asInstanceOf[List[TypeDef]] }.flatten.map(p => p.name -> bound(p)).toMap
+    val pin = new UntypedTreeMap:
+      override def transform(t: Tree)(using Context) = t match { case Ident(n: TypeName) if tps.contains(n) => tps(n); case _ => super.transform(t) }
+    val args = d.paramss.flatten.collect { case v: ValDef => DefDef(v.name.asTermName, Nil, pin.transform(v.tpt), EmptyTree).withSpan(sp) }
+    TypeDef((d.name.toString + "$node").toTypeName,
+      Template(emptyConstructor, AppliedTypeTree(path("optimus.graph.CompletableNode", sp), pin.transform(d.tpt)).withSpan(sp) :: Nil, Nil, EmptyValDef, DefDef("entity".toTermName, Nil, self, EmptyTree).withSpan(sp) :: args))
+      .withSpan(sp).withMods(Modifiers((d.mods.flags & AccessFlags).toTypeFlags | Trait, d.mods.privateWithin, Nil))
+
+  /** foo_info for an @async method outside an entity, which is where a scheduler plugin is set. */
+  private def asyncInfo(d: DefDef, md: ModuleDef)(using Context): Tree =
+    given SourceFile = ctx.source
+    val sp = d.nameSpan.focus
+    val cls = Select(Ident(md.name), "getClass".toTermName)
+    ValDef((d.name.toString + "_info").toTermName, TypeTree(), Apply(Select(New(path("optimus.graph.AsyncNodeTaskInfo", sp)), nme.CONSTRUCTOR),
+      cls :: Literal(Constant(d.name.toString)) :: Literal(Constant(OptimusFlags.NotNode | OptimusFlags.DontCache)) :: Nil)).withSpan(sp)
+      .withMods(Modifiers(d.mods.flags & AccessFlags, d.mods.privateWithin, Nil))
 
   /** Overloaded nodes have no property info. */
   private def propertyNodes(stats: List[Tree])(using Context): List[ValOrDefDef] =
@@ -157,11 +227,14 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val parts = n.split('.')
     Select(parts.init.foldLeft(Ident(nme.ROOTPKG): Tree)((q, s) => Select(q, s.toTermName)), parts.last.toTypeName).withSpan(sp)
   private def tparams(t: Template)(using Context) = t.constr.paramss.collect { case ps @ ((_: TypeDef) :: _) => ps.asInstanceOf[List[TypeDef]] }.flatten
-  private def companionBase(cd: TypeDef, sp: util.Spans.Span)(using Context) =
+  private def companionBase(cd: TypeDef, sp: util.Spans.Span, alone: Boolean = false)(using Context) =
     val tps = tparams(cd.rhs.asInstanceOf[Template])
     val self = if tps.isEmpty then Ident(cd.name).withSpan(sp)
                else AppliedTypeTree(Ident(cd.name).withSpan(sp), tps.map(_ => TypeBoundsTree(EmptyTree, EmptyTree).withSpan(sp))).withSpan(sp)
-    AppliedTypeTree(path(api.companionBase, sp), self).withSpan(sp)
+    val base = if isEvent(cd) then "optimus.platform.storable.EventCompanionBase"
+      else if !keys.hasKey(cd) then api.companionBase
+      else if alone then "optimus.platform.storable.KeyedEntityCompanionCls" else "optimus.platform.storable.KeyedEntityCompanionBase"
+    AppliedTypeTree(path(base, sp), self).withSpan(sp)
 
   private def companionMembers(cd: TypeDef, defined: Set[String])(using Context): List[Tree] =
     given SourceFile = ctx.source
@@ -169,13 +242,19 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val tps0 = tparams(t)
     val self = if tps0.isEmpty then Ident(cd.name) else AppliedTypeTree(Ident(cd.name), tps0.map(bound))
     val members = t.constr.paramss.flatten ++ t.body
-    val infos = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "")) ++
-      (if isStoredClass(cd) then propertyVals(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "")) else Nil)
+    members.foreach { case d: DefDef if (api eq OptimusApi) && d.name.toString.endsWith("_:=") => report.error("the plugin does not support tweak handlers yet", d.srcPos); case _ => }
+    val infos = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "", stored = isStoredClass(cd) || isEvent(cd))) ++
+      propertyVals(members).filter(d => (isStoredClass(cd) || isEvent(cd) || keys.isKeyed(d) || hasAnnot(d, "optimus.platform.stored")) && !defined(d.name.toString)).map(info(tps0, self, _, "", isEvent(cd), isStoredClass(cd) || isEvent(cd))) ++
+      keys.members(cd, members, self, defined)
     // A forwarder for the constructor, with its default arguments, as @entity classes have today.
     // One for each constructor, beside any that the user wrote.
     val ctors = t.constr :: t.body.collect { case d: DefDef if d.name == nme.CONSTRUCTOR => d }
-    def applyDefs(constr: DefDef): List[Tree] =
-      if (api ne OptimusApi) && (defined("apply") || (constr ne t.constr) || constr.mods.is(Private)) then Nil
+    def applyDefs(constr0: DefDef): List[Tree] =
+      val constr = if !isEvent(cd) then constr0 else
+        val vt = ValDef("validTime".toTermName, path("java.time.Instant", cd.nameSpan.focus), term("optimus.platform.storeContext", cd.nameSpan.focus)).withSpan(cd.nameSpan.focus).withMods(Modifiers(Param))
+        val (tpss, vss) = constr0.paramss.partition { case (_: TypeDef) :: _ => true; case _ => false }
+        untpd.cpy.DefDef(constr0)(constr0.name, (tpss :+ (vss.flatten :+ vt)).asInstanceOf[List[ParamClause]], constr0.tpt, constr0.rhs)
+      if (api ne OptimusApi) && (defined("apply") || (constr0 ne t.constr) || constr.mods.is(Private)) then Nil
       else
         val sp = cd.nameSpan.focus
         // A class declared without a parameter list is still created with ().
@@ -203,8 +282,11 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           val unique = Block(
             ValDef(tmp, TypeTree(), create) :: Apply(Select(Ident(tmp), "mkUnique".toTermName), Nil) :: Nil, Ident(tmp))
           val auto = "optimus.platform.annotations.autoGenCreation"
-          factory("apply", create, auto) :: factory("uniqueInstance", unique, auto, "optimus.platform.impure") :: Nil
-    infos ++ (if cd.mods.is(Case) || cd.mods.is(Abstract) || cd.mods.is(Trait) then Nil else ctors.flatMap(applyDefs))
+          if isEvent(cd) then factory("uniqueInstance", create, auto, "optimus.platform.impure") :: Nil
+          else factory("apply", create, auto) :: factory("uniqueInstance", unique, auto, "optimus.platform.impure") :: Nil
+    def projected = DefDef("projected".toTermName, Nil, TypeTree(), Literal(Constant(
+      annot(cd, "optimus.platform.event").exists { case Apply(_, args) => keys.flag(args, "projected", 0, false); case _ => false }))).withSpan(cd.nameSpan.focus).withMods(Modifiers(Final))
+    infos ++ (if isEvent(cd) then projected :: Nil else Nil) ++ (if cd.mods.is(Case) || cd.mods.is(Abstract) || cd.mods.is(Trait) then Nil else ctors.flatMap(applyDefs))
 
   // Substituted syntactically: with block-local aliases the alias symbols leak into the inferred type of the val.
   private def bound(p: TypeDef)(using Context): Tree = p.rhs match
@@ -214,10 +296,10 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
 
   /** val foo = PropertyInfoN.mk((e: E) => e.foo). Eta expansion supplies the parameter types, so types that are only in
    *  scope inside the class work, and inferred results need no special support. Type parameters are pinned to their bounds. */
-  private def info(clsTps: List[TypeDef], self: Tree, d: ValOrDefDef, suffix: String)(using Context): Tree =
+  private def info(clsTps: List[TypeDef], self: Tree, d: ValOrDefDef, suffix: String, event: Boolean = false, stored: Boolean = false)(using Context): Tree =
     given SourceFile = ctx.source
     val sp = d.nameSpan.focus
-    val (defTps, vss) = d match
+    val (defTps, vss0) = d match
       case dd: DefDef => (dd.paramss.collect { case ps @ ((_: TypeDef) :: _) => ps.asInstanceOf[List[TypeDef]] }.flatten,
                           dd.paramss.collect { case vs @ ((_: ValDef) :: _) => vs.asInstanceOf[List[ValDef]]; case Nil => Nil })
       case _ => (Nil, Nil)
@@ -226,6 +308,10 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
       override def transform(t: Tree)(using Context) = t match
         case Ident(n: TypeName) if pins.contains(n) => pins(n)
         case _ => super.transform(t)
+    // A context bound is a parameter too.
+    val evidence = defTps.flatMap(p => p.rhs match { case ContextBounds(_, cxs) => cxs.map(p -> _); case _ => Nil }).zipWithIndex.map { case ((p, c), i) =>
+      ValDef(s"evidence$$$i".toTermName, AppliedTypeTree(c match { case ContextBoundTypeTree(t, _, _) => t; case t => t }, Ident(p.name) :: Nil), EmptyTree).withMods(Modifiers(Given)) }
+    val vss = if evidence.isEmpty then vss0 else if vss0.nonEmpty && vss0.last.exists(_.mods.isOneOf(GivenOrImplicit)) then vss0.init :+ (evidence ++ vss0.last) else vss0 :+ evidence
     val e = "e$".toTermName
     val sel0 = Select(Ident(e), d.name)
     val sel = if defTps.isEmpty then sel0 else TypeApply(sel0, defTps.map(bound))
@@ -235,26 +321,36 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
       if !explicit then sel
       else vss.foldLeft(sel: Tree)((f, vs) =>
         val a = Apply(f, vs.map(v => Ident(v.name)))
-        if vs.exists(_.mods.is(Given)) then a.setApplyKind(ApplyKind.Using) else a)
+        if vs.exists(_.mods.isOneOf(GivenOrImplicit)) then a.setApplyKind(ApplyKind.Using) else a)
     def strip(t: Tree) = t match { case ByNameTypeTree(r) => r; case t => t }
     val inner = if explicit && vss.flatten.nonEmpty then
       Function(vss.flatten.map(v => ValDef(v.name, pin.transform(strip(v.tpt)), EmptyTree).withFlags(Param)), body) else body
     val fn = Function(ValDef(e, self, EmptyTree).withFlags(Param) :: Nil, inner)
     val name = Literal(Constant(d.name.toString))
+    // There is no property info class for a method whose types refer to its parameters.
+    def dependent = { val ps = vss.flatten.map(_.name).toSet; (d.tpt :: vss.flatten.map(_.tpt)).exists(_.existsSubTree { case Ident(n) => ps(n.toTermName) && n.isTermName; case _ => false }) }
     val mk = if api ne OptimusApi then Apply(Select(Select(opt(sp), s"PropertyInfo${arity.sum}".toTermName), "mk".toTermName), name :: fn :: Nil)
       else
         val isNode = hasAnnot(d, api.node)
         val tweak = annot(d, api.node).exists { case Apply(_, args) => args.exists { case NamedArg(n, Literal(Constant(true))) => n.toString == "tweak"; case _ => false }; case _ => false }
-        val flags = (if tweak then OptimusFlags.Tweakable else 0L) | (if d.isInstanceOf[ValDef] then OptimusFlags.DontCache else 0L)
+        // Such a node can only be tweaked for one instance.
+        val propertyTweak = tweak && !hasAnnot(d, "optimus.platform.byInstanceOnly") && (d.tpt match { case Ident(n) => !clsTps.exists(_.name == n); case _ => true })
+        val flags = (if tweak then OptimusFlags.Tweakable else 0L) | (if d.isInstanceOf[ValDef] && !event then OptimusFlags.DontCache else 0L) | keys.flags(d)
           | (if d.rhs.isEmpty && !d.mods.is(ParamAccessor) then OptimusFlags.IsAbstract else 0L)
-          | (if isNode then 0L else OptimusFlags.NotNode) | (if !isNode && !hasAnnot(d, "scala.transient") then OptimusFlags.Stored else 0L)
-        val sig = Select(List("optimus", "graph", "PropertyInfoTypes").foldLeft(Ident(nme.ROOTPKG): Tree)((q, s) => Select(q, s.toTermName)),
-          s"${if tweak then "twk" else if isNode then "info" else "val"}${arity.sum}".toTermName)
-        Apply(sig, name :: Literal(Constant(flags)) :: fn :: Nil)
+          | (if isNode then 0L else OptimusFlags.NotNode) | (if d.isInstanceOf[ValDef] && (stored || hasAnnot(d, "optimus.platform.stored")) && !hasAnnot(d, "scala.transient") then OptimusFlags.Stored else 0L)
+          | OptimusFlags.annotations.collect { case (n, f) if hasAnnot(d, "optimus.platform." + n) => f }.sum
+        val keyed = d match { case v: ValDef => keys.infoType(v, event); case _ => None }
+        val sig = Select(List("optimus", "graph", if keyed.isEmpty then "PropertyInfoTypes" else "IndexPropertyInfoTypes").foldLeft(Ident(nme.ROOTPKG): Tree)((q, s) => Select(q, s.toTermName)),
+          s"${keyed.getOrElse(if propertyTweak then "twk" else if isNode then "info" else "val")}${arity.sum}".toTermName)
+        if dependent then Apply(Select(New(path("optimus.graph.GenPropertyInfo", sp)), nme.CONSTRUCTOR), name :: Literal(Constant(flags)) :: Nil)
+        else Apply(sig, name :: Literal(Constant(flags)) :: fn :: Nil)
     ValDef((d.name.toString + suffix).toTermName, TypeTree(), mk).withSpan(sp).withMods(Modifiers(d.mods.flags & AccessFlags, d.mods.privateWithin, Nil))
 
 /** Bits of NodeTaskInfo. */
-object OptimusFlags { val NotNode = 1L; val Stored = 1L << 2; val Tweakable = 1L << 1; val DontCache = 1L << 8; val IsAbstract = 1L << 9 }
+object OptimusFlags { val NotNode = 1L; val Stored = 1L << 2; val Tweakable = 1L << 1; val DontCache = 1L << 8; val IsAbstract = 1L << 9
+  val Indexed = 1L << 3; val Key = 1L << 4
+  val ScenarioIndependent = 1L << 5
+  val annotations = List("scenarioIndependent" -> ScenarioIndependent, "givenRuntimeEnv" -> (1L << 6), "job" -> (1L << 10), "recursive" -> (1L << 11)) }
 
 /** Which methods are nodes, and what their synthesized counterparts look like. */
 class Nodes(val api: ApiNames):
@@ -263,12 +359,39 @@ class Nodes(val api: ApiNames):
   def nodeAnnot(using Context) = getClassIfDefined(api.node)
   def entityAnnot(using Context) = getClassIfDefined(api.entity)
   def isEntity(s: Symbol)(using Context) = s.isClass && entityAnnot.exists && s.hasAnnotation(entityAnnot)
+  def isEvent(s: Symbol)(using Context) = optimus && s.isClass && s.annotations.exists(_.symbol.fullName.toString == "optimus.platform.event")
+  def isEntityOrEvent(s: Symbol)(using Context) = isEntity(s) || isEvent(s)
   def isStored(s: Symbol)(using Context) = s.isClass && s.annotations.exists(_.symbol.fullName.toString == "optimus.platform.stored")
   def isEmbeddable(s: Symbol)(using Context) = s.isClass && s.annotations.exists(_.symbol.fullName.toString == "optimus.platform.embeddable")
+  /** A val that the DAL stores. */
+  def isStoredVal(s: Symbol)(using Context): Boolean =
+    optimus && s.isTerm && !s.isOneOf(Method | Lazy | Mutable | Module) && !s.isAllOf(PrivateLocal) && s.maybeOwner.isClass && !s.owner.is(ModuleClass) &&
+      (if isEvent(s.owner) then s.name.toString != "validTime" else isEntity(s.owner) && (isStored(s.owner) || s.annotations.exists(_.symbol.fullName.toString == "optimus.platform.stored")))
+  /** A stored val that refers to an entity. Reading one from an entity may have to load it, so it is a node. */
+  private val blocking = collection.mutable.Map[Symbol, Boolean]()
+  def isBlocking(s: Symbol)(using Context): Boolean =
+    optimus && s.isTerm && s.maybeOwner.isClass && !s.is(JavaDefined) && isEntityOrEvent(s.owner) &&
+      blocking.getOrElseUpdate(s, atPhase(ctx.base.typerPhase.next)(isStoredVal(s) && mentionsEntity(s.info.widenExpr)))
+  def isLazyVal(s: Symbol)(using Context): Boolean = isBlocking(s) && isEntity(s.owner)
+
+  private def mentionsEntity(tp: Type)(using Context): Boolean =
+    val entity = requiredClass("optimus.platform.storable.Entity")
+    val holder = getClassIfDefined("optimus.platform.storable.ReferenceHolder")
+    val seen = collection.mutable.Set[Symbol]()
+    def embeddable(s: Symbol): Boolean = s.isClass && seen.add(s) && (
+      isEmbeddable(s) && s.primaryConstructor.exists && s.primaryConstructor.info.stripPoly.paramInfoss.flatten.exists(mentions(_))
+        || s.is(Trait) && s.children.exists(c => embeddable(c.moduleClass.orElse(c))))
+    def mentions(tp: Type): Boolean = new TypeAccumulator[Boolean] {
+      def apply(found: Boolean, t: Type) =
+        found || !t.isBottomType && !(holder.exists && t.derivesFrom(holder)) &&
+          (t.derivesFrom(entity) || embeddable(t.dealias.typeSymbol) || foldOver(false, t.dealias))
+    }.apply(false, tp)
+    mentions(tp)
+
   /** A node val with a value, whose field the agent expects to be called foo$impl. */
   def isStoredNode(s: Symbol)(using Context) = isDirect(s) && !s.isOneOf(Method | Deferred | Lazy)
   def isDirect(s: Symbol)(using Context): Boolean =
-    s.isTerm && s.maybeOwner.isClass && !s.is(JavaDefined) && nodeAnnot.exists && (s.hasAnnotation(nodeAnnot) || isAsync(s))
+    s.isTerm && s.maybeOwner.isClass && !s.is(JavaDefined) && nodeAnnot.exists && (s.hasAnnotation(nodeAnnot) || isAsync(s) || isBlocking(s))
   /** An @async method is a node that is never cached, so it has the same counterparts. The agent skips a class where they are missing. */
   def isAsync(s: Symbol)(using Context): Boolean = optimus && s.is(Method) && { val a = getClassIfDefined("optimus.platform.async"); a.exists && s.hasAnnotation(a) }
   /** super$foo, which PostTyper adds for super.foo in traits, where foo is a node. */
@@ -364,15 +487,25 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
       else addNodes(ci, sym, nodes)
     case _ => tp
 
-  private def addNodes(ci: ClassInfo, sym: Symbol, nodes: List[Symbol])(using Context): ClassInfo =
+  /** Whether a counterpart overrides anything takes the base types of its class, and dotc may still be computing those when it
+   *  asks for the members, so this is only found out when the counterpart is used. */
+  private class Counterpart(m: Symbol, suffix: String) extends entityprobe.LateInfo:
+    def computeInfo(d: SymDenotations.SymDenotation)(using Context): Type = atPhase(self) {
+      // Also when m implements an abstract method without saying `override`. The counterparts of a @nodeSync method are written by hand.
+      if m.allOverriddenSymbols.exists(_.owner.info.decl(nameFor(m, suffix)).exists) then d.setFlag(Override)
+      // foo overrides a method that is not a node, so nothing has foo$queued yet, but another trait may add one as well.
+      else if m.is(Override) then d.addAnnotation(Annotation(defn.UncheckedOverrideAnnot, m.span))
+      nodeInfo(m.info, suffix)
+    }
+
+  private def addNodes(ci: ClassInfo, sym: Symbol, all: List[Symbol])(using Context): ClassInfo =
+      // A module built without the plugin, such as dal_core, writes foo$queued by hand and has no foo$newNode.
+      val nodes = if sym.isDefinedInCurrentRun then all else all.filterNot(m => ci.decls.lookup(nameFor(m, "$queued")).exists)
       if nodes.isEmpty then ci
       else
         val ds = ci.decls.cloneScope
         for m <- nodes; suffix <- Suffixes do
-          var flags = (m.flags & (AccessFlags | Deferred | Artifact)) | Method | Synthetic
-          // Also when m implements an abstract method without saying `override`. The counterparts of a @nodeSync method are written by hand.
-          if m.allOverriddenSymbols.exists(o => isDirect(o) || o.owner.info.decl(nameFor(m, suffix)).exists) then flags |= Override
-          val q = newSymbol(sym, nameFor(m, suffix), flags, nodeInfo(m.info, suffix), m.privateWithin, m.coord)
+          val q = newSymbol(sym, nameFor(m, suffix), (m.flags & (AccessFlags | Deferred | Artifact)) | Method | Synthetic, new Counterpart(m, suffix), m.privateWithin, m.coord)
           if m.name != m.targetName && !isAccessor(m) then
             q.addAnnotation(Annotation(defn.TargetNameAnnot, Literal(Constant(m.targetName.toString + suffix)), m.span))
           ds.enter(q)
@@ -382,6 +515,12 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
     val out = super.runOn(units)
     if optimus then metadataFiles.write()
     out
+
+  /** Quoted code is lifted where it is spliced, as only then are its arguments known. */
+  private object Quoted extends util.Property.Key[Boolean]
+  private def inQuote(using Context) = ctx.property(Quoted).contains(true)
+  override def prepareForQuote(tree: Quote)(using Context): Context = ctx.fresh.setProperty(Quoted, true)
+  override def prepareForSplice(tree: Splice)(using Context): Context = ctx.fresh.setProperty(Quoted, false)
 
   override def transformTemplate(t: Template)(using Context): Tree =
     val cls = ctx.owner.enclosingClass.asClass
@@ -422,7 +561,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
     arity.foldLeft((q1: Tree, given_)) { case ((f, rest), n) => (f.appliedToArgs(rest.take(n)), rest.drop(n)) }._1
 
   /** opt.Api.asNode(x.foo(1)) stands in for node lifting: it becomes x.foo$queued(1). */
-  override def transformApply(tree: Apply)(using Context): Tree = if optimus then optimusEntities.transformApply(tree, queued(_, "$newNode")) else tree match
+  override def transformApply(tree: Apply)(using Context): Tree = if inQuote then tree else if optimus then optimusEntities.transformApply(tree, queued) else tree match
     case Apply(TypeApply(f, _), arg :: Nil) if f.symbol.name.toString == "asNode" => queued(arg, "$queued").getOrElse(tree)
     case _ => tree
 
@@ -430,11 +569,18 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
     Typed(t, TypeTree(t.tpe.widen))
 
   private def queued(t: Tree, suffix: String)(using Context): Option[Tree] =
+    def handWritten(s: Symbol): Symbol =
+      if !s.is(Method) || !s.annotations.exists(_.symbol.name.toString == "nodeSync") then NoSymbol
+      else s.owner.info.decl((s.name.toString + suffix).toTermName).alternatives.map(_.symbol)
+        .find(a => a.info.stripPoly.paramInfoss.flatten.corresponds(s.info.stripPoly.paramInfoss.flatten)((x, y) => TypeErasure.erasure(x) =:= TypeErasure.erasure(y))).getOrElse(NoSymbol)
     def go(t: Tree): Option[Tree] = t match
       case Apply(f, args)      => go(f).map(_.appliedToArgs(args))
       case TypeApply(f, targs) => go(f).map(_.appliedToTypeTrees(targs))
       case id: Ident if isNode(id.symbol) => desugarIdent(id) match { case s: Select => go(s); case _ => None }
       case Select(q, _) if isNode(t.symbol) => Some(q.select(counterpart(t.symbol, suffix)).withSpan(t.span))
+      // The $queued and $newNode of a @nodeSync method are written by hand.
+      case id: Ident if optimus && handWritten(id.symbol).exists => desugarIdent(id) match { case s: Select => go(s); case _ => None }
+      case Select(q, _) if optimus && handWritten(t.symbol).exists => Some(q.select(handWritten(t.symbol)).withSpan(t.span))
       case _ => None
     t match
       case Block(stats, e)        => queued(e, suffix).map(cpy.Block(t)(stats, _))
@@ -446,6 +592,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
  *  Runs last, since only then are lambda names and owners final. */
 class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer:
   self =>
+  private val storedFields = new StoredFields(nodes)
   import tpd.*, nodes.*
   val phaseName = "optimus_loom"
   override val runsAfter = Set("repeatableAnnotations")
@@ -563,24 +710,16 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
       val typerName = atPhase(ctx.base.typerPhase.next)(s.name.toString)
       for q <- cls.info.decl((typerName + suffix).toTermName).alternatives.map(_.symbol) if q.is(Private) && q.info.paramInfoss.corresponds(s.info.paramInfoss)((a, b) => a.corresponds(b)(_ =:= _)) do
         q.copySymDenotation(initFlags = q.flags &~ Private).installAfter(self)
+    for s <- decls if s.is(Method) && isBlocking(s) && isEvent(cls) do java(api.node, s)
     val user = atPhase(ctx.base.typerPhase.next)(isEntity(cls) || cls.is(ModuleClass) && isEntity(cls.companionClass))
     if user then
       // Marks code that no one wrote, for coverage tools.
       for s <- decls if s.is(Method) && (s.isOneOf(Synthetic | Bridge) || s.name.is(DefaultGetterName) || isFactory(s) || fieldNodes(s.name.toString)) do java("optimus.platform.annotations.internal.Generated", s)
-    if !user then td
+    if isEvent(cls) then cpy.TypeDef(td)(rhs = storedFields.transform(td.rhs.asInstanceOf[Template], cls)(using ctx.withPhase(self), self))
+    else if !user then td
     else if cls.is(ModuleClass) then
       if atPhase(ctx.base.typerPhase.next)(isEntity(cls)) then java("optimus.platform.annotations.internal.EntityMetaDataAnnotation", cls, Set("isObject"))
       td
     else
       java("optimus.platform.annotations.internal.EntityMetaDataAnnotation", cls)
-      val fields = decls.filter(s => s.isTerm && !s.is(Method)).map(s => s.name.mangledString -> s).toMap
-      val impls = decls.filter(s => s.is(Method) && s.is(Synthetic) && s.name.toString.endsWith("$impl")).map { s =>
-        val field = fields(s.name.toString.stripSuffix("$impl"))
-        field.copySymDenotation(name = s.name).installAfter(self)
-        s -> field
-      }.toMap
-      val t = td.rhs.asInstanceOf[Template]
-      cpy.TypeDef(td)(rhs = cpy.Template(t)(body = t.body.map {
-        case d: DefDef if impls.contains(d.symbol) => cpy.DefDef(d)(rhs = This(cls).select(impls(d.symbol)).withSpan(d.span))
-        case other => other
-      }))
+      cpy.TypeDef(td)(rhs = storedFields.transform(td.rhs.asInstanceOf[Template], cls)(using ctx.withPhase(self), self))

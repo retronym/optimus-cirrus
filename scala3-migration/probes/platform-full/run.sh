@@ -1,0 +1,41 @@
+# run.sh: all of the dal, platform and profiler modules (common.py), compiled by 2.13 and by Scala 3 with -Ycheck:all, and then compared:
+#   property infos   every one that either build creates, with its class and flags
+#   links            references that would fail when run
+#   layout/          the members of stored entities and events, which pickling finds by reflection
+#   roundtrip/       entities and events written to and read from an in-memory DAL server
+# scala-3.patch holds the files that need a Scala 3 version: macros, and what uses the Scala 2 REPL or toolbox.
+# Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. SKIP213=1 keeps the 2.13 build. Exits 0 if the results match.
+H=$(cd $(dirname $0) && pwd); export S3_WORK=${S3_WORK:?}; W=$S3_WORK/platform-full; mkdir -p $W/t; cd $W; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; fail=0
+export J8=$(coursier fetch --intransitive org.scala-lang.modules:scala-java8-compat_3:1.0.2); export PYTHONDONTWRITEBYTECODE=1
+[ -n "$SKIP213" ] || python3 $H/build213.py || exit 1
+python3 $H/build3.py -Ycheck:all || exit 1
+eval "$(cd $H && python3 - <<'P'
+from common import *
+import shlex
+v=lambda k,x: print(k+'='+shlex.quote(x))
+v('C2',W+'/out213/platform_profiler:'+cp213('platform_profiler')); v('C3',W+'/out3/platform_profiler:'+cp3('platform_profiler')); v('L2',L2); v('L3',L3); v('Q',Q); v('IMPORTS',IMPORTS); v('AGENT',O+'/entityagent')
+v('P2',':'.join([O+'/'+m for m in 'entityplugin spray_json utils collections alarms scala_compat annotations stagingplugin core_macro'.split()]+[x for x in L2.split(':') if not re.search(r'scala-(library|reflect|compiler)',x)]))
+v('M2',':'.join(W+'/out213/'+m for m in DEPS)); v('M3',':'.join(W+'/out3/'+m for m in DEPS))
+P
+)"
+ASM=$(tr : '\n' <<< $L2 | grep asm | paste -sd:)
+echo '== property infos'; $J/java -cp $ASM $H/../core3/InfoCheck.java $M2:$Q/out213 $M3:$Q/out > infos.txt; cut -c1-200 infos.txt
+# Whether a type depends on a parameter isn't known before typer, so these two get the class that 2.13 uses for dependent types.
+[ "$(grep -v '^differs .*pluginHackDataAccess get.*ItemDataInSurface: PropertyInfo4 si | GenPropertyInfo si$' infos.txt | wc -l)" = 1 ] || fail=1
+echo '== links'; $J/java -cp $ASM $H/../core3/LinkCheck.java $C3 $(tr : ' ' <<< $M3) > links.txt; grep MEMBER links.txt && fail=1; tail -1 links.txt
+two() { rm -rf t/$1.213; mkdir -p t/$1.213; $J/java -Xss16m -Xmx3g -cp $L2 scala.tools.nsc.Main -nowarn -language:_ -Ymacro-annotations $IMPORTS -Xplugin:$P2 -P:entity:enableStaging:true -P:entity:loom:true -cp $C2 -d t/$1.213 $H/$1/*.scala; }
+three() { rm -rf t/$1.3; mkdir -p t/$1.3; $J/java -Xss16m -Xmx3g -cp $L3 dotty.tools.dotc.Main -color:never -nowarn $IMPORTS -Xplugin:$Q/plug -P:entityprobe:optimus -P:entityprobe:loom -source:3.0-migration -language:implicitConversions,higherKinds,existentials,postfixOps -Ycheck:all -classpath $C3 -d t/$1.3 $H/$1/*.scala | grep -v '^checking'; return ${PIPESTATUS[0]}; }
+two layout & p1=$!; two roundtrip & p2=$!; three layout & p3=$!; three roundtrip & p4=$!; for p in $p1 $p2 $p3 $p4; do wait $p || exit 1; done
+echo '== layout'
+members() { $J/javap -p -cp t/layout.$1 kr.$2 | grep -v ' static \| \$info()\|^Comp' | sed 's/^ *//' | grep -v '\$impl();' | sort; }
+for c in Deal Desk Ev Plain; do diff <(members 213 $c) <(members 3 $c) > t/$c.diff && echo "$c: the same $(members 3 $c | wc -l) members" || { fail=1; echo $c; cat t/$c.diff; }; done
+echo '== round trip'
+printf 'Premain-Class: optimus.EntityAgent\nCan-Redefine-Classes: true\nCan-Retransform-Classes: true\n' > t/m.mf; $J/jar cfm t/agent.jar t/m.mf -C $AGENT .
+OPENS="--add-exports java.base/jdk.internal.vm=ALL-UNNAMED --add-exports java.base/jdk.internal.misc=ALL-UNNAMED --add-exports java.management/sun.management=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED"
+go() { timeout 90 $J/java -XX:+UseSerialGC -javaagent:t/agent.jar $OPENS -Doptimus.loom.transformations=true -Doptimus.loom.compiler.level=1 -Doptimus.graph.async.profiler=false -cp t/roundtrip.$1:$H/roundtrip:$2 optimus.dalroundtrip.Main > t/$1.raw 2>&1; grep '^###' t/$1.raw > t/$1.txt; }
+go 213 $C2 & go 3 $C3 & wait
+grep -l 'LFATAL\|safeTransform error' t/*.raw && { echo 'the agent failed on a class'; fail=1; }
+$J/java -cp $ASM $H/../core3/InfoCheck.java t/roundtrip.213 t/roundtrip.3 | tail -5
+# A val inherited from a trait has a real field in Scala 3, so it shows up among the fields. 2.13 keeps it in a node.
+diff t/213.txt <(sed 's/backup$impl:[A-Za-z$]*, //' t/3.txt) && [ $(wc -l < t/3.txt) = $(grep -c '' $H/roundtrip/expected.txt) ] && diff t/3.txt $H/roundtrip/expected.txt && echo "identical, $(wc -l < t/3.txt) results" || fail=1
+exit $fail
