@@ -21,8 +21,6 @@ import optimus.graph.Node
 import optimus.graph.NodeFuture
 import optimus.platform._
 import optimus.platform.relational.AbstractLambdaReifier
-import optimus.platform.staged
-import optimus.platform.staged.scalaVersionRange
 import optimus.platform.relational.RelationalUnsupportedException
 import optimus.platform.relational.tree.{ElementFactory => EF, _}
 
@@ -237,14 +235,8 @@ class Typer private () extends QueryTreeVisitor {
   }
 
   private def isCollectionApply(method: MethodDescriptor): Boolean = {
-    if (scalaVersionRange("2.13:"): @staged) {
-      (method.declaringType <:< classOf[scala.collection.IterableFactory[Any]] || method.declaringType <:< classOf[
-        scala.collection.MapFactory[Any]]) && method.name == "apply"
-    } else {
-      (method.declaringType <:< classOf[
-        scala.collection.generic.GenericCompanion[Nothing]] || method.declaringType <:< classOf[
-        scala.collection.generic.GenMapFactory[Nothing]]) && method.name == "apply"
-    }
+    (method.declaringType <:< classOf[scala.collection.IterableFactory[List]] ||
+      method.declaringType <:< classOf[scala.collection.MapFactory[Map]]) && method.name == "apply"
   }
 
   override def handleFuncCall(func: FuncElement): RelationElement = {

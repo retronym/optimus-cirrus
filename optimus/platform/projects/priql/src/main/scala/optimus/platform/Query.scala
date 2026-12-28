@@ -490,7 +490,7 @@ object Query {
       val f = liftNode { (q: Query[Any]) =>
         q.provider.execute[Iterable[Any]](q.element).apply()
       }
-      origin.provider.mapValues(origin, Lambda1(None, Some(f.asInstanceOf[Query[U] => Node[Iterable[U]]])))
+      origin.provider.mapValues(origin, Lambda1.ofNode(f.asInstanceOf[Query[U] => Node[Iterable[U]]]))
     }
   }
 
