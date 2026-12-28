@@ -2045,7 +2045,7 @@
   "id": "",
   "title": "Query reifier",
   "size": "Redesigned",
-  "state": "Prototype",
+  "state": "Runs",
   "text": "",
   "item": "",
   "old_path": "",
@@ -2059,9 +2059,9 @@
   "lines_213": "703",
   "defs_213": "50",
   "macros_213": "0",
-  "today": "58 of 61 query trees match",
-  "lines_3": "333",
-  "missing": "Real binders and DAL"
+  "today": "122 of 126 query trees match, on the real module",
+  "lines_3": "344",
+  "missing": "DAL binders"
  },
  {
   "kind": "count",
@@ -2069,7 +2069,7 @@
   "id": "",
   "title": "Query methods",
   "size": "Reworked",
-  "state": "Prototype",
+  "state": "Runs",
   "text": "",
   "item": "",
   "old_path": "",
@@ -2083,9 +2083,9 @@
   "lines_213": "1021",
   "defs_213": "140",
   "macros_213": "41",
-  "today": "map, flatMap, filter, groupBy, average, on",
-  "lines_3": "42",
-  "missing": "Aggregation, extend, sort, shape and the rest"
+  "today": "Every method in priql",
+  "lines_3": "273",
+  "missing": "@reified methods"
  },
  {
   "kind": "count",
@@ -2093,7 +2093,7 @@
   "id": "",
   "title": "Pivot tables",
   "size": "Reworked",
-  "state": "Not ported",
+  "state": "Runs",
   "text": "",
   "item": "",
   "old_path": "",
@@ -2107,9 +2107,9 @@
   "lines_213": "524",
   "defs_213": "39",
   "macros_213": "6",
-  "today": "",
-  "lines_3": "0",
-  "missing": "All of it"
+  "today": "34 pivot queries match",
+  "lines_3": "178",
+  "missing": "Entities as source, sending rows"
  },
  {
   "kind": "count",
@@ -2238,7 +2238,7 @@
   "title": "Most macros get shorter. Queries are the real work.",
   "size": "",
   "state": "",
-  "text": "151 macro methods are backed by 4,257 lines. 68 of them have Scala 3 versions that run, in 379 lines where 2.13 has 753, because inline methods replace many macros outright. Queries account for 1,724 lines, and their reifier is the only redesign. 39 macro methods and 1,500 lines have no Scala 3 code, mainly pivot tables, copy with changes, and DAL and versioning macros.",
+  "text": "151 macro methods are backed by 4,257 lines. 115 of them have Scala 3 versions that run, because inline methods replace many macros outright. Outside queries that takes 379 lines where 2.13 has 753. Queries and pivot tables take 795 lines where 2.13 has 2,248, and their reifier is the only redesign. 33 macro methods and 976 lines have no Scala 3 code: copy with changes, a few small ones, and the DAL and versioning macros.",
   "item": "",
   "old_path": "",
   "old_lines": "",

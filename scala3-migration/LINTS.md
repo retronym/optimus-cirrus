@@ -39,7 +39,10 @@ A new lint should start as a warning with a count per module, become an error fo
 | `Any` as a type constructor argument | Kind error | New 20407: 0 hits left | `type AnyConstr[X] = Any` |
 | `x _` on a by-name parameter | Error | `-Xsource:3`: 106 hits, all in `core` | Quick fix: `() => x` |
 | `given` and `enum` as identifiers | Now keywords | `-Xsource:3`: 8 hits | Quick fix: backticks, or an alias |
-| `{ _: R =>` as a self type | Error | New 20408: 1 hit | Quick fix: `this: R =>` |
+| `using` as the first argument or parameter name, such as `@JsonSerialize(using = ...)` | Syntax error. The parser then stops before the plugin runs, so other files report missing `.info` members too. `-Xsource:3` is silent | New 20413: 2 hits | Quick fix: backticks |
+| `implicitly[Manifest[(A, B)]]` where `A` and `B` are type parameters | Scala 3 has no manifest for it | Not covered; 9 in `dal_client` | `Manifest.classType` |
+| `val refs = new Refs[Ref]` where `Ref` extends `refs.Linked` | Cyclic reference | Not covered; two in `platform` | Write the type |
+| `{ _: R =>` as a self type | Error | New 20408: 3 hits | Quick fix: `this: R =>` |
 | `forSome` | Error | New 20409: 2 hits | Wildcard types |
 | `val (a: T, b) = x` where the pattern can fail | Error if `T` is narrower than the value's type | `-Xlint:valpattern`: 69 in `priql` | Match explicitly. A cast differs: it lets `null` through, where the pattern throws |
 | Value class that extends `Comparable` directly | 3.9 rejects it: a compiler bug, only for `Comparable`. The compiler treats it as allowed for value classes, then its class file's own signature overrides that | New 20412. Three found by compiling | `Ordered`, or a universal trait that extends `Comparable` |

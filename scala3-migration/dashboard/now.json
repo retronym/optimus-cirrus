@@ -34,8 +34,8 @@
  {
   "kind": "step",
   "step": "Port query macros",
-  "state": "Working",
-  "note": "Pivot tables are left",
+  "state": "Done",
+  "note": "Including pivot tables",
   "item": "w-priql",
   "at": ""
  },
@@ -43,9 +43,25 @@
   "kind": "step",
   "step": "Compare queries",
   "state": "Done",
-  "note": "92 of 92, plus 15 of 15 that call nodes",
+  "note": "126 of 126, plus 15 of 15 that call nodes",
   "item": "priql",
   "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "dal and platform files",
+  "state": "Done",
+  "note": "275 files compile, a third of them",
+  "item": "platform3",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "275 dal and platform files compile on Scala 3, and ScenarioMap behaves the same from UI handlers. All probes pass with the final plugin",
+  "item": "",
+  "at": "2026-12-28T05:29:33Z"
  },
  {
   "kind": "log",

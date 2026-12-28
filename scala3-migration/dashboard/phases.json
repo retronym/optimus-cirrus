@@ -7,7 +7,7 @@
  {
   "phase": "1. Lints and common subset on 2.13",
   "status": "Started",
-  "outcome": "12 lints are prototyped. Problem constructs are rewritten, and modules are clean under -Xsource:3-cross"
+  "outcome": "13 lints are prototyped. Problem constructs are rewritten, and modules are clean under -Xsource:3-cross"
  },
  {
   "phase": "2. Replace runtime reflection",
@@ -22,17 +22,17 @@
  {
   "phase": "4. Macros",
   "status": "Started",
-  "outcome": "Every macro in core and priql has a Scala 3 version, except pivot tables and the exception check on recover"
+  "outcome": "Every macro in core and priql has a Scala 3 version, except the exception check on recover"
  },
  {
   "phase": "5. Entity plugin, loom only",
   "status": "First target met",
-  "outcome": "SimpleCalcs.scala runs on a core built by Scala 3. Nested, stored and object entities are next"
+  "outcome": "SimpleCalcs.scala runs on a core built by Scala 3. Entity objects work too. Nested and stored entities are next"
  },
  {
   "phase": "6. Modules, bottom up",
   "status": "Probe done through priql",
-  "outcome": "priql, core and the 13 modules below it compile and run on Scala 3. Next dal_client and platform, which need internal sources"
+  "outcome": "priql, core and the 13 modules below it compile and run on Scala 3, and a third of the dal and platform files. The rest need internal sources"
  },
  {
   "phase": "7. Prove equivalence",

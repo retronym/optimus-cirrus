@@ -36,6 +36,22 @@
 "target": "f-loombugs"
 },
 {
+"source": "platform3",
+"target": "f-export"
+},
+{
+"source": "platform3",
+"target": "f-package"
+},
+{
+"source": "platform3",
+"target": "f-always"
+},
+{
+"source": "platform3",
+"target": "f-using"
+},
+{
 "source": "priql",
 "target": "f-priql"
 },
@@ -50,6 +66,10 @@
 {
 "source": "priql3",
 "target": "f-priql3"
+},
+{
+"source": "priql3",
+"target": "f-pivot"
 },
 {
 "source": "priql3",
@@ -344,6 +364,14 @@
 "target": "w-priql"
 },
 {
+"source": "f-pivot",
+"target": "w-priql"
+},
+{
+"source": "f-pivot",
+"target": "r-syntax"
+},
+{
 "source": "f-interp",
 "target": "w-warn"
 },
@@ -486,6 +514,18 @@
 {
 "source": "f-later",
 "target": "w-modules"
+},
+{
+"source": "f-package",
+"target": "w-plugin"
+},
+{
+"source": "f-always",
+"target": "w-plugin"
+},
+{
+"source": "f-using",
+"target": "w-lints"
 },
 {
 "source": "f-lints",

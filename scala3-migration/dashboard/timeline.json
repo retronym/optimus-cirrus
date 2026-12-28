@@ -52,8 +52,15 @@
   "row": "Spike: can it work?",
   "step": "priql",
   "state": "Done",
-  "note": "92 of 92 results match",
+  "note": "126 of 126 results match",
   "item": "priql3"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "dal and platform",
+  "state": "Started",
+  "note": "275 files compile, a third",
+  "item": "platform3"
  },
  {
   "row": "Spike: can it work?",
@@ -73,7 +80,7 @@
   "row": "Migration: the real work",
   "step": "1. Lints on 2.13",
   "state": "Started",
-  "note": "12 lints prototyped",
+  "note": "13 lints prototyped",
   "item": "w-lints"
  },
  {

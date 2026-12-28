@@ -141,9 +141,30 @@
  },
  {
   "kind": "Won't compile or start",
+  "construct": "using as the first argument or parameter name, as in @JsonSerialize(using = ...)",
+  "problem": "Syntax error, which also stops the plugin from running",
+  "found_by": "New 20413: 2 hits. -Xsource:3 is silent",
+  "fix": "Backticks, by quick fix"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "implicitly[Manifest[(A, B)]] on type parameters",
+  "problem": "Scala 3 has no manifest for it",
+  "found_by": "Not covered; 9 in dal_client",
+  "fix": "Manifest.classType"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "val refs = new Refs[Ref], where Ref extends refs.Linked",
+  "problem": "Cyclic reference",
+  "found_by": "Not covered; two in platform",
+  "fix": "Write the type"
+ },
+ {
+  "kind": "Won't compile or start",
   "construct": "{ _: R => as a self type",
   "problem": "Error",
-  "found_by": "New 20408: 1 hit",
+  "found_by": "New 20408: 3 hits",
   "fix": "Quick fix: this: R =>"
  },
  {
