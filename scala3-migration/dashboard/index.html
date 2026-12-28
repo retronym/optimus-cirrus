@@ -166,7 +166,7 @@
 <div class="s3">
   <header>
     <h1 class="s3-title" id="top">Optimus can move to Scala 3, once reflection and incremental builds are fixed</h1>
-    <p class="s3-lede">PriQL, core and everything below them now build and run on Scala 3, and test programs and queries give the same results from both compilers. Runtime reflection must go before any process can start on the new library, and Scala 3 incremental builds are not yet safe for a large monorepo.</p>
+    <p class="s3-lede">All modules from the bottom up to the profiler now build on Scala 3, apart from code the public export can't compile. Test programs, queries and entities stored in a DAL give the same results from both compilers. Runtime reflection must go before any process can start on the new library, and Scala 3 incremental builds are not yet safe for a large monorepo.</p>
   </header>
   <section class="s3-card" id="status" data-embeddable>
     <h2 class="s3-h">Where we are</h2>
