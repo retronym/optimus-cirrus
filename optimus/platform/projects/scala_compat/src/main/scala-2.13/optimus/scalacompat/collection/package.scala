@@ -94,7 +94,8 @@ package object collection extends MapBuildFromImplicits {
   type DoubleOrdering = Ordering.Double.IeeeOrdering
 
   implicit class MapValuesFilterKeysNow[K, +V, Repr <: sc.MapOps[K, V, Iterable2, Repr]](
-      private val self: Repr with sc.Map[K, V])
+      // Map comes first because Scala 3 erases this to Map in either order, but 2.13 to whichever is first
+      private val self: sc.Map[K, V] with Repr)
       extends AnyVal {
     def mapValuesNow[W, That](f: V => W)(implicit bf: sc.BuildFrom[Repr, (K, W), That]): That = {
       self match {
