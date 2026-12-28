@@ -1,5 +1,6 @@
 package optimus.utils
 
+import scala.language.`3.4`
 import scala.quoted.*
 
 object MacroUtils {
