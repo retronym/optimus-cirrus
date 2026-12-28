@@ -21,8 +21,6 @@ import optimus.platform.annotations.internal._fullTextSearch
 import optimus.platform.annotations.internal._projected
 import optimus.platform.annotations.internal._reified
 import optimus.platform.dal.DalAPI
-import optimus.platform.internal.CopyMethodMacros
-import optimus.platform.internal.{CopyMethodMacros => _}
 import optimus.platform.pickling.DefaultPicklers
 import optimus.platform.pickling.DefaultUnpicklers
 import optimus.platform.pickling.EntityCompanionView
@@ -54,6 +52,7 @@ package object platform
     with DefaultUnpicklers
     with DALQueryExtensions
     with IsolatedLazySeq
+    with PlatformMacros
     with StorableConverterImplicits
     with SourceAPI
     with OrderingImplicits
@@ -115,31 +114,6 @@ package object platform
 
   implicit def entityCompanionView[T <: Entity](comp: EntityCompanionBase[T]): EntityCompanionView[T] =
     new EntityCompanionView(comp)
-
-  // noinspection ScalaUnusedSymbol (used in macros but IDE doesn't recognize that)
-  final class CopyUnique[E <: Entity] private[`package`] extends Dynamic {
-    def applyDynamic(name: String)(args: Any*): E = macro CopyMethodMacros.copyUnique0Impl[E]
-    def applyDynamicNamed(name: String)(args: (Any, Any)*): E = macro CopyMethodMacros.copyUniqueImpl[E]
-  }
-
-  implicit class EntityCopyOps[E <: Entity](e: E) {
-    @compileTimeOnly("missing arglist for copyUnique")
-    def copyUnique = new CopyUnique[E]
-  }
-
-  final class EventCopyUnique[E <: BusinessEvent] private[`package`] extends Dynamic {
-    def applyDynamic(name: String)(args: Any*): E = macro CopyMethodMacros.eventCopyUnique0Impl[E]
-    def applyDynamicNamed(name: String)(args: (Any, Any)*): E = macro CopyMethodMacros.eventCopyUniqueImpl[E]
-  }
-
-  implicit class EventCopyOps[E <: BusinessEvent](e: E) {
-    @compileTimeOnly("missing arglist for copyUnique")
-    def copyUnique = new EventCopyUnique[E]
-  }
-
-  // noinspection ScalaUnusedSymbol (used in macros but IDE doesn't recognize that)
-  def asNodePF[T1, R](pf: PartialFunction[T1, R]): OptimusPartialFunction[T1, R] =
-    macro optimus.platform.internal.PartialFunctionMacro.pfToOpf[T1, R]
 
   implicit def dalApi: this.type = this
 

@@ -39,7 +39,6 @@ import scala.annotation.nowarn
 import scala.collection.compat._
 import scala.collection.immutable.SortedSet
 import scala.reflect.runtime.universe._
-import scala.reflect.runtime.universe.{Try => _}
 import scala.util.Try
 
 object EmbeddablePicklers extends StorableSerializer {

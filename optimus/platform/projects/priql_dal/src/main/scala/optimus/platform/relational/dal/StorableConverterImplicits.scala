@@ -12,9 +12,7 @@
 package optimus.platform.relational.dal
 
 import optimus.entity.EntityInfoRegistry
-import optimus.platform.annotations.noDalPriql
 import optimus.platform.dal.DalAPI
-import optimus.platform.internal.OptimusReporter
 import optimus.platform.BusinessEvent
 import optimus.platform.Query
 import optimus.platform.QueryConverter
@@ -27,21 +25,8 @@ import optimus.platform.relational.tree.TypeInfo
 import optimus.platform.storable.Entity
 import optimus.platform.storable.EntityCompanionBase
 import optimus.platform.storable.EventCompanionBase
-import optimus.tools.scalacplugins.entity.reporter.RelationalAlarms
 
-import scala.reflect.macros.blackbox.Context
-
-trait StorableConverterImplicits { self: DalAPI =>
-  import StorableConverterImplicits._
-  import EntityPriqlConverterMacros._
-
-  implicit def entityPriqlConverter[T, U <: Entity]: PriqlConverter[T, U] = macro entityPriqlConverterImpl[T, U]
-
-  implicit def entityConverter[E <: Entity]: QueryConverter[E, EntityCompanionBase] = macro entityConvImpl[E]
-  implicit def entityClassConverter[E <: Entity]: QueryConverter[E, Class] = macro entityClassConvImpl[E]
-  implicit def eventConverter[E <: BusinessEvent]: QueryConverter[E, EventCompanionBase] = macro eventConvImpl[E]
-  implicit def eventClassConverter[E <: BusinessEvent]: QueryConverter[E, Class] = macro eventClassConvImpl[E]
-
+trait StorableConverterImplicits extends StorableConverterMacros { self: DalAPI =>
   def mkEntityConverter[E <: Entity]: QueryConverter[E, EntityCompanionBase] = new EntityConverter[E]
   private class EntityConverter[E <: Entity] extends QueryConverter[E, EntityCompanionBase] {
     def convert[T <: E](src: EntityCompanionBase[T], key: RelationKey[T], p: QueryProvider)(implicit
@@ -93,44 +78,4 @@ trait StorableConverterImplicits { self: DalAPI =>
       p.createQuery(e)
     }
   }
-
-}
-
-object StorableConverterImplicits {
-  def entityConvImpl[T <: Entity: c.WeakTypeTag](
-      c: Context { type PrefixType = StorableConverterImplicits }): c.Expr[QueryConverter[T, EntityCompanionBase]] = {
-    import c.universe._
-    val sym = symbolOf[T]
-    if (sym.annotations.exists(an => an.tree.tpe =:= typeOf[noDalPriql]))
-      OptimusReporter.abort(c, RelationalAlarms.NOPRIQL_ERROR)(c.enclosingPosition, sym, sym.name)
-    reify { c.prefix.splice.mkEntityConverter[T] }
-  }
-
-  def entityClassConvImpl[T <: Entity: c.WeakTypeTag](
-      c: Context { type PrefixType = StorableConverterImplicits }): c.Expr[QueryConverter[T, Class]] = {
-    import c.universe._
-    val sym = symbolOf[T]
-    if (sym.annotations.exists(an => an.tree.tpe =:= typeOf[noDalPriql]))
-      OptimusReporter.abort(c, RelationalAlarms.NOPRIQL_ERROR)(c.enclosingPosition, sym, sym.name)
-    reify { c.prefix.splice.mkEntityClassConverter[T] }
-  }
-
-  def eventConvImpl[T <: BusinessEvent: c.WeakTypeTag](
-      c: Context { type PrefixType = StorableConverterImplicits }): c.Expr[QueryConverter[T, EventCompanionBase]] = {
-    import c.universe._
-    val sym = symbolOf[T]
-    if (sym.annotations.exists(an => an.tree.tpe =:= typeOf[noDalPriql]))
-      OptimusReporter.abort(c, RelationalAlarms.NOPRIQL_ERROR)(c.enclosingPosition, sym, sym.name)
-    reify { c.prefix.splice.mkEventConverter[T] }
-  }
-
-  def eventClassConvImpl[T <: BusinessEvent: c.WeakTypeTag](
-      c: Context { type PrefixType = StorableConverterImplicits }): c.Expr[QueryConverter[T, Class]] = {
-    import c.universe._
-    val sym = symbolOf[T]
-    if (sym.annotations.exists(an => an.tree.tpe =:= typeOf[noDalPriql]))
-      OptimusReporter.abort(c, RelationalAlarms.NOPRIQL_ERROR)(c.enclosingPosition, sym, sym.name)
-    reify { c.prefix.splice.mkEventClassConverter[T] }
-  }
-
 }

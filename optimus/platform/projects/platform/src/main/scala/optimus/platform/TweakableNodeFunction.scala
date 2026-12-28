@@ -15,10 +15,6 @@ import optimus.core.needsPlugin
 import optimus.graph.{Node, NodeClsIDSupport, NodeKey}
 import optimus.platform.PluginHelpers.toNodeFactory
 import optimus.platform.annotations._
-import optimus.platform.internal.WithOptimusMacroReporter
-import optimus.utils.MacroUtils.splice
-
-import scala.reflect.macros.blackbox.Context
 
 /**
  * A zero-arg NodeFunction which allows its result to be tweaked (in some implementation-specific way). This allows you
@@ -28,7 +24,7 @@ import scala.reflect.macros.blackbox.Context
  * You can construct a TweakableNodeFunction from a normal "@node(tweak = true)" val or (zero-arg) def by using
  * TweakableNodeFunction.apply.
  */
-trait TweakableNodeFunction[T] extends NodeFunction0[T] {
+trait TweakableNodeFunction[T] extends NodeFunction0[T] with TweakableNodeFunctionMethods[T] {
 
   /**
    * returns tweak(s) that will tweak the return value of this function to t
@@ -52,28 +48,9 @@ trait TweakableNodeFunction[T] extends NodeFunction0[T] {
   final def convert$withNode[S](out: T => Node[S])(in: S => Node[T]): TweakableNodeFunction[S] = {
     TweakableNodeFunction.ConversionProxy(this, out, in)
   }
-
-  /**
-   * Returns a TweakableNodeFunction for T#someField (*).
-   *
-   * Note: Tweaks to someField are achieved by calling T#copy(someField = x) and then tweaking the underlying. This
-   * could have performance implications because a) deeply nested ofField usages could cause a significant amount of
-   * copying for every tweak, and b) anything dependent on the underlying tweakable will be invalidated when any field
-   * is tweaked (for example, fields on the same underlying node accessed via other TweakableNodeFunctions would also be
-   * invalidated and recomputed when next accessed).
-   *
-   * In many cases, it may be more appropriate to just make T an @entity and someField a tweakable node.
-   * TweakableNodeFunction#ofField is designed to reduce boilerplate in cases where that isn't possible.
-   *
-   * (*) More formally: If T is a case class (or other class with standard "copy" method) a f is a lambda of the form
-   * "_.someField", returns a new TweakableNodeFunction where apply() returns "this.apply().someField", and where
-   * tweakTo returns "this.tweakTo(this.apply().copy(someField = t))" (and if not, it fails to compile)
-   */
-  final def ofField[F](f: T => F): TweakableNodeFunction[F] = macro TweakableNodeFunctionMacros.ofField[T, F]
-
 }
 
-object TweakableNodeFunction {
+object TweakableNodeFunction extends TweakableNodeFunctionFactory {
 
   /**
    * Given a tweakable node t, returns a TweakableNodeFunction where apply() returns the value of t and tweakTo tweaks
@@ -101,16 +78,6 @@ object TweakableNodeFunction {
    */
   def apply[T](get: NodeFunction0[T], set: NodeFunction1[T, Seq[Tweak]]): TweakableNodeFunction[T] =
     FunctionProxy(get, set)
-
-  /**
-   * Given a tweakable node t, returns a TweakableNodeFunction where apply() returns the value of t and tweakTo tweaks
-   * t.
-   *
-   * Unlike TweakableNodeFunction#apply, this captures the node "by name", so it will respond to changes in the captured
-   * expression. For example, if you write val t = TweakableNodeFunction.byName(foo.bar) and then tweak foo so that
-   * foo.bar is now a different node, then t will point to that different node, not the original bar.
-   */
-  def byName[T](node: T): TweakableNodeFunction[T] = macro TweakableNodeFunctionMacros.byNameTweakableNodeFunction[T]
 
   private[optimus] final case class FromNodeKey[T](key: NodeKey[T]) extends TweakableNodeFunction[T] {
     @node def apply(): T = asyncLookupAndGet(key.tidyKey.asInstanceOf[NodeKey[T]])
@@ -172,48 +139,4 @@ object TweakableNodeFunction {
 
   @entity
   private class UniqueValue[T](@node(tweak = true) val value: T)
-}
-
-class TweakableNodeFunctionMacros(val c: Context) extends ByNameMacros with WithOptimusMacroReporter {
-  import c.universe._
-  import optimus.tools.scalacplugins.entity.reporter.CopyMethodAlarms._
-
-  private def FieldProxyCls = c.symbolOf[TweakableNodeFunction.FieldProxy[_, _]]
-
-  def ofField[T: c.WeakTypeTag, F: c.WeakTypeTag](f: Tree): Tree = {
-    val tTpe = c.weakTypeTag[T]
-    val field = f match {
-      case q"_.$fld" => fld
-      case _         => abort(TWEAKABLE_NODE_FN_OF_FIELD_WRONG_LAMBDA, c.enclosingPosition, f)
-    }
-
-    // integrity checks (just to produce better error messages)
-    val copyMethod = tTpe.tpe.decl(TermName("copy"))
-    if (!copyMethod.isMethod) abort(TWEAKABLE_NODE_FN_OF_FIELD_NO_COPY_METHOD, c.enclosingPosition, tTpe.tpe)
-
-    if (!copyMethod.asMethod.paramLists.exists(_.exists(_.name == field)))
-      abort(TWEAKABLE_NODE_FN_OF_FIELD_NO_COPY_PARAM, c.enclosingPosition, field, tTpe.tpe)
-
-    val nameStr = Literal(Constant(field.toString))
-    val proxy =
-      q"""new $FieldProxyCls(${splice(c)(c.prefix.tree)}, $nameStr)(
-                { (t: $tTpe) => t.$field },
-                { (t: $tTpe, x: ${c.weakTypeTag[F]}) => t.copy($field = x) })"""
-    proxy
-  }
-}
-
-trait ByNameMacros {
-  protected val c: Context
-  import c.universe._
-
-  private def TweakableNodeFunctionCompanion = c.symbolOf[TweakableNodeFunction.type].asClass.module
-  private def TweaksCls = c.symbolOf[Tweaks.type].asClass.module
-  private def asNode = q"_root_.optimus.platform.asNode"
-
-  def byNameTweakableNodeFunction[T: c.WeakTypeTag](node: c.Tree): Tree = {
-    q"""$TweakableNodeFunctionCompanion.apply( $asNode { () => ${splice(c)(node)} },
-        $asNode { (x: ${c.weakTypeTag[T]}) => $TweaksCls.byValue(${splice(c)(node)} := x) })"""
-  }
-
 }

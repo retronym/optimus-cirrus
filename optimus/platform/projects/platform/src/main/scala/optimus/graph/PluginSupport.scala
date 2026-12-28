@@ -17,59 +17,19 @@ import optimus.platform._
 import optimus.platform.annotations.nodeSync
 import optimus.platform.dal._
 import optimus.platform.dsi.bitemporal.proto.ProtoSerialization
-import optimus.platform.internal.OptimusReporter
 import optimus.platform.pickling._
-import optimus.platform.relational.LambdaReifier
-import optimus.platform.relational.PostMacroRewriter
 import optimus.platform.relational.tree._
 import optimus.platform.storable._
 import optimus.platform.temporalSurface.operations.QueryByClass
 import optimus.platform.versioning.RegisteredFieldType
-import optimus.platform.versioning.macros.VersioningMacroUtils
-import optimus.tools.scalacplugins.entity.reporter.DALAlarms
 
 import scala.annotation.StaticAnnotation
-import scala.reflect.macros.blackbox.Context
 
 /**
  * Helper functions for scalac entity plugin. See [[optimus.graph.CorePluginSupport]] for lower level (ie, not requiring
  * platform._) supporting methods and more documentation.
  */
-object PluginSupport {
-  def genProjectedMemberMacro[E: c.WeakTypeTag, T: c.WeakTypeTag](
-      c: Context)(name: c.Expr[String], indexed: c.Expr[Boolean], queryable: c.Expr[Boolean], f: c.Expr[E => T]) = {
-    new GenProjectedMemberMacros[c.type](c).genProjectedMember[E, T](name, indexed, queryable, f)
-  }
-
-  def genReifiedLambdaMacro[T: c.WeakTypeTag](c: Context)(f: c.Expr[T]): c.Expr[LambdaElement] = {
-    val lam = new LambdaReifier[c.type](c).reify(f.tree)
-    c.universe.reify { PostMacroRewriter.rewrite(lam.splice) }
-  }
-
-  def findEntitiesWithErefFilterMacro[E <: Entity: c.WeakTypeTag, R: c.WeakTypeTag](
-      c: Context)(keyValue: c.Expr[R], entityIter: c.Expr[Iterable[E]]): c.Expr[Iterable[E]] = {
-    import c.universe._
-    val callerPrefixExpr = c.prefix.asInstanceOf[Expr[BaseIndexPropertyInfo[E, R]]]
-    val keyExpr = reify(callerPrefixExpr.splice.makeKey(keyValue.splice))
-    val filterCondExpr = reify { (e: E) =>
-      e.getClass.getMethod(callerPrefixExpr.splice.name()).invoke(e) == keyValue.splice
-    }
-
-    entityIter.tree match {
-      case t @ Select(entity, entityPropName) if entity.tpe <:< typeOf[Entity] =>
-        val entityPropNodeKeyExpr =
-          c.Expr[NodeKey[_]](q"optimus.platform.nodeKeyOf($entity.${entityPropName.toTermName})")
-        val loadContextExpr = c.Expr[TemporalContext](Select(entity, TermName("dal$temporalContext")))
-        reify(
-          findEntitiesWithErefFilterImpl(
-            keyExpr.splice,
-            entityPropNodeKeyExpr.splice,
-            filterCondExpr.splice,
-            loadContextExpr.splice))
-      case _ => reify(entityIter.splice filter filterCondExpr.splice)
-    }
-  }
-
+object PluginSupport extends PluginSupportMacros {
   @node @scenarioIndependent
   def findEntitiesWithErefFilterImpl[E <: Entity, PropType](
       key: Key[E],
@@ -265,12 +225,10 @@ object PluginSupport {
     override final def queryable = true
   }
 
-  trait IndexFindOpsWithErefFilter[A <: Entity, K] {
+  trait IndexFindOpsWithErefFilter[A <: Entity, K] extends ErefFilterFind[A, K] {
     this: InferredMetaKeyBase[A, K] =>
     override final def queryable = true
     override final def queryByEref = true
-    def find(keyValue: K, entityIter: Iterable[A]): Iterable[A] =
-      macro PluginSupport.findEntitiesWithErefFilterMacro[A, K]
   }
 
   trait IndexFindEventOps[A <: BusinessEvent, K] {
@@ -665,11 +623,6 @@ object PluginSupport {
     new InferredMetaKey0(name, ns, f, true, indexed, default, isCollection, storableClass.asInstanceOf[Class[E]])
       with EntityGetOps[E, Unit]
 
-  def genProjectedMember[E, T](name: String, indexed: Boolean, queryable: Boolean, f: E => T): MemberDescriptor =
-    macro PluginSupport.genProjectedMemberMacro[E, T]
-
-  def genReifiedLambda[T](f: T): LambdaElement = macro PluginSupport.genReifiedLambdaMacro[T]
-
   @node final def getEntityByKeyAtNow[E <: Entity](key: Key[E]): E = {
     DAL.resolver.findEntity(key, loadContext)
   }
@@ -777,53 +730,8 @@ class BaseIndexPropertyInfo[E <: Storable, R](name: String, flags: Long, annotat
   final def indexInfo: IndexInfo[E, R] = keyGen
 }
 
-object IndexPropertyInfoMacro {
-  class EntitledOnlyParam(value: Boolean) extends StaticAnnotation
-
-  def findImpl[E <: Entity, R: c.WeakTypeTag](c: Context)(key: c.Expr[Any]): c.Expr[Iterable[E]] = {
-    import c.universe._
-    val paramType = c.weakTypeOf[R]
-    val caller = c.prefix.asInstanceOf[c.Expr[IndexFindImpl[E, R]]]
-    val entitledOnlyParam = c.macroApplication.symbol.annotations
-      .find(_.tree.tpe <:< typeOf[this.EntitledOnlyParam])
-      .flatMap(_.tree.children.tail.collectFirst({ case Literal(Constant(b: Boolean)) => b }))
-      .getOrElse(false)
-    val exprEntitleOnlyParam = c.Expr[Boolean](Literal(Constant(entitledOnlyParam)))
-
-    def reportTypeError(expect: Any, actual: Any): c.Expr[Iterable[E]] = {
-      OptimusReporter.alarm(c, DALAlarms.MISMATCHED_ENTITY_INDEX_TYPE)(key.tree.pos, expect, actual)
-      c.Expr[Iterable[E]](EmptyTree)
-    }
-
-    if (key.tree.tpe <:< paramType) {
-      reify(
-        caller.splice.$findByPropType(c.Expr[R](key.tree).splice, exprEntitleOnlyParam.splice)
-      ) // this will go back to normal call
-    } else if (paramType <:< c.weakTypeOf[Set[_]] && paramType.typeArgs.size == 1) {
-      if (key.tree.tpe <:< paramType.typeArgs.head)
-        reify(caller.splice.$findByPropType(Set.apply(key.splice).asInstanceOf[R], exprEntitleOnlyParam.splice))
-      else
-        reportTypeError(paramType.typeArgs.head, key.actualType)
-    } else if (paramType <:< c.weakTypeOf[Traversable[_]] && paramType.typeArgs.size == 1) {
-      if (key.tree.tpe <:< paramType.typeArgs.head)
-        reify(
-          caller.splice.$findByPropType(List.apply(key.splice).asInstanceOf[R], exprEntitleOnlyParam.splice)
-        ) // we can define a new findCollection method and do special logic there
-      else
-        reportTypeError(paramType.typeArgs.head, key.actualType)
-    } else {
-      reportTypeError(paramType, key.actualType)
-    }
-  }
-}
-
-trait IndexFindImpl[E <: Entity, R] {
+trait IndexFindImpl[E <: Entity, R] extends IndexFind[E, R] {
   def makeKey(key: R): Key[E]
-
-  @IndexPropertyInfoMacro.EntitledOnlyParam(false)
-  def find(key: Any): Iterable[E] = macro IndexPropertyInfoMacro.findImpl[E, R]
-  @IndexPropertyInfoMacro.EntitledOnlyParam(true)
-  def findEntitledOnly(key: Any): Iterable[E] = macro IndexPropertyInfoMacro.findImpl[E, R]
 
   @nodeSync def $findByPropType(key: R, entitledOnly: Boolean): Iterable[E] =
     DAL.resolver.findByIndex(makeKey(key), loadContext, None, entitledOnly)
@@ -846,11 +754,8 @@ final class IndexPropertyInfoForErefFilter[E <: Entity, R](
     name: String,
     flags: Long,
     annotations: Seq[StaticAnnotation] = Nil)
-    extends BaseIndexPropertyInfo[E, R](name, flags, annotations) {
-  def find(keyValue: PropType, entityIter: Iterable[E]): Iterable[E] =
-    macro PluginSupport
-      .findEntitiesWithErefFilterMacro[E, R] // aka PluginSupport.findEntitiesByIndexAtNow(new zz.makeKey(zz));
-}
+    extends BaseIndexPropertyInfo[E, R](name, flags, annotations)
+    with ErefFilterFind[E, R]
 
 trait EntityGetImpl[E <: Entity, R] {
   import PluginSupport._
@@ -884,57 +789,15 @@ final class UniqueIndexPropertyInfo[E <: Entity, R](name: String, flags: Long, a
     extends BaseIndexPropertyInfo[E, R](name, flags, annotations)
     with EntityGetImpl[E, R]
 
-object EventIndexPropertyInfoMacro {
-  class EntitledOnlyParam(value: Boolean) extends StaticAnnotation
-
-  def findImpl[E <: BusinessEvent, R: c.WeakTypeTag](c: Context)(key: c.Expr[Any]): c.Expr[Iterable[E]] = {
-    import c.universe._
-    val paramType = c.weakTypeOf[R]
-    val caller = c.prefix.asInstanceOf[c.Expr[EventIndexPropertyInfo[E, R]]]
-    val entitledOnlyParam = c.macroApplication.symbol.annotations
-      .find(_.tree.tpe <:< typeOf[this.EntitledOnlyParam])
-      .flatMap(_.tree.children.tail.collectFirst({ case Literal(Constant(b: Boolean)) => b }))
-      .getOrElse(false)
-    val exprEntitleOnlyParam = c.Expr[Boolean](Literal(Constant(entitledOnlyParam)))
-
-    if (key.tree.tpe <:< paramType)
-      reify(
-        caller.splice.$findByPropType(c.Expr[R](key.tree).splice, exprEntitleOnlyParam.splice)
-      ) // this will go back to normal call
-    else if (
-      paramType <:< c
-        .weakTypeOf[Set[_]] && (paramType.typeArgs.size == 1 && key.tree.tpe <:< paramType.typeArgs.head)
-    )
-      reify(
-        caller.splice.$findByPropType(Set.apply(key.splice).asInstanceOf[R], exprEntitleOnlyParam.splice)
-      ) // we can define a new findCollection method and do special logic there
-    else if (
-      paramType <:< c
-        .weakTypeOf[Traversable[_]] && (paramType.typeArgs.size == 1 && key.tree.tpe <:< paramType.typeArgs.head)
-    )
-      reify(
-        caller.splice.$findByPropType(List.apply(key.splice).asInstanceOf[R], exprEntitleOnlyParam.splice)
-      ) // we can define a new findCollection method and do special logic there
-    else {
-      OptimusReporter.alarm(c, DALAlarms.MISMATCHED_EVENT_INDEX_TYPE)(key.tree.pos, paramType, key.actualType)
-      c.Expr[Iterable[E]](EmptyTree)
-    }
-  }
-}
-
 final class EventIndexPropertyInfo[E <: BusinessEvent, R](
     name: String,
     flags: Long,
     annotations: Seq[StaticAnnotation] = Nil)
-    extends BaseIndexPropertyInfo[E, R](name, flags, annotations) {
-  @EventIndexPropertyInfoMacro.EntitledOnlyParam(false)
-  def find(key: Any): Iterable[E] = macro EventIndexPropertyInfoMacro.findImpl[E, R]
-  @EventIndexPropertyInfoMacro.EntitledOnlyParam(true)
-  def findEntitledOnly(key: Any): Iterable[E] = macro EventIndexPropertyInfoMacro.findImpl[E, R]
-
-  @nodeSync def $findByPropType(key: PropType, entitledOnly: Boolean): Iterable[E] =
+    extends BaseIndexPropertyInfo[E, R](name, flags, annotations)
+    with EventIndexFind[E, R] {
+  @nodeSync def $findByPropType(key: R, entitledOnly: Boolean): Iterable[E] =
     DAL.resolver.findEventsByIndex(makeKey(key), loadContext, entitledOnly)
-  def $findByPropType$queued(key: PropType, entitledOnly: Boolean): NodeFuture[Iterable[E]] =
+  def $findByPropType$queued(key: R, entitledOnly: Boolean): NodeFuture[Iterable[E]] =
     queuedNodeOf(DAL.resolver.findEventsByIndex(makeKey(key), loadContext, entitledOnly))
 }
 
@@ -1009,37 +872,4 @@ final class Child2ParentTwkPropertyInfo0[E <: Entity, R](
     resolver.getLinkedEntities2[E](lookupSrc, name)(entityClassTag))
 
   override def isChildToParent: Boolean = true
-}
-
-class GenProjectedMemberMacros[C <: Context](val c: C) extends VersioningMacroUtils[C] {
-  import c.universe._
-
-  private val PicklingMacroUtils = new PicklingMacroUtils[c.type](c)
-
-  def genProjectedMember[E: c.WeakTypeTag, T: c.WeakTypeTag](
-      name: c.Expr[String],
-      indexed: c.Expr[Boolean],
-      queryable: c.Expr[Boolean],
-      f: c.Expr[E => T]): c.Expr[MemberDescriptor] = {
-    val ft = c.Expr[RegisteredFieldType](trees.registeredFieldType(weakTypeOf[T].fieldType))
-    val T = c.weakTypeOf[T]
-    val unpickler = c.Expr[Unpickler[T]] {
-      PicklingMacroUtils.selectRegistryUnpicklerMethod(T)
-    }
-    val typeInfo = c.Expr[TypeInfo[T]](q"optimus.platform.relational.tree.typeInfo[$T]")
-    reify {
-      // we are not interested in the reflect type, we only generate this for
-      // '@projected def' that references embeddable attribute path
-      new RuntimeFieldDescriptor(
-        TypeInfo.noInfo[E],
-        name.splice,
-        typeInfo.splice,
-        Map(
-          "fieldType" -> ft.splice,
-          "unpickler" -> unpickler.splice,
-          "indexed" -> indexed.splice,
-          "queryable" -> queryable.splice)
-      ).asInstanceOf[MemberDescriptor]
-    }
-  }
 }

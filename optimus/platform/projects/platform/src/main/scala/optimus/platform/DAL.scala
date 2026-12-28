@@ -19,18 +19,16 @@ import optimus.platform.annotations.nodeLift
 import optimus.platform.dal.EntityEventModule.EntityOps
 import optimus.platform.storable._
 import optimus.platform.dal._
-import optimus.platform.internal.CopyMethodMacros
 import optimus.platform.storable.EntityChange
 import optimus.platform.temporalSurface.EntityTemporalInformation
 import optimus.platform.temporalSurface.advanced.TemporalContextUtils
-
-import scala.annotation.compileTimeOnly
 
 /**
  * Implements entity operations by going directly against the entity store (no caching)
  */
 object DAL
     extends DALModuleAPI
+    with DALMethods
     with DALUnsafe
     with DALDebug
     with DALAudit
@@ -94,16 +92,6 @@ object DAL
       throw RestrictedEntityResolverException
     else
       EvaluationContext.entityResolver.asInstanceOf[DALEntityResolver]
-
-  def backReference[A <: Entity](f: A => Entity): Iterable[A] = macro DALMacros.backReferenceImpl[A]
-
-  object Modify extends Dynamic {
-    def applyDynamic(name: String)(args: Any*): Unit = macro CopyMethodMacros.dalModify0Impl
-    def applyDynamicNamed(name: String)(args: (Any, Any)*): Unit = macro CopyMethodMacros.dalModifyImpl
-  }
-
-  @compileTimeOnly("missing second arglist for DAL.modify")
-  def modify(x: Entity) = Modify
 
   @node def getEntityOptionByCmid[E <: Entity: Manifest](cmid: MSUuid): Option[E] = {
     val klass = implicitly[Manifest[E]].runtimeClass.asInstanceOf[Class[E]]
