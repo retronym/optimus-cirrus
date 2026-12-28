@@ -30,5 +30,5 @@ go() { timeout 60 $J/java -XX:+UseSerialGC -javaagent:$W/agent.jar $OPENS -Dopti
 set +e; CP2=$W/refmain:$W/ref:$W/common2:$D2; CP3=$W/s3main:$W/s3:$W/common3:$D3
 go ref scprobe.Main $CP2 & go s3 scprobe.Main $CP3 & go tour2 optimus.tour.Tour $CP2 & go tour3 optimus.tour.Tour $CP3 & wait
 # Only result lines are compared: warnings from other threads interleave, and lambdas are named differently.
-r=0; same() { for f in $2 $3; do grep ' = ' $W/$f.out > $W/$f.res; done; echo "== $1: $(wc -l < $W/$2.res) results on 2.13, $(wc -l < $W/$3.res) on Scala 3"; diff $W/$2.res $W/$3.res && [ $(wc -l < $W/$2.res) = $4 ] && echo identical || r=1; }
+r=0; grep -l 'safeTransform error' $W/*.raw && { echo 'the agent failed on a class'; r=1; }; same() { for f in $2 $3; do grep ' = ' $W/$f.out > $W/$f.res; done; echo "== $1: $(wc -l < $W/$2.res) results on 2.13, $(wc -l < $W/$3.res) on Scala 3"; diff $W/$2.res $W/$3.res && [ $(wc -l < $W/$2.res) = $4 ] && echo identical || r=1; }
 same "SimpleCalcs, 2.13 (<) and all Scala 3 (>)" ref s3 25; same "Tour, 2.13 (<) and all Scala 3 (>)" tour2 tour3 33; exit $r

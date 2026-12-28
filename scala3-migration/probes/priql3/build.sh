@@ -1,7 +1,7 @@
 # build.sh [extra dotc flags]: compile priql with Scala 3 against the core that core3/build.sh made. The sources are the repo's own, except for
 #   replaced.txt  files with a Scala 3 version in scala-3/, or that only drive scalac
 #   split.py      macro definitions moved out of the traits that declare them
-H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; R=$(git -C $H rev-parse --show-toplevel); O=${REF_WORK:-$S}/corpus/out213; W=$S/priql3; C=$S/core3
+H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; R=$(git -C $H rev-parse --show-toplevel); O=${REF_WORK:-$S}/corpus/out213; W=${PRIQL3_WORK:-$S/priql3}; C=$S/core3
 J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; L3=$(cat $S/corpus/libs-3.cp); M=$R/optimus/platform/projects/priql/src/main
 TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar)
 CP=$C/out:$(ls -d $C/deps/* | paste -sd:):$O/stubs:$O/inputs:$O/entityagent:$TQ:$L3

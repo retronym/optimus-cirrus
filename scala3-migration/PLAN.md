@@ -152,7 +152,10 @@ How ready the other 37 non-test files that use runtime reflection are. Only `cor
 - **`priql` needs the entity plugin to compile.** Its classes implement abstract nodes. This found a bug in the prototype, now fixed: a node that implements a method without `override`.
 - **The first real use of the shim found a silent error.** `isAbstract` was false for every method, which broke every generated proxy class. The shim's test now compares the flags of 27,680 classes and members of `core`: 98% match, and none differ on `isAbstract`.
 
-Not covered: the DAL binders, `@reified`, and compiling source text at run time. Lambdas run synchronously on Scala 3, because the prototype plugin doesn't pick node versions yet, so concurrency is not compared.
+- **Queries that call nodes run concurrently, as on 2.13.** A second test has 15 queries whose lambdas call nodes. A small plugin phase after inlining picks the node version of the query method. The same lambdas become nodes on both compilers, rows run at the same time, and the results match.
+- **The agent can skip a class without stopping the program.** The prototype plugin made no counterparts for `@async` methods, so the agent logged an error for each class with one and left it untransformed. The plugin is fixed, and the test scripts now fail on that message. Production should too.
+
+Not covered: the DAL binders, `@reified`, and compiling source text at run time.
 
 ### PriQL can keep its runtime model
 
@@ -281,7 +284,7 @@ PriQL:
 - Implement the reifier with quotes: first normalise Scala 3 trees to the shapes scalac produces, then port the existing passes. Keep the runtime elements, binders and lambda compiler.
 - Warn on both compilers when a query is not reified. Do this on 2.13 first, to get a baseline from the monorepo.
 - Dump trees for a query corpus from both compilers and diff them. `QueryTreeComparer` ignores metadata, so it is not enough alone.
-- Design the async variants. On 2.13 the entity plugin picks the node version of a query method after the macro expands (`AutoAsyncComponent.scala:1886`), so on Scala 3 that plugin phase has to run after inlining.
+- Pick the node version of a query method in a plugin phase after inlining, as 2.13 does after the macro expands (`AutoAsyncComponent.scala:1886`). Prototyped in `probes/priql/plugin`; the entity plugin still has to include it.
 - Decide how `new { }` rows are supported.
 
 ### 5. Entity plugin for Scala 3, loom only: STARTED (probes)

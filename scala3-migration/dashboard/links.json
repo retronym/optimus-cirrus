@@ -68,6 +68,14 @@
 "target": "w-modules"
 },
 {
+"source": "priql3nodes",
+"target": "f-variants"
+},
+{
+"source": "priql3nodes",
+"target": "f-agentskip"
+},
+{
 "source": "variants",
 "target": "f-variants"
 },
@@ -358,6 +366,18 @@
 {
 "source": "f-rows",
 "target": "w-priql"
+},
+{
+"source": "f-agentskip",
+"target": "r-speed"
+},
+{
+"source": "f-agentskip",
+"target": "w-agent"
+},
+{
+"source": "f-agentskip",
+"target": "w-plugin"
 },
 {
 "source": "f-variants",

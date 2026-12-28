@@ -1,9 +1,9 @@
 # run.sh: the unchanged SimpleCalcs.scala compiled by scalac with the real plugin in loom mode, and by Scala 3 with the
 # probe plugin, each with the same Main, on the agent built from this worktree. Takes about a minute at most. Exits 0 if the results match.
-# Needs probes/corpus built through core and entityplugin in $S3_WORK, as probes/loom does.
+# Needs probes/corpus built from this commit through core and entityplugin, in $REF_WORK or $S3_WORK. An older build fails with NoSuchMethodError.
 set -e
 H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?set S3_WORK to a scratch directory}; R=$(git -C $H rev-parse --show-toplevel)
-J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; O=$S/corpus/out213; W=$(mktemp -d $S/simplecalcs.XXXX); L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp)
+J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; O=${REF_WORK:-$S}/corpus/out213; W=$(mktemp -d $S/simplecalcs.XXXX); L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp)
 P=$R/optimus/platform/projects; SRC=$P/examples_platform/src/main/scala/optimus/examples/platform/entities/SimpleCalcs.scala
 mkdir -p $W/{common,ref,s3,inline,refmain,s3main,types,compat,core,agent,plug}; echo "work dir $W"
 for m in stubs alarms annotations scala_compat collections spray_json stagingplugin core_macro inputs utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation core; do D=$D$O/$m:; done; D=$D$L2
