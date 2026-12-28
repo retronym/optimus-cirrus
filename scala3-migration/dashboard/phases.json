@@ -12,12 +12,12 @@
  {
   "phase": "2. Replace runtime reflection",
   "status": "Started",
-  "outcome": "Type metadata comes from compile time and can be found from a runtime class. Stored names are pinned by tests"
+  "outcome": "Type metadata comes from compile time and can be found from a runtime class. Old reflection code compiles against a library that reads TASTy. Stored names are pinned by tests"
  },
  {
   "phase": "3. Build",
   "status": "To do",
-  "outcome": "OBT builds a module for both versions, with an allowlist for 3"
+  "outcome": "OBT builds a module for both versions, with an allowlist for 3. Downstream builds are keyed on the API, and incremental results match clean ones"
  },
  {
   "phase": "4. Macros",

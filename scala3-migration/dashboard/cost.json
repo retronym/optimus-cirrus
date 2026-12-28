@@ -36,7 +36,7 @@
   "factor": "Serialization IDs",
   "share": 4,
   "when": "On 2.13 now",
-  "basis": "Shown in a probe. 136 Serializable classes and 14 explicit IDs here",
+  "basis": "Shown in a probe. 1,160 classes in nine modules have no explicit ID; how many are ever serialized is unknown",
   "action": "Lint, then add today's ID"
  },
  {
@@ -61,7 +61,7 @@
   "share": 9,
   "when": "On 2.13 now",
   "basis": "About 30 files here reflect on a runtime class or value, such as JSON and picklers. Monorepo count unknown",
-  "action": "Log every use in production, then replace each kind"
+  "action": "Log every use in production, then replace each kind. A source-compatible library can cover the long tail"
  },
  {
   "group": "Won't compile",
@@ -140,7 +140,7 @@
   "factor": "Zinc and repeatable builds",
   "share": 6,
   "when": "With the Scala 3 build",
-  "basis": "Known over- and under-compilation bugs. TASTy differs when one file is recompiled",
+  "basis": "16 of 72 test edits gave a stale result. TASTy differs when one file is recompiled",
   "action": "Fix upstream, starting now"
  }
 ]

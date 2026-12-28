@@ -3,13 +3,15 @@ import datetime, json, os, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 out, blobs = sys.argv[1], dict(a.split("=", 1) for a in sys.argv[2:])
 info = {
+    "items": ("Findings, risks and work", "Written by Claude in scala3-migration/dashboard/build-findings.py, from the probes and PLAN.md. Risk levels are estimates"),
+    "links": ("How the findings connect", "Which test led to which finding, risk and work item, from build-findings.py"),
+    "gaps": ("Incremental compilation gaps", "Results of scala3-migration/probes/zinc on Scala 3.10.1 and 2.13.18, with the state of each fix"),
+    "lints": ("Constructs to remove on 2.13", "Copied from scala3-migration/LINTS.md; counts from probes/lints"),
     "modules": ("Scala 3 errors by module", "Error counts measured by scala3-migration/probes/corpus, compiler 3.9.0"),
     "phases": ("Migration phases", "Phase status, kept by hand to match scala3-migration/PLAN.md"),
-    "decisions": ("Open decisions", "Open questions with Claude's suggestions, from scala3-migration/PLAN.md"),
     "syntax": ("Syntax support by compiler", "Compile results from scala3-migration/probes/features, with a suggestion for each"),
     "cost": ("Expected migration cost", "Claude's estimated shares, with the evidence for each, from scala3-migration/PLAN.md and LINTS.md"),
     "policy": ("Proposed Scala 3 feature policy", "A proposal, summarised from scala3-migration/LANGUAGE.md"),
-    "investigation": ("Investigation steps", "Questions, probes and findings, summarised by Claude from scala3-migration/PLAN.md"),
 }
 now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 os.makedirs(out, exist_ok=True)

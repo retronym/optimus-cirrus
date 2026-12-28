@@ -14,7 +14,7 @@ The repo has done this once already for 2.12 to 2.13: `scala-2.12/` and `scala-2
 
 `entityplugin` rewrites trees before typer, hooks into typer through analyzer and macro plugins, and leans on scalac's `async` phase. Scala 3 has no equivalent of the last two.
 
-`probes/plugin` is a small *standard* plugin that passes on released 3.3.7, 3.9.0 and 3.10.1. A phase between `parser` and `typer` adds the `Entity` parent and companion; property infos get their types by inference from an eta-expanded lambda; `$queued` appears through a `DenotTransformer` after pickler; a late phase writes `@loom` once lambda names are final.
+`probes/plugin` is a small *standard* plugin that passes on released 3.9.0 and 3.10.1. The interactive compiler check runs on 3.9.0 only, and 3.3.7 lacks the plugin entry point it uses. A phase between `parser` and `typer` adds the `Entity` parent and companion; property infos get their types by inference from an eta-expanded lambda; `$queued` appears through a `DenotTransformer` after pickler; a late phase writes `@loom` once lambda names are final.
 
 It covers parameters, defaults, overloads, type parameters, access modifiers, overrides, trait super calls, user-written companions, separate compilation, the API that Zinc sees, and the interactive compiler. Things to know:
 
@@ -24,7 +24,9 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 - The interactive compiler fails if a plugin schedules against a phase it lacks, so the plugin offers only its first phase there.
 - Phases before typer work but are undocumented. We want a test or agreement upstream.
 
-Not shown: stored entities, F-bounded entities, and real Zinc or Metals.
+`probes/zinc` also edits code that uses the plugin, under real Zinc: 10 of 11 cases rebuild correctly.
+
+Not shown: stored entities, F-bounded entities, and Metals.
 
 ### Loom nodes compiled by Scala 3 run
 
@@ -50,11 +52,20 @@ The cause is that the TASTy writer shares equal types only when they are the sam
 | `NoInits` flag differs when read from TASTy | [retronym/scala3 PR 10](https://github.com/retronym/scala3/pull/10) | Fork, draft |
 | Output depends on which phases are fused | [retronym/scala3 PR 37](https://github.com/retronym/scala3/pull/37) | Fork only |
 
-**Incremental compilation.** Zinc needs a class's API hash to depend only on its source and the APIs it reads. On Scala 3 it has also depended on the JVM instance and on which files were compiled together.
+**Incremental compilation.** Not safe to rely on yet. `probes/zinc` makes 72 small edits and compares each incremental build with a clean one. On 3.10.1 with Zinc 1.13.1, 16 gave a wrong result, some of them crashes at run time. Three of those also fail on 2.13. Of 30 scripted tests already marked pending in the fork, 29 fail as well.
 
-- API markers that change between JVMs: one case is fixed in 3.10.1 ([scala/scala3 PR 27366](https://github.com/scala/scala3/pull/27366)); [retronym/scala3 PR 36](https://github.com/retronym/scala3/pull/36) covers the rest.
-- Over-compilation through inner types: [scala/scala3 issue 27189](https://github.com/scala/scala3/issues/27189), open.
-- Under-compilation when a macro annotation changes: [scala/scala3 issue 22999](https://github.com/scala/scala3/issues/22999), open.
+| Gap | State |
+|---|---|
+| Constants, macros and transparent expansions in inline bodies, including the shape `Logger` has | Fixed in the nightly by [scala/scala3 PR 27895](https://github.com/scala/scala3/pull/27895), not released |
+| Member types in a refinement, which `new { }` query rows have; fine on 2.13 | No report found |
+| Companion `apply` added or removed; extractor result types; enum order; duplicate top-level names | Open upstream issues, no fix |
+| Definitions added to package objects, at top level or through exports; annotation constructors; new initialisers | Fixes written in the fork |
+| Macros that read the fields of a field's type, or have helpers in another module | Also on 2.13 |
+| A private node that loses `@node` while an inline method calls it | Ours: the plugin has to put this in the API |
+
+`dashboard/gaps.json` has the full list with workarounds.
+
+**OBT.** Its cache keys downstream modules on the compiler's early output. On Scala 3 that output holds method bodies and positions, so editing a body or a comment changes the key (`probes/zinc/early.sh`); on 2.13 it doesn't. This comes from reading OBT's code, which was not run. Scala 3 also has no `-Ymacro-classpath`: with only early output visible, every case that used a macro from an upstream module failed, so those modules need the full class jars.
 
 **IDE support.** IntelliJ does not run compiler plugins, so members added to entities need an IDE extension for Scala 3 as they do for 2.13. Where the IDE handles a language feature badly, limiting its use may be right permanently. [LANGUAGE.md](LANGUAGE.md) proposes which.
 
@@ -85,7 +96,15 @@ Java reflection gave the same answers on both compilers for every case tried, in
 
 Jackson's Scala module uses Java reflection too, but two things change. Version 2.17.2 can't write an `Enumeration` value on the Scala 3 library, even from 2.13 classes, because a private field was renamed; 2.23.1 can. Writing a bare case object gives `{}` on 2.13 and an error on Scala 3, with either version.
 
-Offline tools can read TASTy with `tasty-query`, which has to match the compiler's minor version.
+**A source-compatible library can carry the long tail.** `probes/reflect-facade` replaces the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it forwards to `scala-reflect`; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. The four DAL schema files that hold `ClassInfo` compile against it with only their imports changed, plus two lines Scala 3 rejects for other reasons.
+
+- 345 of 349 answers about the test classes match 2.13. Three of the four that differ are a type parameter's name in one label and a refinement type shown as its first parent. The fourth is the set of `Product` methods on a case class.
+- For all 2,600 classes of `core`, built by 2.13, 2,041 give the same list of members as `scala-reflect`. The other differences are not triaged. 66 classes fail only with the library, 118 only with `scala-reflect`.
+- Starting takes about half a second, as with `scala-reflect`. Reading all of `core` holds about 100 MB, against 37 MB.
+- Field order is lost for classes built by 2.13, because `tasty-query` keeps their members in a hash map. Classes built by Scala 3 keep it.
+- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. Until that is released, the library needs its own lock.
+
+`tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. The library doesn't cover `ToolBox`, or class loaders that don't list their URLs. It is for code not worth rewriting; stored types and picklers still move to compile-time descriptors.
 
 ### PriQL can keep its runtime model
 
@@ -180,6 +199,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
+- Extend the source-compatible library to the other files that use runtime reflection, checking each answer against `scala-reflect` on 2.13.
 - Upgrade Jackson, and compare its JSON output on both compilers.
 - Delete the unused ToolBox paths. The REPL can stay on 2.13 for longer.
 
@@ -187,6 +207,9 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 
 - OBT builds a module for both versions, with `scala-2.13/` and `scala-3/` folders and an allowlist of modules that must pass on 3.
 - Every shared module is built twice. 2.13 can read Scala 3 output only up to 3.7, so a 2.13 module cannot depend on a 3.9 one.
+- Key downstream modules on Zinc's API hashes instead of early output. Without this, pipelining gives no caching benefit.
+- Take the first compiler release with scala3 PR 27895 as the minimum version, and upstream the incremental fixes already written.
+- Use the Scala 3 Zinc bridge: `ScalacProvider` names the Scala 2 one.
 - Fix or work around the repeatability and incremental compilation gaps before relying on cached Scala 3 output. Until TASTy is stable, a cache key could ignore the TASTy ID.
 - Compare incremental output with a clean build after random edits, in CI, for both compilers.
 - Each version gets its own third-party classpath. Audit libraries without a `_3` artifact; `kafka` core is one.

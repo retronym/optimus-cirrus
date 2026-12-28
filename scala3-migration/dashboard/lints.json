@@ -1,0 +1,156 @@
+[
+ {
+  "kind": "Behaves differently",
+  "construct": "Mixed numeric types in if, match, List(i, d)",
+  "problem": "2.13 converts 1 to 1.0; Scala 3 keeps Int, and overloads can change",
+  "found_by": "New 20401: 1 hit. -Wnumeric-widen also finds it, among 129 warnings",
+  "fix": "Quick fix: .toDouble"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Contravariant implicits",
+  "problem": "A different instance is chosen",
+  "found_by": "-Xsource:3-cross adopts the new rule. A dump of resolved implicits under both rules found no difference here in about 297,000 references",
+  "fix": "Pass the instance explicitly, or remove one"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Serializable without @SerialVersionUID",
+  "problem": "The computed ID differs, so the two builds can't read each other's data",
+  "found_by": "New 20403: 1,160 hits. It can't tell which are ever serialized",
+  "fix": "Tool adds the ID that 2.13 computes"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Lambda, lazy val and bitmap names; order of getDeclaredFields and getDeclaredMethods",
+  "problem": "Generated names and field order differ",
+  "found_by": "New 20405 (38 hits) for member lists; new 20406 (2 hits) for names in string literals",
+  "fix": "Look up by name, or sort"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Reflection from a runtime Class: classSymbol, reflectModule, knownDirectSubclasses",
+  "problem": "On Scala 3 classes: wrong constructor, different member order, no annotations or sealed children",
+  "found_by": "Breadcrumb from RuntimeMirror, plus a lint",
+  "fix": "Descriptor in the companion, MODULE$, or Java reflection"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Case objects and Enumeration values written by Jackson",
+  "problem": "Case objects fail; Enumeration fails before a newer Jackson",
+  "found_by": "Golden JSON files",
+  "fix": "Upgrade Jackson; give case objects a serializer"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Method names taken from stack traces",
+  "problem": "Lambda names differ",
+  "found_by": "New 20411: 16 hits, mostly for display, so advisory only",
+  "fix": "Use an explicit label"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Type names that are stored or sent",
+  "problem": "Names built from reflection differ for nested types and objects",
+  "found_by": "New lint, plus golden files",
+  "fix": "One shared name function"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "for ((a: T, b) <- xs) with a pattern that can fail",
+  "problem": "Error, or MatchError in one migration mode, where 2.13 skips",
+  "found_by": "New 20402: 0 hits",
+  "fix": "Quick fix: write case in the generator, which both compilers accept"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Override of a node with no result type",
+  "problem": "The type, and the node's property info, come from the parent",
+  "found_by": "-Xsource:3-cross",
+  "fix": "Quick fix writes the type; 121 hits"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Query lambda that is not reified",
+  "problem": "The filter silently runs on the client",
+  "found_by": "Alarm 101002, shown with -P:staging:debug:true",
+  "fix": "Rewrite the query"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "scala.reflect.runtime, TypeTag, ToolBox",
+  "problem": "Crashes on the Scala 3.8+ library",
+  "found_by": "New 20404: 178 hits in 23 files",
+  "fix": "Compile-time type descriptor, ClassTag or Java reflection"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "New macro definitions",
+  "problem": "Scala 2 macros can't be compiled by Scala 3",
+  "found_by": "New 20410: 120 definitions",
+  "fix": "Provide both versions"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "new { val p = 1 } with members used later",
+  "problem": "The inferred type loses the members",
+  "found_by": "-Xsource:3: 1 hit",
+  "fix": "Named class or explicit refinement"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Case class companion passed as a function",
+  "problem": "It no longer extends FunctionN",
+  "found_by": "-Xsource:3-cross: 2 hits",
+  "fix": "Foo.apply"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Any as a type constructor argument",
+  "problem": "Kind error",
+  "found_by": "New 20407: 0 hits left",
+  "fix": "type AnyConstr[X] = Any"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x _ on a by-name parameter",
+  "problem": "Error",
+  "found_by": "-Xsource:3: 106 hits, all in core",
+  "fix": "Quick fix: () => x"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "given and enum as identifiers",
+  "problem": "Now keywords",
+  "found_by": "-Xsource:3: 8 hits",
+  "fix": "Quick fix: backticks, or an alias"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "{ _: R => as a self type",
+  "problem": "Error",
+  "found_by": "New 20408: 1 hit",
+  "fix": "Quick fix: this: R =>"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "forSome",
+  "problem": "Error",
+  "found_by": "New 20409: 2 hits",
+  "fix": "Wildcard types"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "val (a: T, b) = x where the pattern can fail",
+  "problem": "Error",
+  "found_by": "-Xlint:valpattern: 69 in priql",
+  "fix": "Match explicitly"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Implicit found through a package prefix",
+  "problem": "Not found",
+  "found_by": "-Xsource:3: 3 hits",
+  "fix": "Import it"
+ }
+]

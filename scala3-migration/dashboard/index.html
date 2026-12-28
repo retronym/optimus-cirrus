@@ -1,36 +1,78 @@
 <meta name="dash-one-writer">
-<meta name="dash-form" content="dashboard">
+<meta name="dash-form" content="freeform">
 <style>
-.s3 { display:flex; flex-direction:column; gap:var(--cds-gap-xl); }
-.s3-title { font-family:var(--font-anthropic-serif); font-weight:400; font-size:var(--cds-font-size-title); margin:0 0 var(--cds-gap-sm); }
+.s3 { display:flex; flex-direction:column; gap:var(--cds-gap-lg); container-type:inline-size; }
+.s3 button, .s3 input { font:inherit; color:inherit; }
+.s3-title { font-family:var(--font-anthropic-serif); font-weight:400; font-size:var(--cds-font-size-title); line-height:1.15; margin:0 0 var(--cds-gap-sm); text-wrap:balance; }
 .s3-lede { margin:0; max-width:46em; }
 .s3-muted { color:var(--color-fg-muted); margin:0; max-width:46em; }
+.s3-small { font-size:var(--cds-font-size-caption); color:var(--color-fg-muted); }
 .s3-card { background:var(--color-panel); border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:var(--cds-pad-lg); display:flex; flex-direction:column; gap:var(--cds-gap-md); min-width:0; }
 .s3-h { font-size:var(--cds-font-size-heading); font-weight:var(--cds-font-weight-medium); margin:0; }
-.s3-list { margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:var(--cds-gap-sm); max-width:46em; }
 .s3-scroll { overflow-x:auto; }
 .s3-table { width:100%; border-collapse:collapse; font-size:var(--cds-font-size-body); }
 .s3-table th { text-align:left; font-weight:var(--cds-font-weight-medium); color:var(--color-fg-muted); }
-.s3-table th, .s3-table td { padding:var(--cds-pad-sm) var(--cds-pad-md) var(--cds-pad-sm) 0; border-bottom:1px solid var(--color-border-line); vertical-align:top; }
+.s3-table th, .s3-table td { padding:var(--cds-pad-sm) var(--cds-pad-md) var(--cds-pad-sm) 0; border-bottom:1px solid var(--color-border-line); vertical-align:top; min-width:7em; }
 .s3-chart { position:relative; min-height:340px; }
 .s3-legend { display:flex; flex-wrap:wrap; gap:var(--cds-gap-md); font-size:var(--cds-font-size-caption); color:var(--color-fg-muted); }
 .s3-key { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
-.s3-flow { container-type:inline-size; min-height:300px; }
-.s3-root { border:1px solid var(--color-fg-muted); border-radius:var(--cds-radius); padding:var(--cds-pad-md); font-weight:var(--cds-font-weight-medium); }
-.s3-trunk { margin-left:14px; border-left:2px solid var(--color-border-line); padding:var(--cds-pad-md) 0; display:flex; flex-direction:column; gap:var(--cds-gap-lg); }
-.s3-track { position:relative; padding-left:22px; display:grid; grid-template-columns:minmax(0,1.15fr) 20px minmax(0,1.3fr) 20px minmax(0,1fr); align-items:stretch; }
-.s3-track::before { content:""; position:absolute; left:0; top:24px; width:20px; border-top:2px solid var(--color-border-line); }
-.s3-box { border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:var(--cds-pad-sm) var(--cds-pad-md); display:flex; flex-direction:column; gap:var(--cds-gap-xs); min-width:0; overflow-wrap:break-word; }
-.s3-box-q { font-weight:var(--cds-font-weight-medium); }
-.s3-box-so { border-color:var(--s3-state); border-width:2px; }
-.s3-small { font-size:var(--cds-font-size-caption); font-weight:400; color:var(--color-fg-muted); }
-.s3-state { font-size:var(--cds-font-size-caption); font-weight:var(--cds-font-weight-medium); color:var(--s3-state); }
-.s3-arrow { display:flex; align-items:center; justify-content:center; color:var(--color-fg-muted); }
-.s3-arrow::before { content:"\2192"; }
-@container (max-width:620px) { .s3-track { grid-template-columns:minmax(0,1fr); } .s3-arrow { height:22px; } .s3-arrow::before { content:"\2193"; } }
+.s3-tabs { display:flex; gap:var(--cds-gap-lg); border-bottom:1px solid var(--color-border-line); overflow-x:auto; }
+.s3-tab { background:none; border:0; border-bottom:2px solid transparent; padding:10px 0; cursor:pointer; white-space:nowrap; color:var(--color-fg-muted) !important; }
+.s3-tab[aria-selected="true"] { border-color:var(--color-fg); color:var(--color-fg) !important; font-weight:var(--cds-font-weight-medium); }
+.s3 button:focus-visible, .s3 input:focus-visible { outline:2px solid var(--s3-new); outline-offset:2px; }
+.s3-page { display:flex; flex-direction:column; gap:var(--cds-gap-lg); min-width:0; }
+.s3-page[hidden] { display:none; }
+.s3-split { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--cds-gap-lg); align-items:start; }
+@container (min-width:1000px) { .s3-split.s3-open { grid-template-columns:minmax(0,1fr) 360px; } .s3-side { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow-y:auto; } }
+@container (max-width:999px) { .s3-side { order:-1; } }
+.s3-side[hidden] { display:none; }
+.s3-counts { display:flex; flex-wrap:wrap; gap:var(--cds-gap-sm); min-height:58px; }
+.s3-count { background:none; border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:8px 14px; text-align:left; cursor:pointer; display:flex; align-items:center; gap:10px; min-height:44px; }
+.s3-count b { font-family:var(--font-anthropic-serif); font-weight:400; font-size:28px; line-height:1; font-variant-numeric:tabular-nums; }
+.s3-count[aria-pressed="true"], .s3-step[aria-pressed="true"] { border-color:var(--s3-new); box-shadow:inset 0 0 0 1px var(--s3-new); }
+.s3-tools { display:flex; flex-wrap:wrap; gap:var(--cds-gap-sm); align-items:center; }
+.s3-tools input { flex:1 1 180px; min-width:0; max-width:280px; min-height:40px; font-size:16px !important; background:var(--color-panel); border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:0 12px; box-sizing:border-box; }
+.s3-tools select { min-height:40px; }
 .s3-steps { display:flex; flex-wrap:wrap; gap:var(--cds-gap-sm); }
-.s3-step { font:inherit; font-size:var(--cds-font-size-caption); color:inherit; background:none; border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:6px 12px; cursor:pointer; }
-.s3-step[aria-pressed="true"] { border-color:var(--s3-new); box-shadow:inset 0 0 0 1px var(--s3-new); font-weight:var(--cds-font-weight-medium); }
+.s3-step { font-size:var(--cds-font-size-caption) !important; background:none; border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:6px 12px; min-height:36px; cursor:pointer; }
+.s3-graph { position:relative; min-height:500px; }
+.s3-wires { position:absolute; inset:0; pointer-events:none; }
+.s3-wires path { fill:none; stroke:var(--color-fg-muted); stroke-opacity:.16; }
+.s3-wires path.on { stroke:var(--s3-new); stroke-opacity:.9; stroke-width:1.75; }
+.s3-cols { position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); column-gap:clamp(20px,4cqw,56px); }
+.s3-colhead { font-weight:var(--cds-font-weight-medium); padding-bottom:6px; border-bottom:1px solid var(--color-fg-muted); margin-bottom:4px; }
+.s3-area { font-size:var(--cds-font-size-caption); color:var(--color-fg-muted); padding:10px 0 2px; }
+.s3-node { display:grid; grid-template-columns:16px minmax(0,1fr); gap:6px; width:100%; text-align:left; background:var(--color-panel); border:1px solid transparent; border-radius:var(--cds-radius); padding:5px 8px 5px 5px; cursor:pointer; line-height:1.3; font-size:var(--cds-font-size-caption) !important; min-height:32px; margin:1px 0; }
+.s3-node:hover { border-color:var(--color-fg-muted); }
+.s3-node[aria-pressed="true"] { border-color:var(--s3-new); box-shadow:inset 0 0 0 1px var(--s3-new); font-weight:var(--cds-font-weight-medium); }
+.s3-node small { display:block; font-size:inherit; font-weight:400; color:var(--color-fg-muted); }
+.s3-mark { width:16px; height:16px; flex:none; display:block; margin-top:1px; }
+.s3-colpick { display:none; }
+@container (max-width:719px) {
+  .s3-wires { display:none; } .s3-cols { grid-template-columns:minmax(0,1fr); row-gap:var(--cds-gap-lg); }
+  .s3-colpick { display:flex; } .s3-graph[data-focus="no"] .s3-col:not([data-show="yes"]) { display:none; }
+  .s3-node { min-height:44px; align-items:center; font-size:var(--cds-font-size-body) !important; }
+}
+.s3-detail { display:flex; flex-direction:column; gap:var(--cds-gap-md); }
+.s3-detail h2 { margin:0; font-size:var(--cds-font-size-heading); font-weight:var(--cds-font-weight-medium); line-height:1.25; }
+.s3-detail p { margin:0; }
+.s3-detail h3 { margin:0 0 4px; font-size:var(--cds-font-size-caption); font-weight:var(--cds-font-weight-medium); color:var(--color-fg-muted); }
+.s3-top { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.s3-cmd { display:block; font-family:ui-monospace,Menlo,monospace; font-size:12px; overflow-x:auto; white-space:pre; padding:8px 10px; border:1px solid var(--color-border-line); border-radius:var(--cds-radius); }
+.s3-big { font-family:var(--font-anthropic-serif); font-size:22px; line-height:1.2; }
+.s3-matrix { display:grid; grid-template-columns:auto repeat(3,minmax(0,1fr)); gap:4px; }
+.s3-matrix > div { min-width:0; }
+.s3-cellr { background:color-mix(in srgb, var(--s3-heat) var(--s3-mix), var(--color-panel)); border-radius:var(--cds-radius); padding:6px; min-height:84px; }
+.s3-cellr .s3-node { background:color-mix(in srgb, var(--color-panel) 80%, transparent); }
+.s3-axis { font-size:var(--cds-font-size-caption); color:var(--color-fg-muted); padding:4px; align-self:center; }
+@container (max-width:719px) { .s3-matrix { display:flex; flex-direction:column; } .s3-axis, .s3-cellr[data-empty] { display:none; } .s3-cellr { min-height:0; } .s3-cellr::before { content:attr(data-name); font-size:var(--cds-font-size-caption); } }
+.s3-phase { display:grid; grid-template-columns:minmax(0,15em) minmax(0,1fr); gap:var(--cds-gap-sm) var(--cds-gap-lg); padding:var(--cds-pad-md) 0; border-top:1px solid var(--color-border-line); }
+.s3-phase h3 { margin:0; font-size:var(--cds-font-size-body); font-weight:var(--cds-font-weight-medium); }
+.s3-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:4px 12px; align-items:start; }
+@container (max-width:719px) { .s3-phase { grid-template-columns:minmax(0,1fr); } }
+.s3-ev { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1.6fr); gap:4px var(--cds-gap-lg); padding:var(--cds-pad-md) 0; border-top:1px solid var(--color-border-line); }
+@container (max-width:719px) { .s3-ev { grid-template-columns:minmax(0,1fr); } }
+@media print { .s3-tabs, .s3-tools, .s3-colpick { display:none; } .s3-page[hidden] { display:flex; } .s3-page { break-before:page; } }
 .s3-arch { --t:.7s cubic-bezier(.4,0,.2,1); max-width:820px; }
 .s3-part { border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:8px 10px; min-height:44px; box-sizing:border-box; background:color-mix(in srgb, var(--s3-lane, transparent) 14%, var(--color-panel)); transition:background var(--t), opacity var(--t), border-color var(--t); overflow:hidden; }
 .s3-part > b { display:block; font-weight:var(--cds-font-weight-medium); }
@@ -63,11 +105,58 @@
 </style>
 <div class="s3">
   <header>
-    <h1 class="s3-title" id="top">Optimus on Scala 3: migration spike</h1>
-    <p class="s3-lede">Nodes compiled by Scala 3 run correctly under the existing agent. Two ported macros and one fixed type alias cut compile errors in four core modules from <b data-draw="before" data-source="ported" data-field="before" data-row="0">—</b> to <b data-draw="after" data-source="ported" data-field="after" data-row="0">—</b>.</p>
-    <p class="s3-muted">User code must keep compiling on both 2.13 and 3 from one source tree throughout.</p>
+    <h1 class="s3-title" id="top">Optimus can move to Scala 3, once reflection and incremental builds are fixed</h1>
+    <p class="s3-lede">In small tests, entities, nodes and queries give the same results from both compilers. Runtime reflection must go before any process can start on the new library, and Scala 3 incremental builds are not yet safe for a large monorepo.</p>
   </header>
+  <div class="s3-counts" data-draw="counts" data-source="items"></div>
+  <nav class="s3-tabs" role="tablist" aria-label="Views">
+    <button type="button" class="s3-tab" role="tab" id="tab-map" data-tab="map" aria-selected="true">Findings map</button>
+    <button type="button" class="s3-tab" role="tab" id="tab-risks" data-tab="risks" aria-selected="false">Risks</button>
+    <button type="button" class="s3-tab" role="tab" id="tab-plan" data-tab="plan" aria-selected="false">Plan and decisions</button>
+    <button type="button" class="s3-tab" role="tab" id="tab-evidence" data-tab="evidence" aria-selected="false">Evidence</button>
+    <button type="button" class="s3-tab" role="tab" id="tab-system" data-tab="system" aria-selected="false">Before and after</button>
+    <button type="button" class="s3-tab" role="tab" id="tab-reference" data-tab="reference" aria-selected="false">Data</button>
+  </nav>
+  <div class="s3-split">
+    <div class="s3-main">
+      <section class="s3-page" id="map">
+        <p class="s3-muted">Read left to right: each test led to findings, findings raise risks, and work reduces them. Select anything to see only what it depends on and affects.</p>
+        <div class="s3-tools">
+          <input type="search" id="s3-search" placeholder="Search" aria-label="Search findings, risks and work">
+          <select class="dash-select" id="s3-area" aria-label="Area" data-draw="areas" data-source="items"></select>
+          <button type="button" class="s3-step" id="s3-reset">Show everything</button>
+        </div>
+        <div class="s3-steps s3-colpick" role="group" aria-label="Column">
+          <button type="button" class="s3-step" data-col="evidence" aria-pressed="false">Tested</button>
+          <button type="button" class="s3-step" data-col="finding" aria-pressed="true">Found</button>
+          <button type="button" class="s3-step" data-col="risk" aria-pressed="false">Risks</button>
+          <button type="button" class="s3-step" data-col="work" aria-pressed="false">Work</button>
+        </div>
+        <div class="s3-graph" id="investigation" data-embeddable data-draw="graph" data-source="items links" data-focus="no"></div>
+      </section>
+      <section class="s3-page" id="risks" hidden>
+        <p class="s3-muted">Placement is Claude's estimate, not a measurement. Select a risk to see the findings behind it and the work that reduces it.</p>
+        <div class="s3-card" id="risk-matrix" data-embeddable><h2 class="s3-h">Risks by likelihood and impact</h2><div data-draw="matrix" data-source="items"></div></div>
+  <section class="s3-card" id="cost" data-embeddable>
+    <h2 class="s3-h" id="cost-title">Where the cost is likely to fall</h2>
+    <p class="s3-muted">Shares are Claude's estimates for the whole monorepo, not measurements. Code that compiles but runs differently is sized up because hash order was the expensive tail of the move to 2.13. Hash order itself did not change in our checks.</p>
+    <p class="s3-lede"><b data-draw="early" data-source="cost" data-field="share">—</b> of the estimate can be worked off on 2.13, with lints and rewrites, before any Scala 3 build exists.</p>
+    <div class="s3-legend"><span><i class="s3-key s3-key-b"></i>Can start on 2.13 now</span><span><i class="s3-key s3-key-c"></i>Needs the Scala 3 build</span></div>
+    <div class="s3-map" data-draw="cost-map" data-source="cost"></div>
+    <div class="s3-scroll"><table class="s3-table" data-source="cost" data-row-key="factor">
+      <thead><tr><th data-field="factor">Factor</th><th data-field="share">Share, %</th><th data-field="basis">What we know</th><th data-field="action">What cuts it</th></tr></thead>
+      <tbody data-draw="cost-rows"></tbody></table></div>
+  </section>
 
+      </section>
+      <section class="s3-page" id="plan" hidden>
+        <div class="s3-card" id="decisions" data-embeddable><h2 class="s3-h">Decisions waiting for you</h2><p class="s3-muted">Select one for the suggestion and the work it affects.</p><div class="s3-pair" data-draw="decisions" data-source="items"></div></div>
+        <div class="s3-card" id="phases" data-embeddable><h2 class="s3-h">Work by phase</h2><div data-draw="phases" data-source="phases items"></div></div>
+      </section>
+      <section class="s3-page" id="evidence" hidden>
+        <div class="s3-card" id="evidence-list" data-embeddable><h2 class="s3-h">What was tested, and what it doesn't show</h2><p class="s3-muted">Nearly all are scripts in the repository. Select one for its command and what it led to.</p><div data-draw="evidence" data-source="items"></div></div>
+      </section>
+      <section class="s3-page" id="system" hidden>
   <section class="s3-card" id="architecture" data-embeddable>
     <h2 class="s3-h" id="architecture-title">How the migration changes the system</h2>
     <div class="s3-steps" role="group" aria-label="Migration stage">
@@ -117,41 +206,8 @@
     </div>
   </section>
 
-  <section class="s3-card" id="investigation" data-embeddable>
-    <h2 class="s3-h" id="investigation-title">How the investigation runs</h2>
-    <p class="s3-muted">Each question leads to what we tried and found, then to what it changes in the plan.</p>
-    <div class="s3-flow">
-      <div class="s3-root">Can one source tree compile and run on both 2.13 and Scala 3?</div>
-      <div class="s3-trunk" data-draw="flow" data-source="investigation"></div>
-      <div class="s3-root">The plan: eight phases after dropping 2.12</div>
-    </div>
-  </section>
-
-  <section class="s3-card" id="cost" data-embeddable>
-    <h2 class="s3-h" id="cost-title">Where the cost is likely to fall</h2>
-    <p class="s3-muted">Shares are Claude's estimates for the whole monorepo, not measurements. Code that compiles but runs differently is sized up because hash order was the expensive tail of the move to 2.13. Hash order itself did not change in our checks.</p>
-    <p class="s3-lede"><b data-draw="early" data-source="cost" data-field="share">—</b> of the estimate can be worked off on 2.13, with lints and rewrites, before any Scala 3 build exists.</p>
-    <div class="s3-legend"><span><i class="s3-key s3-key-b"></i>Can start on 2.13 now</span><span><i class="s3-key s3-key-c"></i>Needs the Scala 3 build</span></div>
-    <div class="s3-map" data-draw="cost-map" data-source="cost"></div>
-    <div class="s3-scroll"><table class="s3-table" data-source="cost" data-row-key="factor">
-      <thead><tr><th data-field="factor">Factor</th><th data-field="share">Share, %</th><th data-field="basis">What we know</th><th data-field="action">What cuts it</th></tr></thead>
-      <tbody data-draw="cost-rows"></tbody></table></div>
-  </section>
-
-  <section class="s3-card" id="decisions" data-embeddable>
-    <h2 class="s3-h" id="decisions-title">Decisions to make</h2>
-    <div class="s3-scroll"><table class="s3-table" data-source="decisions" data-row-key="decision">
-      <thead><tr><th data-field="decision">Question</th><th data-field="suggestion">Suggestion</th><th data-field="affects">Affects</th></tr></thead>
-      <tbody data-draw="decisions-rows"></tbody></table></div>
-  </section>
-
-  <section class="s3-card" id="phases" data-embeddable>
-    <h2 class="s3-h" id="phases-title">Progress by phase</h2>
-    <div class="s3-scroll"><table class="s3-table" data-source="phases" data-row-key="phase">
-      <thead><tr><th data-field="phase">Phase</th><th data-field="status">Status</th><th data-field="outcome">Done when, or what it gives</th></tr></thead>
-      <tbody data-draw="phases-rows"></tbody></table></div>
-  </section>
-
+      </section>
+      <section class="s3-page" id="reference" hidden>
   <section class="s3-card" id="modules" data-embeddable>
     <h2 class="s3-h" id="modules-title">Scala 3 errors by module</h2>
     <p class="s3-muted">Compiled with 3.9.0 in migration mode against dependencies built with 2.13. The fixes port Logger and SourceLocation, and were measured only where those macros are used. For core and priql they also correct the IterableLike alias.</p>
@@ -160,18 +216,21 @@
     <p class="s3-muted">Checking stops before the later compiler phases, so more errors will follow: collections has one there. Most of those left in core and priql are in macro and reflection code. For priql only the figure after the fixes was measured. The dal and platform modules need sources that the public export lacks.</p>
   </section>
 
-  <section class="s3-card" id="plugin" data-embeddable>
-    <h2 class="s3-h" id="plugin-title">Entity plugin on a released compiler</h2>
-    <ul class="s3-list">
-      <li>The probe covers parameters, overloads, type parameters, traits, companions, separate compilation and the interactive compiler. It passes on 3.3.7, 3.9.0 and 3.10.1.</li>
-      <li>It relies on running a plugin phase before typer. The compiler allows this, but it is undocumented, so we want a test upstream.</li>
-      <li>In loom mode the agent supplies node behaviour when classes load. In the loom run, Scala 3 nodes were cached and ran concurrently, as on 2.13.</li>
-      <li>SimpleCalcs.scala, a real example entity, compiles unchanged on Scala 3. It gives the same 25 results as 2.13 under the real agent, including tweaks.</li>
-      <li>2.13 code can't yet tweak the properties of a Scala 3 entity.</li>
-      <li>Stored entities, nested entities, core built by Scala 3, and real Zinc or Metals are untested.</li>
-    </ul>
-  </section>
 
+  <section class="s3-card" id="gaps" data-embeddable>
+    <h2 class="s3-h" id="gaps-title">Incremental compilation gaps</h2>
+    <p class="s3-muted">Edits compared with a clean build on Scala 3.10.1 and Zinc 1.13.1. Stale means the incremental result was wrong.</p>
+    <div class="s3-scroll"><table class="s3-table" data-source="gaps" data-row-key="gap">
+      <thead><tr><th data-field="gap">Gap</th><th data-field="effect">Effect</th><th data-field="also_on_213">Also on 2.13</th><th data-field="state">State</th><th data-field="workaround">Until then</th></tr></thead>
+      <tbody data-draw="gaps-rows"></tbody></table></div>
+  </section>
+  <section class="s3-card" id="lints" data-embeddable>
+    <h2 class="s3-h" id="lints-title">Constructs to remove while still on 2.13</h2>
+    <p class="s3-muted">Counts are for nine modules here, not the monorepo.</p>
+    <div class="s3-scroll"><table class="s3-table" data-source="lints" data-row-key="construct">
+      <thead><tr><th data-field="construct">Construct</th><th data-field="kind">On Scala 3</th><th data-field="problem">What goes wrong</th><th data-field="found_by">Found by</th><th data-field="fix">Fix</th></tr></thead>
+      <tbody data-draw="lints-rows"></tbody></table></div>
+  </section>
   <section class="s3-card" id="syntax" data-embeddable>
     <h2 class="s3-h" id="syntax-title">What shared code can use</h2>
     <p class="s3-muted">Each snippet was compiled on 2.13.18, on 2.13.18 with -Xsource:3-cross, and on 3.9.0. The last column is a suggestion.</p>
@@ -188,31 +247,184 @@
       <tbody data-draw="policy-rows"></tbody></table></div>
   </section>
 
-  <section class="s3-card" id="risks" data-embeddable>
-    <h2 class="s3-h" id="risks-title">Main risks</h2>
-    <ul class="s3-list">
-      <li>Code that compiles on both but resolves a different implicit or type. Errors do not show this, so phase 7 compares what each compiler chose.</li>
-      <li>Type names that are stored or sent between processes. An obvious port changes some of them, so phase 2 records today's names first.</li>
-      <li>Loops that destructure a typed tuple. In one migration mode they compile, then throw where 2.13 skips the element.</li>
-      <li>PriQL queries that Scala 3 fails to rebuild. They still give the right answer, but filtering moves to the client. The node versions of query methods also need a design.</li>
-      <li>Processes on 2.13 and 3 exchanging serialized data or sharing persisted entities.</li>
-      <li>Third-party libraries with no Scala 3 build.</li>
-    </ul>
-  </section>
+      </section>
+    </div>
+    <aside class="s3-side" id="detail" aria-label="Selected item" hidden><div class="s3-card s3-detail" data-draw="detail" data-source="items links"></div></aside>
+  </div>
 </div>
 <script>
-dash.calc('ported', {
-  inputs: ['modules'],
-  title: 'Errors before and after the fixes',
-  description: 'Sums the modules measured both ways',
-  fn: (modules) => {
-    const m = modules.filter((r) => ![r.errors, r.after_port].some((v) => v === null || v === ''));
-    return [{before: m.reduce((a, r) => a + Number(r.errors), 0), after: m.reduce((a, r) => a + Number(r.after_port), 0)}];
+
+const S = window.s3 = {sel: null, trail: [], area: '', state: '', text: '', tab: 'map'};
+const $$ = (q) => [...document.querySelectorAll(q)];
+const KIND = {evidence: 'Tested', finding: 'Found', risk: 'Risk', work: 'Work', decision: 'Decision'};
+const AREAS = ['Nodes and entities', 'Queries', 'Reflection', 'Source code', 'Behaviour', 'Build', 'IDE and language'];
+const LEVEL = ['', 'Low', 'Medium', 'High'];
+const DATA = {modules: ['Errors by module', 'modules'], gaps: ['All incremental compilation gaps', 'gaps'], lints: ['All constructs and fixes', 'lints'], syntax: ['Syntax by compiler', 'syntax'], policy: ['Proposed feature limits', 'policy']};
+const ready = () => ['items', 'links'].every((k) => dash.data(k).status === 'ok');
+const failed = (...ids) => ids.some((k) => dash.data(k).status === 'error');
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined)); return e; };
+const score = (i) => Number(i.impact) * Number(i.likelihood);
+const tone = (i) => i.kind === 'finding' ? {Works: 'ok', Limits: 'warn', Blocks: 'bad'}[i.state] : i.kind === 'risk' ? (score(i) >= 6 ? 'bad' : score(i) >= 3 ? 'warn' : 'none') : i.kind === 'work' ? (i.state === 'Done' ? 'ok' : i.state === 'To do' || i.state === 'Proposed' ? 'none' : 'part') : i.kind === 'decision' ? 'ask' : 'test';
+const word = (i) => i.kind === 'risk' ? (score(i) >= 6 ? 'High' : score(i) >= 3 ? 'Medium' : 'Low') + ' risk' : i.kind === 'evidence' ? 'Tested' : i.kind === 'decision' ? 'Needs a decision' : {Works: 'Works', Limits: 'Works with limits', Blocks: 'Blocks the migration'}[i.state] || i.state;
+function mark(i) {
+  const t = tone(i), c = {ok: 'var(--color-ok)', warn: 'var(--color-warn)', bad: 'var(--color-bad)'}[t] || 'var(--color-fg-muted)';
+  const s = d3.create('svg').attr('class', 's3-mark').attr('viewBox', '0 0 16 16').attr('role', 'img').attr('aria-label', word(i));
+  const p = (d, fill) => s.append('path').attr('d', d).style('fill', fill ? c : 'none').style('stroke', fill ? 'none' : c).style('stroke-width', 1.8).style('stroke-linecap', 'round').style('stroke-linejoin', 'round');
+  if (t === 'ok') p('M3 8.5 6.5 12 13 4.5'); else if (t === 'warn') p('M8 2.5 14 13H2Z'); else if (t === 'bad') p('M8 1.5 14.5 8 8 14.5 1.5 8Z', true);
+  else if (t === 'test') p('M3 13V9M8 13V3M13 13V6'); else if (t === 'ask') p('M5.5 6a2.5 2.5 0 1 1 3.6 2.2C8.3 8.6 8 9 8 10M8 13v.1');
+  else { p('M8 2.5a5.5 5.5 0 1 0 .01 0Z'); if (t === 'part') p('M8 2.5a5.5 5.5 0 0 1 0 11Z', true); }
+  return s.node();
+}
+function choose(id, keepTrail) {
+  if (id && S.sel && id !== S.sel && !keepTrail) S.trail.push(S.sel);
+  if (!id) S.trail = [];
+  S.sel = id;
+  $$('.s3-side').forEach((e) => { e.hidden = !id; }); $$('.s3-split').forEach((e) => { e.classList.toggle('s3-open', !!id); });
+  for (const d of ['detail', 'graph', 'matrix', 'phases', 'decisions', 'evidence']) dash.draw(d);
+  dash.setLink(id ? 'i-' + id : S.tab);
+  const side = document.querySelector('.s3-side'), root = document.querySelector('.s3');
+  if (id && side && root.clientWidth < 1000) side.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: no-preference)').matches ? 'smooth' : 'auto'});
+}
+function open(tab) {
+  S.tab = tab;
+  $$('.s3-page').forEach((p) => { p.hidden = p.id !== tab; });
+  $$('.s3-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  dash.setLink(S.sel ? 'i-' + S.sel : tab);
+}
+$$('.s3-tab').forEach((b) => b.addEventListener('click', () => { if (S.sel) choose(null); open(b.dataset.tab); }));
+function node(i, note, idPrefix) {
+  const b = el('button', 's3-node', mark(i), el('span', '', i.title, note ? el('small', '', note) : null));
+  b.type = 'button'; b.dataset.id = i.id; if (idPrefix) b.id = idPrefix + i.id;
+  b.setAttribute('aria-pressed', String(S.sel === i.id));
+  b.addEventListener('click', () => choose(S.sel === i.id ? null : i.id));
+  return b;
+}
+function chain(id, links) {
+  const seen = new Set([id]);
+  for (const [a, b] of [['source', 'target'], ['target', 'source']]) {
+    const todo = [id];
+    while (todo.length) { const x = todo.pop(); for (const l of links) if (l[a] === x && !seen.has(l[b])) { seen.add(l[b]); todo.push(l[b]); } }
   }
+  return seen;
+}
+dash.draw('areas', (sel) => {
+  const g = dash.data('items'), have = new Set(g.status === 'ok' ? g.data.map((r) => r.area) : []);
+  sel.replaceChildren(new Option('All areas', ''), ...AREAS.filter((a) => have.has(a)).map((a) => new Option(a, a)));
+  sel.value = S.area; sel.onchange = () => { S.area = sel.value; if (S.sel) choose(null); else dash.draw('graph'); };
 });
-for (const k of ['before', 'after']) dash.draw(k, (el) => {
-  const g = dash.data('ported');
-  el.textContent = g.status === 'ok' && g.data.length ? d3.format(',')(g.data[0][k]) : '—';
+$$('#s3-search').forEach((e) => e.addEventListener('input', () => { S.text = e.value.trim().toLowerCase(); if (S.sel) choose(null); else dash.draw('graph'); }));
+$$('#s3-reset').forEach((b) => b.addEventListener('click', () => { S.area = S.state = S.text = ''; $$('#s3-search').forEach((e) => { e.value = ''; }); choose(null); dash.draw('areas'); dash.draw('counts'); }));
+$$('.s3-step[data-col]').forEach((b) => b.addEventListener('click', () => { S.col = b.dataset.col; $$('.s3-step[data-col]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); dash.draw('graph'); }));
+S.col = 'finding';
+
+const COUNTS = [['Works', 'findings work', (i) => i.kind === 'finding' && i.state === 'Works'], ['Limits', 'work with limits', (i) => i.kind === 'finding' && i.state === 'Limits'], ['Blocks', 'block the migration', (i) => i.kind === 'finding' && i.state === 'Blocks'], ['High', 'high risks', (i) => i.kind === 'risk' && score(i) >= 6], ['Decide', 'decisions waiting', (i) => i.kind === 'decision']];
+dash.draw('counts', (box) => {
+  const g = dash.data('items');
+  if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The findings could not be loaded.' : '—'; return; }
+  box.replaceChildren(...COUNTS.map(([key, label, test]) => {
+    const n = g.data.filter(test), b = el('button', 's3-count', mark(n[0] || g.data[0]), el('b', '', String(n.length)), label);
+    b.type = 'button'; b.id = 'count-' + key.toLowerCase(); b.setAttribute('aria-pressed', String(S.state === key));
+    b.addEventListener('click', () => { S.state = S.state === key ? '' : key; S.col = key === 'High' ? 'risk' : key === 'Decide' ? 'work' : 'finding'; choose(null); open('map'); $$('.s3-step[data-col]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.col === S.col))); dash.draw('counts'); });
+    return b;
+  }));
+});
+
+dash.draw('graph', (box) => {
+  if (!ready()) { box.textContent = failed('items', 'links') ? 'The map could not be loaded.' : '—'; return; }
+  const items = dash.data('items').data, links = dash.data('links').data, byId = new Map(items.map((i) => [i.id, i]));
+  let show;
+  if (S.sel && byId.has(S.sel)) show = chain(S.sel, links);
+  else {
+    const test = (COUNTS.find((c) => c[0] === S.state) || [])[2];
+    const hit = items.filter((i) => (!S.area || i.area === S.area) && (!test || test(i)) && (!S.text || [i.title, i.text, i.area, i.result, i.limits].join(' ').toLowerCase().includes(S.text)));
+    show = new Set(hit.map((i) => i.id));
+    // A filter keeps the direct neighbours, so that a match is never shown without its context.
+    if (test) for (const l of links) { if (hit.some((i) => i.id === l.source)) show.add(l.target); if (hit.some((i) => i.id === l.target)) show.add(l.source); }
+  }
+  box.dataset.focus = S.sel ? 'yes' : 'no';
+  const cols = [['evidence', 'What we tested'], ['finding', 'What we found'], ['risk', 'What could go wrong'], ['work', 'What to do']];
+  const nodes = new Map();
+  const grid = el('div', 's3-cols', ...cols.map(([kind, title]) => {
+    const col = el('div', 's3-col', el('div', 's3-colhead', title)); col.dataset.show = S.col === kind ? 'yes' : 'no';
+    const mine = items.filter((i) => show.has(i.id) && i.kind === kind);
+    for (const a of AREAS) {
+      const here = mine.filter((i) => i.area === a); if (!here.length) continue;
+      if (!S.sel) col.append(el('div', 's3-area', a));
+      for (const i of here) { const b = node(i, S.sel && kind === 'evidence' ? i.result : S.sel && kind === 'work' ? `Phase ${i.phase}, ${i.state.toLowerCase()}` : '', 'i-'); nodes.set(i.id, b); col.append(b); }
+    }
+    const ask = kind === 'work' ? items.filter((i) => i.kind === 'decision' && (show.has(i.id) || S.sel && links.some((l) => l.source === i.id && show.has(l.target)))) : [];
+    if (ask.length) { col.append(el('div', 's3-area', 'Decisions that affect this work'), ...ask.map((i) => { const b = node(i, '', 'i-'); nodes.set(i.id, b); return b; })); }
+    if (!mine.length && !ask.length) col.append(el('div', 's3-small', 'Nothing here'));
+    return col;
+  }));
+  const svg = d3.create('svg').attr('class', 's3-wires').attr('aria-hidden', 'true');
+  box.replaceChildren(svg.node(), grid);
+  const W = box.clientWidth, H = grid.offsetHeight, o = box.getBoundingClientRect();
+  if (!W) return;
+  svg.attr('width', W).attr('height', H);
+  const at = (e) => { const r = e.getBoundingClientRect(); return {l: r.left - o.left, r: r.right - o.left, y: r.top - o.top + r.height / 2}; };
+  const drawn = links.filter((l) => nodes.has(l.source) && nodes.has(l.target) && byId.get(l.source).kind !== 'decision');
+  const paths = svg.selectAll('path').data(drawn).join('path').attr('d', (l) => { const a = at(nodes.get(l.source)), b = at(nodes.get(l.target)), m = (b.l - a.r) / 2; return `M${a.r},${a.y}C${a.r + m},${a.y} ${b.l - m},${b.y} ${b.l},${b.y}`; });
+  const light = (id) => paths.attr('class', (l) => l.source === id || l.target === id ? 'on' : null);
+  light(S.sel);
+  for (const [id, b] of nodes) { b.addEventListener('pointerenter', () => light(id)); b.addEventListener('focus', () => light(id)); b.addEventListener('pointerleave', () => light(S.sel)); }
+});
+
+dash.draw('detail', (box) => {
+  if (!S.sel || !ready()) { box.textContent = '—'; return; }
+  const items = dash.data('items').data, links = dash.data('links').data, byId = new Map(items.map((i) => [i.id, i])), i = byId.get(S.sel);
+  if (!i) { box.textContent = 'This item no longer exists.'; return; }
+  const btn = (t, fn) => { const b = el('button', 's3-step', t); b.type = 'button'; b.addEventListener('click', fn); return b; };
+  const part = (title, ...kids) => el('div', '', el('h3', '', title), ...kids);
+  const state = el('div', 's3-tools', mark(i), el('span', 's3-small', [word(i), i.area, i.phase ? 'Phase ' + i.phase : ''].filter(Boolean).join(' · ')));
+  const kids = [el('div', 's3-top', el('span', 's3-small', KIND[i.kind]), el('div', 's3-steps', S.trail.length ? btn('Back', () => choose(S.trail.pop(), true)) : null, btn('Close', () => choose(null)))), el('h2', '', i.title), state];
+  if (i.result) kids.push(el('div', 's3-big', i.result));
+  kids.push(i.kind === 'decision' ? part('Suggestion', el('p', '', i.text)) : el('p', '', i.text));
+  if (i.kind === 'risk') kids.push(part('Claude\'s estimate', el('p', '', `${LEVEL[i.impact]} impact, ${LEVEL[i.likelihood].toLowerCase()} likelihood`)));
+  if (i.limits) kids.push(part('What this doesn\'t show', el('p', '', i.limits)));
+  const near = (a, b) => links.filter((l) => l[a] === i.id).map((l) => byId.get(l[b])).filter(Boolean);
+  const from = near('target', 'source'), to = near('source', 'target');
+  const group = (title, list) => list.length ? kids.push(part(title, ...list.map((x) => node(x, x.kind === 'evidence' ? x.result : x.kind === 'work' ? `Phase ${x.phase}, ${x.state.toLowerCase()}` : '')))) : 0;
+  group('Based on', from.filter((x) => x.kind === 'evidence')); group('Findings behind it', from.filter((x) => x.kind === 'finding')); group('Reduces these risks', from.filter((x) => x.kind === 'risk')); group('Waits on', from.filter((x) => x.kind === 'decision'));
+  group('Led to these findings', to.filter((x) => x.kind === 'finding')); group('Raises these risks', to.filter((x) => x.kind === 'risk')); group(i.kind === 'decision' ? 'Affects this work' : 'What to do about it', to.filter((x) => x.kind === 'work'));
+  if (DATA[i.data]) kids.push(btn(DATA[i.data][0], () => { choose(null); open('reference'); $$('#' + DATA[i.data][1]).forEach((e) => e.scrollIntoView({block: 'start'})); }));
+  if (i.command) kids.push(part('Run it, from scala3-migration', el('code', 's3-cmd', i.command)));
+  if (/^https:\/\//.test(i.url || '')) { const a = el('a', '', i.url.replace('https://', '')); a.href = i.url; a.target = '_blank'; a.rel = 'noopener'; a.style.overflowWrap = 'anywhere'; kids.push(part('More', a)); }
+  box.replaceChildren(...kids);
+});
+
+dash.draw('matrix', (box) => {
+  const g = dash.data('items');
+  if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The risks could not be loaded.' : '—'; return; }
+  const risks = g.data.filter((i) => i.kind === 'risk'), out = [];
+  for (const im of [3, 2, 1]) {
+    out.push(el('div', 's3-axis', LEVEL[im] + ' impact'));
+    for (const li of [1, 2, 3]) {
+      const here = risks.filter((r) => +r.impact === im && +r.likelihood === li), c = el('div', 's3-cellr', ...here.map((r) => node(r)));
+      const v = im * li; c.style.setProperty('--s3-heat', v >= 6 ? 'var(--color-bad)' : v >= 3 ? 'var(--color-warn)' : 'var(--color-fg-muted)'); c.style.setProperty('--s3-mix', v >= 9 ? '26%' : v >= 6 ? '16%' : v >= 3 ? '14%' : '8%');
+      c.dataset.name = `${LEVEL[im]} impact, ${LEVEL[li].toLowerCase()} likelihood`; if (!here.length) c.dataset.empty = ''; out.push(c);
+    }
+  }
+  out.push(el('div', 's3-axis'), ...[1, 2, 3].map((l) => el('div', 's3-axis', LEVEL[l] + ' likelihood')));
+  box.replaceChildren(el('div', 's3-matrix', ...out));
+});
+dash.draw('decisions', (box) => {
+  const g = dash.data('items');
+  if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The decisions could not be loaded.' : '—'; return; }
+  box.replaceChildren(...g.data.filter((i) => i.kind === 'decision').map((i) => node(i, 'Phase ' + i.phase)));
+});
+dash.draw('phases', (box) => {
+  const g = dash.data('items'), p = dash.data('phases');
+  if (g.status !== 'ok' || p.status !== 'ok') { box.textContent = failed('items', 'phases') ? 'The plan could not be loaded.' : '—'; return; }
+  box.replaceChildren(...p.data.map((r) => {
+    const n = parseInt(r.phase, 10), work = g.data.filter((i) => i.kind === 'work' && Number(i.phase) === n);
+    return el('div', 's3-phase', el('div', '', el('h3', '', r.phase), el('div', 's3-small', r.status)), el('div', '', el('p', 's3-muted', r.outcome), el('div', 's3-pair', ...work.map((i) => node(i, i.state)))));
+  }));
+});
+dash.draw('evidence', (box) => {
+  const g = dash.data('items');
+  if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The evidence could not be loaded.' : '—'; return; }
+  box.replaceChildren(...g.data.filter((i) => i.kind === 'evidence').map((i) => el('div', 's3-ev', node(i, i.area), el('div', '', i.result), el('div', 's3-small', i.limits))));
 });
 function rows(name, id, cols) {
   dash.draw(name, (el) => {
@@ -230,22 +442,6 @@ function rows(name, id, cols) {
     }));
   });
 }
-dash.draw('flow', (el) => {
-  const g = dash.data('investigation');
-  if (g.status !== 'ok') { el.textContent = g.status === 'error' ? 'This flowchart could not be loaded.' : '—'; return; }
-  const div = (cls, ...kids) => { const e = document.createElement('div'); e.className = cls; e.append(...kids); return e; };
-  const colors = {'Answered': 'var(--color-ok)', 'Partly answered': 'var(--color-warn)', 'Running': 'var(--color-fg-muted)'};
-  el.replaceChildren(...g.data.map((r) => {
-    const track = div('s3-track',
-      div('s3-box s3-box-q', r.question, div('s3-small', r.tried)),
-      div('s3-arrow'),
-      div('s3-box', div('s3-state', r.status), r.found),
-      div('s3-arrow'),
-      div('s3-box s3-box-so', r.so));
-    track.style.setProperty('--s3-state', colors[r.status] || 'var(--color-fg-muted)');
-    return track;
-  }));
-});
 {
   const arch = document.getElementById('arch'), play = document.getElementById('arch-play');
   const root = document.querySelector('.s3');
@@ -298,8 +494,6 @@ dash.draw('cost-map', (el) => {
   }
   el.append(tip);
 });
-rows('decisions-rows', 'decisions', ['decision', 'suggestion', 'affects']);
-rows('phases-rows', 'phases', ['phase', 'status', 'outcome']);
 rows('policy-rows', 'policy', ['feature', 'policy', 'reason']);
 rows('syntax-rows', 'syntax', ['feature', 'plain213', 'cross213', 'scala3', 'view']);
 document.querySelectorAll('.s3-key-a').forEach((e) => { e.style.background = 'var(--cds-chart-muted)'; });
@@ -336,4 +530,16 @@ dash.draw('modules-chart', (el) => {
     })
     .on('pointerleave', () => tip.style('display', 'none'));
 });
+
+rows('gaps-rows', 'gaps', ['gap', 'effect', 'also_on_213', 'state', 'workaround']);
+rows('lints-rows', 'lints', ['construct', 'kind', 'problem', 'found_by', 'fix']);
+{
+  const pages = $$('.s3-page').map((p) => p.id), go = () => {
+    const h = location.hash.slice(1);
+    if (h.startsWith('i-')) choose(h.slice(2), true); else if (pages.includes(h)) open(h);
+  };
+  go();
+  addEventListener('beforeprint', () => $$('.s3-page').forEach((p) => { p.hidden = false; }));
+  addEventListener('afterprint', () => open(S.tab));
+}
 </script>
