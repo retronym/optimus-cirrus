@@ -31,6 +31,10 @@ class Oops extends RuntimeException // 20403
 @SerialVersionUID(1L) case class Fixed(a: Int)
 class NotSerial(val a: Int)
 object Modules extends Serializable
+class DirectComparable(val a: String) extends AnyVal with Comparable[String] { def compareTo(b: String) = a.compareTo(b) } // 20412
+trait UniversalComparable[T] extends Any with Comparable[T]
+class ViaTrait(val a: String) extends AnyVal with UniversalComparable[String] { def compareTo(b: String) = a.compareTo(b) }
+class ViaOrdered(val a: String) extends AnyVal with Ordered[String] { def compare(b: String) = a.compareTo(b) }
 object Reflect {
   def tag[T: scala.reflect.runtime.universe.TypeTag](t: T) = t.toString // 20404
   def classTag[T: scala.reflect.ClassTag](t: T) = implicitly[scala.reflect.ClassTag[T]].runtimeClass

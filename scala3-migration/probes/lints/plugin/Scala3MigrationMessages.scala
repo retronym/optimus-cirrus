@@ -41,4 +41,7 @@ object Scala3MigrationMessages {
   val STACK_METHOD_NAME = Msg(
     20411,
     "The method name of a stack frame differs in Scala 3 for lambdas and local methods.")
+  val VALUE_CLASS_COMPARABLE = Msg(
+    20412,
+    "Scala 3 rejects value class %s because it extends Comparable directly. Extend Ordered, or a trait declared as `trait C[T] extends Any with Comparable[T]`.")
 }

@@ -1,7 +1,6 @@
-# split.py CORE_SRC PORT_SRC: give each Scala 2 macro its Scala 3 definition, in a copy of the sources.
+# split.py core CORE_SRC | split.py deps DEPS_SRC: give each Scala 2 macro its Scala 3 definition, in a copy of the sources.
 # In the migration these definitions belong in traits under version-specific folders; the signatures stay the same.
 import re, sys
-core, port = sys.argv[1] + '/scala/optimus/', sys.argv[2] + '/'
 def edit(path, *subs):
     t = open(path).read()
     for a, b in subs:
@@ -11,6 +10,45 @@ def edit(path, *subs):
     open(path, 'w').write(t)
 R = lambda s: re.compile(s, re.S)
 
+if sys.argv[1] == 'deps':
+  deps = sys.argv[2] + '/'
+  edit(deps + 'breadcrumbs/scala/optimus/breadcrumbs/Breadcrumbs.scala',
+    (R(r'  implicit def makeSourceLocation: BreadcrumbsSendLimit\.PublishLocation = macro sourceLocationMacroImpl.*?\n  }\n'),
+     '  implicit inline def makeSourceLocation: BreadcrumbsSendLimit.PublishLocation = ${ optimus.breadcrumbs.SourceLocationMacro.impl }\n'))
+  edit(deps + 'breadcrumbs/scala/optimus/breadcrumbs/Breadcrumbs.scala', (R(r'trait BreadcrumbRegistration \{.*$'), '''trait BreadcrumbRegistration {
+  inline def withRegistration[T](inline interestedIn: ChainedID)(inline block: T): T =
+    Breadcrumbs.registerInterest(interestedIn, BreadcrumbRegistrationMacro.trackingNodeID).deregister(block)
+  inline def withRootRegistration[T](inline block: T): T =
+    Breadcrumbs.registerInterest(BreadcrumbRegistrationMacro.trackingNodeID).deregister(block)
+}
+object BreadcrumbRegistration extends BreadcrumbRegistration
+'''))
+  edit(deps + 'utils/scala/optimus/utils/MiscUtils.scala',
+    # only the profiler and PriQL call these two
+    (R(r'  implicit def codeStringCandy.*?(?=  object Endoish \{)'), ''),
+    ('def so[T](t: T): Option[T] = macro EndoishMacros.condOption[T]', 'inline def so[T](inline t: T): Option[T] = if (b) Some(t) else None'),
+    ('def |>[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]', 'inline def |>[U](inline f: T => U): U = f(t)'),
+    ('def pipe[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]', 'inline def pipe[U](inline f: T => U): U = f(t)'),
+    ('def applyIf[U >: T](cond: Boolean)(f: T => U): U = macro EndoishMacros.applyIfCondImpl[T, U]', 'inline def applyIf[U >: T](inline cond: Boolean)(inline f: T => U): U = { val x = t; if (cond) f(x) else x }'),
+    ('def applyOr[U >: T](cond: Boolean)(f: T => U)(g: T => U): U = macro EndoishMacros.applyOrCondImpl[T, U]', 'inline def applyOr[U >: T](inline cond: Boolean)(inline f: T => U)(inline g: T => U): U = { val x = t; if (cond) f(x) else g(x) }'),
+    ('def applyIf[U >: T](cond: T => Boolean)(f: T => U): U = macro EndoishMacros.applyIfFuncImpl[T, U]', '@annotation.targetName("applyIfPredicate") inline def applyIf[U >: T](inline cond: T => Boolean)(inline f: T => U): U = { val x = t; if (cond(x)) f(x) else x }'),
+    ('def :?:[B >: A](b: Option[B]): List[B] = macro EndoishMacros.prependIfNotNone[B]', '@annotation.targetName("prependIfDefined") inline def :?:[B >: A](b: Option[B]): List[B] = if (b.isDefined) b.get :: l else l'),
+    ('def :?:[B >: A](b: B): List[B] = macro EndoishMacros.prependIfNotNull[B]', 'inline def :?:[B >: A](b: B): List[B] = if (b.asInstanceOf[AnyRef] ne null) b :: l else l'),
+    (R(r'    object EndoishMacros \{.*?\n    }\n(?=  }\n)'), ''))
+  edit(deps + 'utils/scala/optimus/utils/StringTyping.scala',
+    ('import scala.reflect.macros.whitebox\n', ''), (R(r'  private def getString.*?\n  }\n'), ''),
+    (R(r'  def methodFrameString\[X\]\(method: String\): String = macro .*?\n  }\n'), '  inline def methodFrameString[X](inline method: String): String = ${ StringTypingMacros.methodFrame[X](\'method) }\n'),
+    (R(r'  def objectMethodFrameString\[X\]\(obj: X, method: String\): String = macro .*?\n  }\n'), '  inline def objectMethodFrameString[X](obj: X, inline method: String): String = ${ StringTypingMacros.objectMethodFrame[X](\'method) }\n'))
+  edit(deps + 'utils/scala/optimus/utils/TypeClasses.scala',
+    ('def opt[T](t: => T): Option[T] = macro TypeClasses.macros.BooleanOps_opt[T]', 'inline def opt[T](inline t: T): Option[T] = if (_value) Some(t) else None'),
+    (R(r'object TypeClasses extends TypeClasses \{.*?\n}\n'), 'object TypeClasses extends TypeClasses\n'))
+  for p in ('utils/scala/optimus/utils/MiscUtils.scala', 'breadcrumbs/scala/optimus/breadcrumbs/Breadcrumbs.scala'):
+    t = open(deps + p).read(); t, n = re.subn(r'(?m)^ *import scala\.reflect\.macros.*\n', '', t); open(deps + p, 'w').write(t)
+  # dotc reports a use of the method at its own definition when it overrides another
+  edit(deps + 'collections/scala-2.13/optimus/collection/OSeq.scala', (R(r'  @compileTimeOnly\([^\n]*\n'), ''))
+  sys.exit()
+
+core = sys.argv[2] + '/scala/optimus/'
 PF = 'optimus.platform.internal.PartialFunctionMacro.toOpf'
 edit(core + 'platform/Async.scala',
   ('  def collect[B](pf: PartialFunction[A, B]): Option[B] =\n    macro optimus.platform.internal.PartialFunctionMacro.collectTransformOpt[A, B]',
@@ -43,7 +81,7 @@ edit(core + 'platform/relational/tree/TypeInfo.scala',
   (R(r'  final class SummonMacro\(.*?\n}\n\nobject TypeInfoCache'), '}\n\nobject TypeInfoCache'))
 t = open(core + 'platform/relational/tree/TypeInfo.scala').read()
 t, n = re.subn(r'(?m)^(?:private\[\w+\] )?object TypeInfo( extends [^{]*)?[ ]*\{', lambda m: 'object TypeInfo' + (m.group(1).rstrip() + ' with' if m.group(1) else ' extends') + ' TypeInfoMaterializer {', t); assert n == 1, n
-t = re.sub(r'(?m)^import scala\.reflect\.macros.*\n', '', t); open(core + 'platform/relational/tree/TypeInfo.scala', 'w').write(t)
+t = re.sub(r'(?m)^ *import scala\.reflect\.macros.*\n', '', t); open(core + 'platform/relational/tree/TypeInfo.scala', 'w').write(t)
 edit(core + 'platform/relational/tree/package.scala', ('import optimus.platform.relational.tree.TypeInfo.SummonMacro\n', ''), (R(r'def typeInfo\[T\]: TypeInfo\[T\] = macro SummonMacro\.summonMacro\[T\]'), 'inline def typeInfo[T]: TypeInfo[T] = ${ SummonMacro.impl[T] }'))
 edit(core + 'platform/relational/tree/MethodPosition.scala',
   ('import optimus.utils.MacroUtils.relativeSourcePath\n', ''), ('import scala.reflect.macros.whitebox.Context\n', ''),
@@ -62,32 +100,3 @@ edit(core + 'graph/diagnostics/ProfileUtil.scala',
   (R(r'\nprivate class ProfileUtilMacros.*$'), ''))
 edit(core + 'platform/pickling/PicklingReflectionUtils.scala',   # a cast to scala-reflect's internal types, which the shim does not have
   ('    import scala.reflect.internal.{Types => ITypes}\n', ''), ('    val internalType = tpe.asInstanceOf[ITypes#Type].underlying\n    internalType.asInstanceOf[Type]', '    tpe.underlying'))
-
-# macros that core calls in modules built by 2.13: those files are recompiled and put first on the class path
-edit(port + 'Breadcrumbs.scala',
-  (R(r'  implicit def makeSourceLocation: BreadcrumbsSendLimit\.PublishLocation = macro sourceLocationMacroImpl.*?\n  }\n'),
-   '  implicit inline def makeSourceLocation: BreadcrumbsSendLimit.PublishLocation = ${ optimus.breadcrumbs.SourceLocationMacro.impl }\n'))
-edit(port + 'Breadcrumbs.scala', (R(r'trait BreadcrumbRegistration \{.*$'), '''trait BreadcrumbRegistration {
-  inline def withRegistration[T](inline interestedIn: ChainedID)(inline block: T): T =
-    Breadcrumbs.registerInterest(interestedIn, BreadcrumbRegistrationMacro.trackingNodeID).deregister(block)
-  inline def withRootRegistration[T](inline block: T): T =
-    Breadcrumbs.registerInterest(BreadcrumbRegistrationMacro.trackingNodeID).deregister(block)
-}
-object BreadcrumbRegistration extends BreadcrumbRegistration
-'''))
-edit(port + 'MiscUtils.scala',
-  # only the profiler and PriQL call these two
-  (R(r'  implicit def codeStringCandy.*?(?=  object Endoish \{)'), ''),
-  ('def so[T](t: T): Option[T] = macro EndoishMacros.condOption[T]', 'inline def so[T](inline t: T): Option[T] = if (b) Some(t) else None'),
-  ('def |>[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]', 'inline def |>[U](inline f: T => U): U = f(t)'),
-  ('def pipe[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]', 'inline def pipe[U](inline f: T => U): U = f(t)'),
-  ('def applyIf[U >: T](cond: Boolean)(f: T => U): U = macro EndoishMacros.applyIfCondImpl[T, U]', 'inline def applyIf[U >: T](inline cond: Boolean)(inline f: T => U): U = { val x = t; if (cond) f(x) else x }'),
-  ('def applyOr[U >: T](cond: Boolean)(f: T => U)(g: T => U): U = macro EndoishMacros.applyOrCondImpl[T, U]', 'inline def applyOr[U >: T](inline cond: Boolean)(inline f: T => U)(inline g: T => U): U = { val x = t; if (cond) f(x) else g(x) }'),
-  ('def applyIf[U >: T](cond: T => Boolean)(f: T => U): U = macro EndoishMacros.applyIfFuncImpl[T, U]', '@annotation.targetName("applyIfPredicate") inline def applyIf[U >: T](inline cond: T => Boolean)(inline f: T => U): U = { val x = t; if (cond(x)) f(x) else x }'),
-  ('def :?:[B >: A](b: Option[B]): List[B] = macro EndoishMacros.prependIfNotNone[B]', '@annotation.targetName("prependIfDefined") inline def :?:[B >: A](b: Option[B]): List[B] = if (b.isDefined) b.get :: l else l'),
-  ('def :?:[B >: A](b: B): List[B] = macro EndoishMacros.prependIfNotNull[B]', 'inline def :?:[B >: A](b: B): List[B] = if (b.asInstanceOf[AnyRef] ne null) b :: l else l'),
-  (R(r'    object EndoishMacros \{.*?\n    }\n(?=  }\n)'), ''))
-edit(port + 'StringTyping.scala',
-  ('import scala.reflect.macros.whitebox\n', ''), (R(r'  private def getString.*?\n  }\n'), ''),
-  (R(r'  def methodFrameString\[X\]\(method: String\): String = macro .*?\n  }\n'), '  inline def methodFrameString[X](inline method: String): String = ${ StringTypingMacros.methodFrame[X](\'method) }\n'),
-  (R(r'  def objectMethodFrameString\[X\]\(obj: X, method: String\): String = macro .*?\n  }\n'), '  inline def objectMethodFrameString[X](obj: X, inline method: String): String = ${ StringTypingMacros.objectMethodFrame[X](\'method) }\n'))

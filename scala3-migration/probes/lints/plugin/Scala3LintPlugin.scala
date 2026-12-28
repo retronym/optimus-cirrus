@@ -229,6 +229,7 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
             if (cd.pos.isRange && !c.isLocalToBlock)
               serialFile.foreach(_.println(s"${cd.pos.start}\t$binaryName\t${unit.source.file.path}"))
           }
+          if (c.isDerivedValueClass) cd.impl.parents.filter(_.tpe.typeSymbol == ComparableClass).foreach(p => alarm(p.pos, VALUE_CLASS_COMPARABLE(c.name)))
           super.traverse(t)
         case Template(parents, self, _) =>
           // the parser has already replaced `_` by a fresh name

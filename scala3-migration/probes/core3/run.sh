@@ -10,7 +10,7 @@ P=$R/optimus/platform/projects; SC=$(dirname $H)/simplecalcs; SRC=$P/examples_pl
 mkdir -p $W/{plug,types,common2,common3,ref,refmain,s3,s3main}; echo "work dir $W"
 for m in entityagent stubs alarms annotations scala_compat collections spray_json stagingplugin core_macro inputs utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation; do D=$D$O/$m:; done
 TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar); J8=$(coursier fetch --intransitive org.scala-lang.modules:scala-java8-compat_3:1.0.2)
-D2=$O/core:$D$L2; D3=$C/out:$C/port:$C/compat:$C/shim:$D$TQ:$L3:$J8   # no scala-reflect in D3
+D2=$O/core:$D$L2; D3=$C/out:$(ls -d $C/deps/* | paste -sd:):$O/stubs:$O/inputs:$O/entityagent:$TQ:$L3:$J8   # no scala-reflect, and no Scala built by 2.13
 Y=-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq
 scalac() { $J/java -Xss8m -cp $L2 scala.tools.nsc.Main -nowarn -language:_ $Y "$@"; }
 dotc() { local l; l=$(mktemp $W/dotc.XXXX.log); $J/java -Xss8m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -language:implicitConversions "$@" > $l 2>&1 || { grep -v ^checking $l | head -${N:-40}; exit 1; }; }
