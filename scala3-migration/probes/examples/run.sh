@@ -3,7 +3,7 @@
 #   property infos   every one that either build creates, with its class and flags
 #   links            references that would fail when run
 #   output           what each program in apps.txt prints, against an in-memory DAL
-# Needs probes/platform-full built in $S3_WORK, and $REF_WORK and $J8 as there. Exits 0 if only the known difference is left.
+# Needs probes/platform-full built in $S3_WORK, and $REF_WORK and $J8 as there. Exits 0 if there is no difference.
 set -u; export PYTHONDONTWRITEBYTECODE=1; H=$(cd $(dirname $0) && pwd); X=${S3_WORK:?set S3_WORK to a scratch directory}/examples; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; fail=0
 python3 $H/build.py 213 & a=$!; python3 $H/build.py 3 -Ycheck:all > $X.log3 & b=$!; wait $a || exit 1; wait $b || { cat $X.log3; exit 1; }; tail -1 $X.log3
 ASM=$(tr : '\n' < $X/cp213 | grep '/asm' | paste -sd:)

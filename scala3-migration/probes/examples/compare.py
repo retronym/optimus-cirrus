@@ -8,11 +8,9 @@ def clean(v,n):
     t=open(f'{X}/run{v}/{n}.txt').read()
     for a,b in NOISE: t=re.sub(a,b,t)
     return t.split('\n')
-# Scala 3 infers Any as the row type of the table printer's implicit, so it prints no columns.
-KNOWN={'query-PrettyPrinter'}
 names=[l.split('|')[0].strip() for l in open(HERE+'/apps.txt') if l.strip() and l[0]!='#']; same=[]; out=''
 for n in names:
     a,b=clean('213',n),clean('3',n)
     if a==b: same.append((n,a[-2]))
     else: out+='\n'.join(difflib.unified_diff(a,b,n+' 2.13',n+' Scala 3',lineterm='',n=0))+'\n'
-write(X+'/diff.txt',out); print(f'{len(same)} of {len(names)} examples print the same; ending in an error on both: {[n for n,e in same if e!="exit 0"]}'); print(out[:4000]); sys.exit({n for n in names if n not in [m for m,_ in same]}!=KNOWN)
+write(X+'/diff.txt',out); print(f'{len(same)} of {len(names)} examples print the same; ending in an error on both: {[n for n,e in same if e!="exit 0"]}'); print(out[:4000]); sys.exit(len(same)!=len(names))

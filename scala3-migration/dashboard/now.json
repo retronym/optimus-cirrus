@@ -83,17 +83,25 @@
   "kind": "step",
   "step": "Example programs",
   "state": "Done",
-  "note": "45 of 46 runs print the same",
+  "note": "46 of 46 runs print the same",
   "item": "examples",
   "at": ""
  },
  {
   "kind": "step",
   "step": "Query.display",
-  "state": "Problem",
-  "note": "Cause found and fix designed; it waits for a decision",
+  "state": "Done",
+  "note": "Fixed, with 26 tests on both compilers",
   "item": "f-display",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Query.display prints its columns on Scala 3, and TypeInfo leaves out the _1 and _2 methods of case classes. 26 tests cover both on both compilers, and all example programs now print the same",
+  "item": "",
+  "at": "2026-12-28T11:51:16Z"
  },
  {
   "kind": "log",
@@ -182,13 +190,5 @@
   "note": "92 queries give the same results on priql built by either compiler. Porting the pivot table macros and writing up findings",
   "item": "",
   "at": "2026-12-28T04:53:40Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "2.13 priql builds as the reference, and its ordinary Scala 3 errors are fixed. Writing the Scala 3 query macros",
-  "item": "",
-  "at": "2026-12-28T04:38:40Z"
  }
 ]

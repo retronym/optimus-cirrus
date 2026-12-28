@@ -1,8 +1,8 @@
 # `Query.display` on Scala 3
 
-`Query.display(query)` compiles on Scala 3 without a warning and prints a table with no columns. `displayAsString`, `displaySafe`, `csvWrite` and the other methods that take a `Tabulator` do the same. This note explains why, compares the ways to fix it by what they ask of callers, and recommends one.
+Without the fix described here, `Query.display(query)` compiles on Scala 3 without a warning and prints a table with no columns. `displayAsString`, `displaySafe`, `csvWrite` and the other methods that take a `Tabulator` do the same. This note explains why, compares the ways to fix it by what they ask of callers, and says which one the code uses.
 
-**Recommendation:** add two implicit instances to `Formatters.scala` that ask for a `ClassTag` of the row type before its `TypeInfo`. No signature changes, no caller changes, and the 2.13 result stays the same.
+**The fix:** two implicit instances in `Formatters.scala` ask for a `ClassTag` of the row type before its `TypeInfo`. No signature changes, no caller changes, and the 2.13 result stays the same.
 
 ## Root cause
 
@@ -36,7 +36,7 @@ Small tests support this explanation:
 
 ## Options
 
-Each option was tried on 22 kinds of call with both compilers, using the real `Query` and `TypeInfo` types and a simplified `Tabulator`. The calls cover queries of classes, pairs and maps, joins, grouped queries, proxies, plain collections, helper methods and user-supplied instances. Today 17 of the 22 give a different result on Scala 3.
+Each option was tried on 22 kinds of call with both compilers, using the real `Query` and `TypeInfo` types and a simplified `Tabulator`. The calls cover queries of classes, pairs and maps, joins, grouped queries, proxies, plain collections, helper methods and user-supplied instances. Without a fix 17 of the 22 give a different result on Scala 3.
 
 | Option | Same result on both compilers | What callers notice |
 |---|---|---|
@@ -47,36 +47,35 @@ Each option was tried on 22 kinds of call with both compilers, using the real `Q
 
 Two further ideas do not work. An invariant `Tabulator` that finds the row through `S <:< Query[T]` leaves the same type open. Making `TypeInfo.ANY` non-implicit does not bring the columns back.
 
-## Recommendation
+## What the code does
 
-Option 1. Add an instance ahead of `staticTabulator`, and one ahead of `queryTabulator`, that take a `ClassTag` first and then call the existing one:
+Option 1. One instance comes ahead of `staticTabulator` and one ahead of `queryTabulator`. Each takes a `ClassTag` first and then calls the existing one:
 
 ```scala
 implicit def knownRowTabulator[Row](implicit rowClass: ClassTag[Row], info: TypeInfo[Row]): Tabulator[Iterable[Row]] =
   staticTabulator[Row](info)
 ```
 
-The existing instances stay as the fallback. A helper such as `def show[T: TypeInfo](q: Query[T])` has no class tag for `T`, and works through them as it does now.
+The existing instances stay as the fallback. A helper such as `def show[T: TypeInfo](q: Query[T])` has no class tag for `T`, and works through them as before.
 
-Both compilers use the same source, so it can land on 2.13 before the migration. It was tried on a copy of the real `Formatters.scala`: on 2.13 the `PrettyPrinter` example prints what it prints today, and on Scala 3 it prints the same rows and columns, for the plain and the grouped query. Scala 3 adds the extra columns described in the next section.
+Both compilers use the same source, and the output on 2.13 does not change, so this can land on 2.13 before the migration.
 
-**What it rests on.** The `ClassTag` is never used at run time; it is there to make Scala 3 settle the type. The language specification does not promise that. The compiler's source describes it as intended behaviour and has kept it for compatibility, but a later release could change it, and the failure would again be silent. So the change needs a test that compares printed columns on both compilers, and a comment that says why the parameter is there.
+**What it rests on.** The `ClassTag` is never used at run time; it is there to make Scala 3 settle the type. The language specification does not promise that. The compiler's source describes it as intended behaviour and has kept it for compatibility, but a later release could change it, and the failure would again be silent. `TabulatorTest` is there to catch that, so it has to run on both compilers.
 
 Option 2 is the better design if `Tabulator` is ever reworked, because it depends on nothing subtle. It is not worth breaking callers for now.
 
-## Also needed: `_1` and `_2` columns
+## `_1` and `_2` columns
 
-The same example shows a second difference that the empty tables had hidden. Scala 3 gives every case class public methods `_1`, `_2` and so on. `TypeInfo` treats public methods without parameters as properties, so a query of `Row(portfolio, quantity)` prints four columns on Scala 3: `_1`, `_2`, `portfolio`, `quantity`.
+Scala 3 gives every case class public methods `_1`, `_2` and so on. `TypeInfo` treats public methods without parameters as properties, so a query of `Row(portfolio, quantity)` would have four columns on Scala 3. This reaches further than `display`, because `TypeInfo.propertyNames` is what the rest of PriQL uses as the list of a row's fields.
 
-This reaches further than `display`, because `TypeInfo.propertyNames` is what the rest of PriQL uses as the list of a row's fields. The place to fix it is the property filter in `TypeInfoUtils`, which already leaves out other generated methods. It has to keep `_1` and `_2` for real tuples.
+`TypeInfoUtils` leaves these methods out. They remain properties of tuples, and of a class with a parameter of that name. The rule is the same on both compilers, so on 2.13 it also leaves out a `def _1` that someone wrote by hand in the body of a case class. This repository has none.
 
-## Plan
+## Tests
 
-1. TODO: add the two instances, with a test of the 22 kinds of call on both compilers.
-2. TODO: leave case class accessors out of `TypeInfo`'s properties, and compare `propertyNames` for a set of case classes on both compilers.
-3. TODO: in the monorepo, count contravariant type classes with the shape described under *What else is exposed*. A lint can find them.
+- `TypeInfoPropertiesTest` in `core` and `TabulatorTest` in `priql` have 26 tests of the columns for each kind of row, for `display`, `displaySafe` and CSV. `probes/display` runs them on both compilers. Without the two fixes, 20 of them fail on Scala 3 and none on 2.13.
+- All 46 runs of the example programs print the same on both compilers.
 
-## Not checked
+## Left to do in the monorepo
 
-- `csvWrite` and `displaySafe` use the same instances, but only `display` and `displayTo` were run.
-- How the monorepo uses `Tabulator`. Option 1 does not depend on it; options 2 and 3 do.
+- Count contravariant type classes with the shape described under *What else is exposed*. A lint can find them.
+- Look for a hand-written `_1` in the body of a case class.
