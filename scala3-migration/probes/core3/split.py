@@ -59,9 +59,9 @@ edit(core + 'platform/Async.scala',
   ('  def collect[B, That](pf: PartialFunction[A, B])(implicit cbf: BuildFrom[CC, B, That]): That =\n    macro PartialFunctionMacro.collectTransform[CC, A, B, That]',
    f'  inline def collect[B, That](inline pf: PartialFunction[A, B])(implicit cbf: BuildFrom[CC, B, That]): That =\n    collectPF[B, That]({PF}[A, B](pf))(cbf)'),
   ('  def collectFirst[B](pf: PartialFunction[A, B]): Option[B] =\n    macro PartialFunctionMacro.collectFirstTransform[CC, A, B]',
-   f'  inline def collectFirst[B](inline pf: PartialFunction[A, B]): Option[B] = collectFirstPF[B]({PF}[A, B](pf))'),
-  # needs 2.12 to be dropped: the other branch exists only for 2.12
-  ('if (scalaVersionRange("2.13:"): @staged) {', 'if (true) {'))
+   f'  inline def collectFirst[B](inline pf: PartialFunction[A, B]): Option[B] = collectFirstPF[B]({PF}[A, B](pf))'))
+# -Ycheck:all wrongly rejects this class, see ycheck/PrivateInner.scala
+edit(core + 'graph/experimental/ExperimentalAsyncIterator2.scala', ('private class BarrierNode', 'class BarrierNode'))
 rec = lambda name, u, r, m: (R(r'  def ' + name + r'\[U >: T\]\(pf: PartialFunction\[Throwable, ' + re.escape(u) + r'\]\): [^\n]*=\n    macro [^\n]*'),
    f'  inline def {name}[U >: T](inline pf: PartialFunction[Throwable, {u}]): {r} =\n    this.asInstanceOf[NodeTryImpl[T]].{m}[U]({PF}[Throwable, {u}](pf))')
 edit(core + 'platform/NodeResult.scala', rec('apply', 'U', 'U', 'recoverAndGetPF'), rec('getOrRecover', 'U', 'U', 'recoverAndGetPF'),

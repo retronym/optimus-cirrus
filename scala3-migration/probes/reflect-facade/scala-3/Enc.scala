@@ -61,12 +61,18 @@ object TagMacro:
       case NoPrefix() => report.errorAndAbort(s"No TypeTag for local type ${s.name}")
       case ThisType(_) => static(s.owner)
       case t => enc(t, env)
+    // The type parameter of a method is not a member of anything.
+    def bounds(t: TypeRef): TypeRepr = t.qualifier match
+      case NoPrefix() => t.typeSymbol.tree match
+        case TypeDef(_, b: TypeTree) => b.tpe
+        case TypeDef(_, b: TypeBoundsTree) => b.tpe
+      case q => q.memberType(t.typeSymbol)
     // A type parameter means nothing at run time without a tag for it.
     def param(t: TypeRef, env: List[TypeRepr]): Expr[Enc] =
       val tag = if t =:= TypeRepr.of[T] then None else t.asType match { case '[t0] => Expr.summon[universe.TypeTag[t0]] }
       tag match
         case Some(e) => '{ Enc.Splice($e) }
-        case None if isWeak => t.qualifier.memberType(t.typeSymbol) match
+        case None if isWeak => bounds(t) match
           case TypeBounds(l, h) => '{ Enc.Free(${ Expr(t.name) }, ${ enc(l, env) }, ${ enc(h, env) }) }
           case _ => '{ Enc.Free(${ Expr(t.name) }, Enc.Bottom, ${ enc(TypeRepr.of[Any], env) }) }
         case None => report.errorAndAbort(s"No TypeTag available for ${t.show}")

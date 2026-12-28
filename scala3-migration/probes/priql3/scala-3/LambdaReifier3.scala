@@ -279,9 +279,10 @@ class LambdaReifier3(using val q: Quotes) {
     case l: Lam => lambda(l.ps, l.body)
     case m: TupleMatch =>
       val t0 = ti(m.scrut.tpe); val args = TypeInfos.norm(m.scrut.tpe).typeArgs
-      '{ val x = ${ conv(m.scrut) }; ${
-        val e2 = m.binds.zipWithIndex.collect { case (Some(b), i) => b -> '{ ElementFactory.makeMemberAccess(x, new RuntimeFieldDescriptor($t0, ${ Expr(s"_${i + 1}") }, ${ ti(args(i)) })) } }
-        conv(m.body)(using env ++ e2) } }
+      let[RelationElement, RelationElement]("x", conv(m.scrut)) { x =>
+        val fields = m.binds.zipWithIndex.collect { case (Some(b), i) => b -> '{ ElementFactory.makeMemberAccess($x, new RuntimeFieldDescriptor($t0, ${ Expr(s"_${i + 1}") }, ${ ti(args(i)) })) } }
+        conv(m.body)(using env ++ fields)
+      }
     case i: IfI => '{ ElementFactory.condition(${ conv(i.c) }, ${ conv(i.a) }, ${ conv(i.b) }, ${ ti(t.tpe) }) }
     case c: Call => call(c)
     case i: Id if env.contains(i.sym) => env(i.sym)
@@ -293,7 +294,7 @@ class LambdaReifier3(using val q: Quotes) {
         case Nil => 
           val ms = Expr.ofList(a.members.map((v, _) => '{ new RuntimeFieldDescriptor(${ ti(aTpe) }, ${ Expr(v.name) }, ${ ti(v.tpt.tpe) }) }))
           '{ ElementFactory.makeNew(new RuntimeConstructorDescriptor(${ ti(aTpe) }), ${ Expr.ofList(done.reverse) }, $ms) }
-        case (v, r) :: rest => '{ val e: RelationElement = ${ conv(r)(using env) }; ${ go(rest, '{ e } :: done, env + (v.symbol -> '{ e })) } }
+        case (v, r) :: rest => let[RelationElement, RelationElement]("e", conv(r)(using env))(e => go(rest, e :: done, env + (v.symbol -> e)))
       }
       go(a.members, Nil, env)
     case s: Sel =>
@@ -315,10 +316,15 @@ class LambdaReifier3(using val q: Quotes) {
     if (NodeCalls.enabled && NodeCalls.in(e.orig)) '{ AsyncValueHolder.constant$NF(optimus.platform.asNode(() => ${ e.orig.asExpr }), ${ ti(e.tpe) }) }
     else '{ AsyncValueHolder.constant(() => ${ e.orig.asExpr }, ${ ti(e.tpe) }) }
   }
+  /** Binds a value for code that conv makes. Quotes can't do that: conv makes all of its code outside their splices. */
+  private def let[A: Type, B: Type](name: String, value: Expr[A])(body: Expr[A] => Expr[B]): Expr[B] = {
+    val v = Symbol.newVal(Symbol.spliceOwner, name, TypeRepr.of[A], Flags.EmptyFlags, Symbol.noSymbol)
+    Block(List(ValDef(v, Some(value.asTerm.changeOwner(v)))), body(Ref(v).asExprOf[A]).asTerm).asExprOf[B]
+  }
   private def lambda(ps: List[ValDef], body: IR)(using env: Map[Symbol, RE]): Expr[LambdaElement] = {
     def go(rest: List[ValDef], done: List[Expr[ParameterElement]], env: Map[Symbol, RE]): Expr[LambdaElement] = rest match {
       case Nil     => '{ ElementFactory.lambda(${ conv(body)(using env) }, ${ Expr.ofList(done.reverse) }) }
-      case p :: ps => '{ val pe: ParameterElement = ElementFactory.parameter(${ Expr(p.name) }, ${ ti(p.tpt.tpe) }); ${ go(ps, '{ pe } :: done, env + (p.symbol -> '{ pe })) } }
+      case p :: ps => let[ParameterElement, LambdaElement]("pe", '{ ElementFactory.parameter(${ Expr(p.name) }, ${ ti(p.tpt.tpe) }) })(pe => go(ps, pe :: done, env + (p.symbol -> pe)))
     }
     go(ps, Nil, env)
   }
