@@ -66,14 +66,14 @@
   "row": "Spike: can it work?",
   "step": "Stored entities",
   "state": "Done",
-  "note": "66 of 66 DAL results match",
+  "note": "78 of 78 DAL results match",
   "item": "dalroundtrip"
  },
  {
   "row": "Migration: the real work",
   "step": "0. Drop 2.12",
-  "state": "To do",
-  "note": "Agreed",
+  "state": "Done",
+  "note": "On this branch",
   "item": "tab:plan"
  },
  {
@@ -108,7 +108,7 @@
   "row": "Migration: the real work",
   "step": "5. Entity plugin",
   "state": "Started",
-  "note": "Keys, events, DAL, nesting",
+  "note": "All but the checks, in probes",
   "item": "w-plugin"
  },
  {
@@ -122,7 +122,7 @@
   "row": "Migration: the real work",
   "step": "7. Prove equivalence",
   "state": "Started",
-  "note": "Property infos compared",
+  "note": "Implicits, nodes, queries",
   "item": "w-equiv"
  },
  {

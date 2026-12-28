@@ -21,7 +21,9 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 - dotc drops `@node` from `val` getters, where the agent looks for it, so the plugin has to restore it.
 - A private node called through an `inline` method works, but such calls run one after another until the agent handles inline accessor names.
 - `probes/simplecalcs` compiles `SimpleCalcs.scala` unchanged on 3.9.0 and runs it under the real agent, on `core` built by 2.13. All 25 results match 2.13, including tweaks. 2.13 code can't yet tweak a Scala 3 entity's properties, because the property infos are private fields there; the plugin would have to make them public.
-- `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler. All 32 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
+- `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler, and an object that shares its name with an entity class. All 43 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
+- `probes/autoasync` covers collection methods whose closures call nodes, and methods with a variant that takes node functions. All 44 results match, and the same calls run in parallel, in order or as a node variant.
+- `probes/metadata` compiles a small module once and then three edits of it. The files that list its entities equal those of 2.13 after each step, and those of a clean build.
 - `probes/nested` covers entities inside classes, traits, case classes and package objects, and tweak handlers. All 55 results match, across separate compilation too, as do the 57 property infos and the metadata file. The outer instance counts towards equality, and all outer instances share one set of property infos, so a property tweak applies to every one of them.
 - `probes/platform3` takes 276 files (26,610 lines) from the dal, platform and profiler modules through every Scala 3 phase, with small source changes in 12 of them. Every reference in the class files resolves, except to two classes of the JDK's attach module, which the checker doesn't load. It then drives `ScenarioMap` from UI handlers on a dependency tracker, with the same 12 results as 2.13, including which nodes are recomputed.
 - `probes/stored` covers `@stored` entities, embeddables and the metadata files that list them. The repo's own naming tests run unchanged on a Scala 3 build: 194 of 198 names equal the golden files from 2.13, and the other four come from two types that Scala 3 infers differently. Property flags, stored values, equality and embeddable tags match too.
@@ -32,7 +34,7 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 
 `probes/zinc` also edits code that uses the plugin, under real Zinc: 10 of 11 cases rebuild correctly.
 
-Not shown: F-bounded entities, `@backed` vals with tweak handlers, child-to-parent properties, and Metals.
+Not shown: F-bounded entities, `@backed` vals with tweak handlers, and Metals.
 
 ### `core` and everything below it build and run on Scala 3
 
@@ -269,13 +271,14 @@ The loom compiler in the entity agent could write a local variable with a negati
 
 ## Phases
 
-### 0. Drop 2.12: TODO
+### 0. Drop 2.12: DONE here
 
-Frees the version-folder and `@staged` machinery for 2.13 and 3.
+Frees the version folders and the `@staged` machinery for 2.13 and 3.
 
-- Delete `scala-2.12/` (36 files, 4,687 lines) and fold `scala-2.13/` into the main folders.
-- Resolve the 2.13 branches of `@staged` conditions and `is212` checks in the plugins, `Async.scala` and `Typer.scala`.
-- Keep `optimus.scalacompat` and `scala212.DefaultSeq` as they are: user code depends on them, so removing them is separate work.
+- DONE: `scala-2.12/` is gone (36 files, 4,687 lines). So are the 2.12 branches in the plugins, `core` and `priql`, and the 2.13 migration checks that only ran on 2.12.
+- The `scala-2.13/` folders stay. Files that Scala 3 compiles unchanged can move to the main folders as each module is ported.
+- The rewriter in `stagingplugin` still has its 2.12 rules. Remove those when it gets rules for Scala 3.
+- `optimus.scalacompat` and `scala212.DefaultSeq` stay as they are: user code depends on them, so removing them is separate work.
 
 ### 1. Lints and common subset, on 2.13: STARTED
 
@@ -332,7 +335,7 @@ PriQL:
 - Implement the reifier with quotes: first normalise Scala 3 trees to the shapes scalac produces, then port the existing passes. Keep the runtime elements, binders and lambda compiler.
 - Warn on both compilers when a query is not reified. Do this on 2.13 first, to get a baseline from the monorepo.
 - Dump trees for a query corpus from both compilers and diff them. `QueryTreeComparer` ignores metadata, so it is not enough alone.
-- Pick the node version of a query method in a plugin phase after inlining, as 2.13 does after the macro expands (`AutoAsyncComponent.scala:1886`). Prototyped in `probes/priql/plugin`; the entity plugin still has to include it.
+- Pick the node version of a query method in a plugin phase after inlining, as 2.13 does after the macro expands (`AutoAsyncComponent.scala:1886`). DONE, as part of `AutoAsync` in `probes/plugin`.
 - Decide how `new { }` rows are supported.
 
 ### 5. Entity plugin for Scala 3, loom only: STARTED (probes)
@@ -344,9 +347,13 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - Late: `@loom` metadata from final names.
 - DONE: keys, indexes, events, embeddables, stored vals that load on demand, and the field layout that the pickler expects.
 - DONE: entities nested in classes, and tweak handlers with their checks.
-- Next: an entity object with an entity class of the same name, and node vals in entity objects. Then child-to-parent properties, which it does not detect. Metadata files are only right for a full compile, since the probe overwrites them.
-- Then `AutoAsync`, which is large but only needed for parallelism.
-- Reject `@loomOff` with an error.
+- DONE: entity objects that are also companions, and node vals in entity objects.
+- DONE: child-to-parent properties, read from either side in `probes/platform-full`.
+- DONE: the part of `AutoAsync` that decides what runs in parallel, 240 lines instead of 2,159. 2.13 also inlines `Option`, `Either`, `foreach` and `Map.getOrElse` so that no closure blocks a thread, which loom mode doesn't need. Its warnings stay with the 2.13 build while that compiles the same sources, and have to be ported before 2.13 goes.
+- DONE: `@loomOff` is an error.
+- DONE: loom metadata for lambdas that the compiler moves to an outer class.
+- Not ported: 2.13 makes a node of a default argument that calls nodes. On Scala 3 it stays an ordinary method, which gives the same value.
+- Not ported: `meta.json`, which holds the catalogue data of `@meta` annotations.
 - Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.
 
 Loom mode on 2.13 already skips the warnings for sync code calling async code (`AsyncGraphComponent.scala:652`). Decide whether Scala 3 restores them.
@@ -368,8 +375,7 @@ annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrum
 
 ### 7. Prove equivalence: TODO
 
-- Diff what each compiler resolved at each call site.
-- Diff node structure: which calls became nodes, and the `@loom` metadata per class.
+- STARTED: diff which implicits each compiler used, and which calls became nodes, in each class. `probes/calls` does both for the platform and the examples, and lists the known differences. The monorepo is next.
 - Diff the relational trees that PriQL builds, on queries from the monorepo. `probes/priql3/run.sh` does this for 126.
 - DONE: serialization between the two builds, in `probes/exchange`.
 - Find every place in the monorepo that stores Java-serialized objects or sends them to a process that is deployed separately. Each must flip together, or change format.
@@ -418,7 +424,7 @@ A backport also has to be supported by IntelliJ's Scala plugin and by every tool
 
 ## Future work
 
-- `LambdaReifier3` fails the compiler's `-Xcheck-macros` debugging check.
+- The tree checker of 3.9.0 wrongly rejects a private class used from a nested anonymous class (`probes/core3/ycheck`). `core` has one, so the probe drops its `private` before compiling with `-Ycheck:all`.
 - PriQL's compilation of code at runtime.
 - The REPL on Scala 3.
 - IDE support for members synthesized before typer.

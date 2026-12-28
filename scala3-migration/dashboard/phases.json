@@ -1,8 +1,8 @@
 [
  {
   "phase": "0. Drop 2.12",
-  "status": "Agreed, to do",
-  "outcome": "Version folders and @staged are free for 2.13 and 3"
+  "status": "Done on this branch",
+  "outcome": "The 2.12 folders and branches are gone. Version folders are free for 2.13 and 3"
  },
  {
   "phase": "1. Lints and common subset on 2.13",
@@ -27,7 +27,7 @@
  {
   "phase": "5. Entity plugin, loom only",
   "status": "First target met",
-  "outcome": "Entities with keys, indexes, references and events go to a DAL and come back the same. Entities inside classes and tweak handlers work too"
+  "outcome": "Entities with keys, indexes, links and events go to a DAL and come back the same. Entities inside classes, tweak handlers and automatic async work too"
  },
  {
   "phase": "6. Modules, bottom up",
@@ -37,7 +37,7 @@
  {
   "phase": "7. Prove equivalence",
   "status": "Started",
-  "outcome": "Resolved calls, nodes and query trees match between compilers. Property infos are compared already"
+  "outcome": "Implicits, nodes, property infos and query trees are compared for the public code. The monorepo is next"
  },
  {
   "phase": "8. User code, flip, de-cross",

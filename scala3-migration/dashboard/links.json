@@ -28,6 +28,34 @@
 "target": "f-links"
 },
 {
+"source": "exchange",
+"target": "f-serial"
+},
+{
+"source": "exchange",
+"target": "f-privatefield"
+},
+{
+"source": "calls",
+"target": "f-callsites"
+},
+{
+"source": "autoasync",
+"target": "f-autoasync"
+},
+{
+"source": "autoasync",
+"target": "f-bitset"
+},
+{
+"source": "autoasync",
+"target": "f-movedlambda"
+},
+{
+"source": "metadata",
+"target": "f-metadata"
+},
+{
 "source": "nested",
 "target": "f-nested"
 },
@@ -580,6 +608,30 @@
 "target": "w-agent"
 },
 {
+"source": "f-autoasync",
+"target": "w-plugin"
+},
+{
+"source": "f-movedlambda",
+"target": "w-plugin"
+},
+{
+"source": "f-bitset",
+"target": "w-lints"
+},
+{
+"source": "f-metadata",
+"target": "w-plugin"
+},
+{
+"source": "f-callsites",
+"target": "r-behaviour"
+},
+{
+"source": "f-callsites",
+"target": "w-equiv"
+},
+{
 "source": "f-nested",
 "target": "w-plugin"
 },
@@ -797,6 +849,14 @@
 },
 {
 "source": "f-names",
+"target": "w-lints"
+},
+{
+"source": "f-privatefield",
+"target": "r-mixed"
+},
+{
+"source": "f-privatefield",
 "target": "w-lints"
 },
 {
