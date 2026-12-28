@@ -27,6 +27,7 @@ A new lint should start as a warning with a count per module, become an error fo
 | `for ((a: T, b) <- xs)` with a pattern that can fail | Error, or `MatchError` in one migration mode, where 2.13 skips | New 20402: 0 hits | Quick fix: write `case` in the generator, which both compilers accept |
 | Override of a node with no result type | The type, and the node's property info, come from the parent | `-Xsource:3-cross` | Quick fix writes the type; 121 hits |
 | Query lambda that is not reified | The filter silently runs on the client | Alarm 101002, shown with `-P:staging:debug:true` | Rewrite the query |
+| Companion of a value class with side effects, such as `val suffix = config.getString(...)` in `Host` | `Host("x")` is a plain `new` on 2.13. Scala 3 calls the companion, so its fields are initialised much earlier, and a failure there breaks code that never used them | Not covered; found by the DAL round trip. A lint can list value class companions with a `val` that isn't a constant | `lazy val` |
 
 ## Does not compile, or fails at startup
 
@@ -53,5 +54,14 @@ A new lint should start as a warning with a count per module, become an error fo
 | `(x: @unchecked) match { case i: Array[Int] => new C(i): C[T] }` | Matching an array type tells Scala 3 nothing about `T` | Not covered; one place in `priql` | Name the type argument and cast |
 | Type names imported by two wildcards | Ambiguous, for example `Type` from both ASM and `scala-reflect` | Not covered | Hide one: `{Type => _, _}` |
 | Implicit found through a package prefix | Not found | `-Xsource:3`: 3 hits | Import it |
+| `x.foo = y`, where only an implicit class has `foo_=` | "Reassignment to val" | Not covered; 3 in `dal_client` | `x.foo_=(y)` |
+| Extension method called on a class that has a `private[pkg]` member of the same name | Scala 3 stops at the member it can't use | Not covered; 6 in `platform_profiler` and `dal_client` | Call the implicit class explicitly |
+| Case class that inherits a `copy` with default arguments | The generated `copy` clashes with it | Not covered; one in `dal_core` | Write a private `copy` |
+| `protected[x]` member that overrides or implements a `private[x]` one, or the reverse | The typer accepts it. A later phase finds that access got weaker, but only reports it under `-Ycheck:all` | Not covered; 8 in `dal_client` and `platform` | Use the same modifier on both |
+| Inherited method declared again without a body | Hides the concrete one, so `super.m` in a subclass fails | Not covered; 2 found | Delete the declaration |
+| `x.asInstanceOf[{ def m: T }].m` | Needs an import that 2.13 lacks | `-feature` lists structural calls | Java reflection |
+| `xs.minBy { case ... => n }` | Ambiguous `Ordering` when the result type is inferred | Not covered; one in `platform_profiler` | `minBy[Int]` |
+| `import u.{X => _}`, where `u` has no `X` | Error, even though the import only hides it | Not covered; needed for the reflection shim only | Delete the clause |
+| `scala.tools.nsc.interpreter`, `ToolBox` | No Scala 3 counterpart with the same API | New 20404 for the toolbox | Decide per use. Here: the profiler's console and one test utility |
 
 `-Xlint` as a whole gives a false error in `priql`; use `-Xlint:-missing-interpolator,_`.

@@ -236,5 +236,54 @@
   "problem": "Not found",
   "found_by": "-Xsource:3: 3 hits",
   "fix": "Import it"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Companion of a value class with fields that do work, such as reading configuration",
+  "problem": "Host(\"x\") is a plain new on 2.13. Scala 3 calls the companion, so its fields are initialised much earlier",
+  "found_by": "Not covered; found by the DAL test",
+  "fix": "lazy val"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x.foo = y, where only an implicit class has foo_=",
+  "problem": "\"Reassignment to val\"",
+  "found_by": "Not covered; 3 in dal_client",
+  "fix": "x.foo_=(y)"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Extension method with the name of a private[pkg] member",
+  "problem": "Scala 3 stops at the member it can't use",
+  "found_by": "Not covered; 6 in platform_profiler and dal_client",
+  "fix": "Call the implicit class explicitly"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Case class that inherits a copy with default arguments",
+  "problem": "The generated copy clashes with it",
+  "found_by": "Not covered; one in dal_core",
+  "fix": "Write a private copy"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "protected[x] member overriding a private[x] one, or the reverse",
+  "problem": "The typer accepts it. A later phase finds that access got weaker, but reports it only with -Ycheck:all",
+  "found_by": "Not covered; 8 in dal_client and platform",
+  "fix": "Use the same modifier on both"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Inherited method declared again without a body",
+  "problem": "Hides the concrete one, so super.m in a subclass fails",
+  "found_by": "Not covered; 2 found",
+  "fix": "Delete the declaration"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x.asInstanceOf[{ def m: T }].m",
+  "problem": "Needs an import that 2.13 lacks",
+  "found_by": "-feature lists structural calls",
+  "fix": "Java reflection"
  }
 ]

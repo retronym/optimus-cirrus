@@ -22,22 +22,22 @@
  {
   "phase": "4. Macros",
   "status": "Started",
-  "outcome": "Every macro in core and priql has a Scala 3 version, except the exception check on recover"
+  "outcome": "Every macro from core to the profiler has a Scala 3 version, except a few small ones and the exception check on recover"
  },
  {
   "phase": "5. Entity plugin, loom only",
   "status": "First target met",
-  "outcome": "SimpleCalcs.scala runs on a core built by Scala 3. Entity objects and stored entities work too. Keys, nested entities and events are next"
+  "outcome": "Entities with keys, indexes, references and events go to a DAL and come back the same. Nested entities and tweak handlers are next"
  },
  {
   "phase": "6. Modules, bottom up",
-  "status": "Probe done through priql",
-  "outcome": "priql, core and the 13 modules below it compile and run on Scala 3, and a third of the dal and platform files. The rest need internal sources"
+  "status": "Probe done through the profiler",
+  "outcome": "Everything from annotations to the profiler compiles on Scala 3, except code that needs internal sources"
  },
  {
   "phase": "7. Prove equivalence",
-  "status": "To do",
-  "outcome": "Resolved calls, nodes and query trees match between compilers"
+  "status": "Started",
+  "outcome": "Resolved calls, nodes and query trees match between compilers. Property infos are compared already"
  },
  {
   "phase": "8. User code, flip, de-cross",

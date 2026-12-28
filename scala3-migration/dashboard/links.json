@@ -48,6 +48,42 @@
 "target": "f-storednames"
 },
 {
+"source": "platformfull",
+"target": "f-dalbuild"
+},
+{
+"source": "platformfull",
+"target": "f-siflag"
+},
+{
+"source": "platformfull",
+"target": "f-deadcode"
+},
+{
+"source": "platformfull",
+"target": "f-export"
+},
+{
+"source": "platformfull",
+"target": "f-toolbox"
+},
+{
+"source": "platformfull",
+"target": "f-valuecompanion"
+},
+{
+"source": "dalroundtrip",
+"target": "f-dal"
+},
+{
+"source": "dalroundtrip",
+"target": "f-siflag"
+},
+{
+"source": "dalroundtrip",
+"target": "f-valuecompanion"
+},
+{
 "source": "platform3",
 "target": "f-export"
 },
@@ -420,6 +456,38 @@
 "target": "w-plugin"
 },
 {
+"source": "f-dal",
+"target": "w-plugin"
+},
+{
+"source": "f-dal",
+"target": "r-mixed"
+},
+{
+"source": "f-dal",
+"target": "w-equiv"
+},
+{
+"source": "f-siflag",
+"target": "r-behaviour"
+},
+{
+"source": "f-siflag",
+"target": "r-scope"
+},
+{
+"source": "f-siflag",
+"target": "w-equiv"
+},
+{
+"source": "f-deadcode",
+"target": "r-speed"
+},
+{
+"source": "f-deadcode",
+"target": "w-agent"
+},
+{
 "source": "f-links",
 "target": "r-scope"
 },
@@ -518,6 +586,22 @@
 {
 "source": "f-export",
 "target": "w-inventory"
+},
+{
+"source": "f-dalbuild",
+"target": "w-modules"
+},
+{
+"source": "f-dalbuild",
+"target": "w-macros"
+},
+{
+"source": "f-valuecompanion",
+"target": "r-behaviour"
+},
+{
+"source": "f-valuecompanion",
+"target": "w-lints"
 },
 {
 "source": "f-later",

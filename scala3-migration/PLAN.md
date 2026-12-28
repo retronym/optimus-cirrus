@@ -24,13 +24,14 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 - `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler. All 32 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
 - `probes/platform3` takes 276 files (26,610 lines) from the dal, platform and profiler modules through every Scala 3 phase, with small source changes in 12 of them. Every reference in the class files resolves, except to two classes of the JDK's attach module, which the checker doesn't load. It then drives `ScenarioMap` from UI handlers on a dependency tracker, with the same 12 results as 2.13, including which nodes are recomputed.
 - `probes/stored` covers `@stored` entities, embeddables and the metadata files that list them. The repo's own naming tests run unchanged on a Scala 3 build: 194 of 198 names equal the golden files from 2.13, and the other four come from two types that Scala 3 infers differently. Property flags, stored values, equality and embeddable tags match too.
+- `probes/platform-full` compiles all eight dal, platform and profiler modules, with keys, indexes, events and references between entities. See below.
 - **A missing piece of the plugin can give wrong numbers without an error.** 2.13 links the property of an overriding node to the ones it overrides. With those links left out, a tweak of the property in the parent class skips the subclass, and the program runs to the end. Each phase of the 2.13 plugin needs a test that compares results, not only one that compiles.
 - The interactive compiler fails if a plugin schedules against a phase it lacks, so the plugin offers only its first phase there.
 - Phases before typer work but are undocumented. We want a test or agreement upstream.
 
 `probes/zinc` also edits code that uses the plugin, under real Zinc: 10 of 11 cases rebuild correctly.
 
-Not shown: keys and indexes, writing entities to the DAL, F-bounded entities, and Metals. The DAL pickler can't be compiled here, and it reads fields that 2.13 calls `foo$impl` and Scala 3 calls `foo`.
+Not shown: F-bounded entities, tweak handlers, child-to-parent properties, and Metals.
 
 ### `core` and everything below it build and run on Scala 3
 
@@ -48,7 +49,20 @@ Some problems appear only after typechecking, so a typecheck is not enough to ca
 - **Overriding and erased signatures** are checked later: three classes failed there.
 - **javac rejects one class file.** Scala 3 writes an undeclared type variable into the signature of a method that takes a value class with a wildcard argument, `G[_]`. 3.10.1 does the same.
 
-Not shown: DAL, distribution, stored entities, and OBT's own tests. The Scala 3 partial-function macro does not yet reject handlers for exceptions that aren't referentially transparent, which 2.13 reports as error 71002.
+Not shown: distribution, and OBT's own tests. The Scala 3 partial-function macro does not yet reject handlers for exceptions that aren't referentially transparent, which 2.13 reports as error 71002.
+
+### The dal, platform and profiler modules build on Scala 3, and entities survive the DAL
+
+`probes/platform-full` takes all eight modules (129,000 lines) through every Scala 3 phase with `-Ycheck:all`. The public export lacks libraries and generated classes that they use, so code that 2.13 can't compile is cut from both builds: 9,776 lines, mostly protobuf conversions in `dal_core`. That part is unmeasured.
+
+- The rest needed edits in 46 files of the repo, which 2.13 also accepts, and Scala 3 versions of 25 files. Most of the 25 define macros. Others use the Scala 2 REPL or toolbox.
+- **Entities go to the DAL and come back the same.** The real resolver, picklers and serializers write entities and events to an in-memory server and read them again. What is stored is identical, and so are the queries sent, when references load, and lookups by key and index. `copyUnique`, `DAL.modify`, back references and tweakable functions also match: 66 of 66 results. Queries built by macros are barely covered: one index lookup and one rejected table scan.
+- A stored entity's fields and methods have the names and types that 2.13 gives them, which the pickler depends on. The one difference is intended: a val inherited from a trait gets a real field, where 2.13 keeps it in a node.
+- Of 208 property infos in the eight modules and `priql`, 206 have the same class and flags as on 2.13. The other two have types that depend on a parameter, for which the plugin uses the general class.
+
+**Compiling was not enough here either.** Several plugin bugs passed every phase and all earlier tests, and only showed when an entity was written or read. The worst was silent: the plugin did not pass on `@scenarioIndependent`, so about 100 nodes would have been cached once per scenario instead of once. The round trip saw it as two copies of one entity. Comparing the property infos of both builds then listed every case. It takes seconds and needs no tests, so it should run on every module.
+
+**The loom agent skipped methods.** scalac removes code that can't be reached, such as what follows a call that returns `Nothing`. Scala 3 leaves it in. The loom compiler rejected it, printed a message and left the method unoptimised. It now drops such code first.
 
 ### Loom nodes compiled by Scala 3 run
 
@@ -204,7 +218,7 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 - Of `core`'s 221, 179 were in files that define macros or use reflection.
 - Of `priql`'s 330, 37 are ordinary source errors. The rest are calls to Scala 2 macros, macro-supplied implicits, or files full of macros, which may hide more.
 - The alias is `IterableLike` in `scala_compat`, which passes `Any` where a type constructor is expected. It breaks `.apar` and `.aseq`, used in 154 files. `type AnyK[X] = Any` in its place compiles on both.
-- `dal_core` and everything above it need generated and internal sources that the public export lacks. 2.13 can compile about a third of the files in the dal, platform and profiler modules without them. Those gave 126 Scala 3 errors, all fixed. The rest is unmeasured, and is likely to hold more of the stored entity and DAL code.
+- `dal_core` and everything above it need generated and internal sources that the public export lacks. `probes/platform-full` cuts what depends on them.
 
 `priql`'s 742 is from the first build in `probes/priql3`, on the Scala 3 `core`. The first two counts stop at pickling, so later phases can add errors. The ported modules go through every phase. Nothing here measures silent changes in meaning.
 
@@ -299,8 +313,9 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - API, before typer: `Entity` parent, companion, `apply`, property infos, `@node` function types.
 - Code, after pickler: `$queued` and `$newNode` stubs, `@nodeLift` arguments and tweaks, val accessors, entity info.
 - Late: `@loom` metadata from final names.
-- Next: keys and indexes, entities nested in classes, an entity object with an entity class of the same name, and node vals in entity objects, which the probe rejects. Metadata files are only right for a full compile, since the probe overwrites them.
-- Then events, then `AutoAsync`, which is large but only needed for parallelism.
+- DONE: keys, indexes, events, embeddables, stored vals that load on demand, and the field layout that the pickler expects.
+- Next: entities nested in classes, an entity object with an entity class of the same name, node vals in entity objects, and tweak handlers, which the probe rejects. Then child-to-parent properties, which it does not detect. Metadata files are only right for a full compile, since the probe overwrites them.
+- Then `AutoAsync`, which is large but only needed for parallelism.
 - Reject `@loomOff` with an error.
 - Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.
 
@@ -310,7 +325,9 @@ Loom mode on 2.13 already skips the warnings for sync code calling async code (`
 
 DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in `probes/core3` and `probes/priql3`.
 
-- Next: the rest of the dal and platform modules, which need the generated and internal sources that the public export lacks.
+- DONE: the dal, platform and profiler modules, in `probes/platform-full`, except what needs sources that the public export lacks.
+- Next: that remainder, inside the monorepo.
+- Run `InfoCheck` on every module. It compares the property infos of the two builds.
 - Separate code that runs in the compiler from code that runs in production. The alarm catalogue, the staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path.
 - Run `LinkCheck` on every module while 2.13-built and Scala 3-built jars are mixed.
 - Move the macro definitions that `split.py` swaps in `probes/core3` and `probes/priql3` into version-specific folders.

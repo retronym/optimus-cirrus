@@ -58,16 +58,16 @@
  {
   "row": "Spike: can it work?",
   "step": "dal and platform",
-  "state": "Started",
-  "note": "276 files compile, a third",
-  "item": "platform3"
+  "state": "Done",
+  "note": "All 8 modules compile",
+  "item": "platformfull"
  },
  {
   "row": "Spike: can it work?",
   "step": "Stored entities",
-  "state": "Started",
-  "note": "Work, without keys or a DAL",
-  "item": "stored"
+  "state": "Done",
+  "note": "66 of 66 DAL results match",
+  "item": "dalroundtrip"
  },
  {
   "row": "Migration: the real work",
@@ -101,28 +101,28 @@
   "row": "Migration: the real work",
   "step": "4. Macros",
   "state": "Started",
-  "note": "core and priql",
+  "note": "Nearly all, in probes",
   "item": "w-macros"
  },
  {
   "row": "Migration: the real work",
   "step": "5. Entity plugin",
   "state": "Started",
-  "note": "First target met",
+  "note": "Up to keys, events, DAL",
   "item": "w-plugin"
  },
  {
   "row": "Migration: the real work",
   "step": "6. Port modules",
   "state": "Started",
-  "note": "Up to priql, in probes",
+  "note": "Up to the profiler, in probes",
   "item": "w-modules"
  },
  {
   "row": "Migration: the real work",
   "step": "7. Prove equivalence",
-  "state": "To do",
-  "note": "Calls, nodes, queries",
+  "state": "Started",
+  "note": "Property infos compared",
   "item": "w-equiv"
  },
  {

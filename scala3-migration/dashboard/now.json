@@ -49,19 +49,27 @@
  },
  {
   "kind": "step",
-  "step": "dal and platform files",
+  "step": "dal, platform, profiler",
   "state": "Done",
-  "note": "276 files compile, a third of them",
-  "item": "platform3",
+  "note": "All 8 modules compile",
+  "item": "platformfull",
   "at": ""
  },
  {
   "kind": "step",
-  "step": "Stored entities",
+  "step": "Entities through a DAL",
   "state": "Done",
-  "note": "194 of 198 names match, 4 explained",
-  "item": "stored",
+  "note": "66 of 66 results match",
+  "item": "dalroundtrip",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "All dal, platform and profiler modules compile on Scala 3. Entities written to a DAL and read back match 2.13 in 66 of 66 results.",
+  "item": "",
+  "at": "2026-12-28T07:34:11Z"
  },
  {
   "kind": "log",
