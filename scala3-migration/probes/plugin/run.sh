@@ -1,8 +1,8 @@
 # run.sh <scala version> [B|loom ...]: builds the plugin and runs every probe against a stock compiler
 V=$1; H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?set S3_WORK to a scratch directory}; mkdir -p $S/plug/empty; echo "object E" > $S/plug/empty/E.scala; cd $H
 export JAVA_HOME=~/.sdkman/candidates/java/21.0.12+1.1-tem; export PATH=$JAVA_HOME/bin:$PATH
-[ -s $S/plug/cp-$V ] || scala-cli compile --server=false -S 3.9.0 --dependency org.scala-lang:scala3-compiler_3:$V --print-class-path $S/plug/empty 2>/dev/null | tail -1 > $S/plug/cp-$V
-CP=$(cat $S/plug/cp-$V); O=$(mktemp -d $S/plug/run-$V-XXXX); mkdir -p $O/{plug,lib,a,b,la,lb}; echo "output: $O"
+[ -s $S/plug/classpath-$V ] || scala-cli compile --server=false -S $V --dependency org.scala-lang:scala3-compiler_3:$V --print-class-path $S/plug/empty 2>/dev/null | tail -1 > $S/plug/classpath-$V
+CP=$(cat $S/plug/classpath-$V); O=$(mktemp -d $S/plug/run-$V-XXXX); mkdir -p $O/{plug,lib,a,b,la,lb}; echo "output: $O"
 D(){ java -cp "$CP" dotty.tools.dotc.Main -color:never "$@"; }
 D -classpath "$CP" -d $O/plug src/EntityProbe.scala src/OptimusEntities.scala || exit 1
 cp res/plugin.properties $O/plug/
@@ -19,7 +19,8 @@ mkdir -p $O/{lil,liu,early,api,pa,il,iu,pb,ide,inc/1,inc/2,inc/3,inc/o}
 { sub "loom metadata, all phases checked"; X "" -P:entityprobe:loom -Ycheck:all -d $O/la user/A.scala > $O/la.log 2>&1 || grep -v '^checking' $O/la.log | head -20
 X ":$O/la" -P:entityprobe:loom -Ycheck:all -d $O/lb user/B.scala > $O/lb.log 2>&1 || grep -v '^checking' $O/lb.log | head -20
 X "" -P:entityprobe:loom -Ycheck:all -d $O/lil user/InlLib.scala > $O/lil.log 2>&1 && X ":$O/lil" -P:entityprobe:loom -Ycheck:all -d $O/liu user/InlUse.scala > $O/liu.log 2>&1 || grep -hv '^checking' $O/lil.log $O/liu.log | head -20
-D -classpath "$CP" -d $O/plug src/CheckLoom.scala; java -cp "$CP:$O/plug" probe.CheckLoom $O/la $O/lb; java -cp "$CP:$O/plug" probe.CheckLoom $O/lil $O/liu
+A=scala.tools.asm; case $CP in */asm-tree-*) A=org.objectweb.asm ;; esac; sed "s/scala.tools.asm/$A/" src/CheckLoom.scala > $O/CheckLoom.scala   # 3.10 uses stock ASM
+D -classpath "$CP" -d $O/plug $O/CheckLoom.scala; java -cp "$CP:$O/plug" probe.CheckLoom $O/la $O/lb; java -cp "$CP:$O/plug" probe.CheckLoom $O/lil $O/liu
 javap -p -v -cp $O/lb 'b.Main$' | grep -A8 'RuntimeInvisibleAnnotations' | grep -E 'lambdas|lcn'; javap -p -cp $O/lb 'b.Main$' | grep anonfun; } > $O/2.txt 2>&1 & wait
 cat $O/1.txt $O/2.txt
 { sub "pipelined: downstream sees only early TASTy"

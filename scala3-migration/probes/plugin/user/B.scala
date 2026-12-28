@@ -52,7 +52,7 @@ object Main {
 class Receivers[T <: Base](t: T) {
   def bounded = t.conc(1)
   def sub(s: Sub) = s.toVal + s.v
-  def mixed(m: Mix with Entity) = m.conc(2)
+  def mixed(m: Mix & Entity) = m.conc(2)
   def viaTrait(m: MixTop) = m.stacked(1)
   def inferred(b: Boolean, s: Sub) = (if (b) s else s: Base).conc(3)
 }

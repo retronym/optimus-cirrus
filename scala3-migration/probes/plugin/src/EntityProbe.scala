@@ -268,7 +268,7 @@ class Nodes(val api: ApiNames):
 
 /** What optimus_generatenodemethods does. foo$queued and foo$newNode are absent from TASTy and the API,
  *  but present on symbols loaded from earlier compilation runs. */
-class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, IdentityDenotTransformer, InfoTransformer:
+class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTransformer:
   self =>
   import tpd.*, nodes.*
   private val optimusEntities = new OptimusEntities(nodes)
@@ -277,7 +277,6 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, IdentityD
   override val runsAfter = Set("postInlining")
   override val runsBefore = Set("staging")
   override def changesMembers = true
-  override def transform(ref: SingleDenotation)(using Context): SingleDenotation = super[InfoTransformer].transform(ref)
 
   def transformInfo(tp: Type, sym: Symbol)(using Context): Type = tp match
     // Forcing annotations of the standard library from here is cyclic, and it has no nodes.
