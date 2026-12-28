@@ -1,11 +1,14 @@
-"""build3.py [dotc options]: compile the modules with Scala 3, from the sources that build213.py cut and scala-3.patch."""
+"""build3.py [dotc options]: compile the modules with Scala 3, from the shared sources that build213.py cut and those in scala-3/.
+scala-3.patch holds what depends on the reflection library, and one class that the public export lacks."""
 import sys,shutil
 from concurrent.futures import ThreadPoolExecutor
 from common import *
 for d in('src3','out3'): shutil.rmtree(f'{W}/{d}',ignore_errors=True)
-shutil.copytree(W+'/src213',W+'/src3')
+shutil.copytree(W+'/src213',W+'/src3',ignore=shutil.ignore_patterns('scala-2.13'))
+for mod in DEPS:
+    if os.path.isdir(f'{PROJECTS}/{mod}/src/main/scala-3'): shutil.copytree(f'{PROJECTS}/{mod}/src/main/scala-3',f'{W}/src3/{mod}/scala-3')
 for f in sources(W+'/src3'):
-    t=open(f).read(); n=t.replace('scala.reflect.runtime','optimus.reflect')
+    t=open(f).read(); n=t.replace('scala.reflect.runtime','optimus.reflect').replace('versionResolver.result\n','versionResolver.get\n')
     if n!=t: open(f,'w').write(n)
 r=subprocess.run(['patch','-p1','-s','-F3','-d',W+'/src3','-i',H+'/scala-3.patch'],capture_output=True,text=True)
 if r.returncode: sys.exit(r.stdout+r.stderr)

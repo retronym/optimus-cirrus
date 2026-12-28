@@ -21,7 +21,7 @@ class EntityProbe extends StandardPlugin:
     val api = if options.contains("optimus") then OptimusApi else ProbeApi
     val nodes = new Nodes(api)
     if ctx.mode.is(Mode.Interactive) then new AdjustAst(api) :: Nil
-    else new AdjustAst(api) :: new TypedChecks(nodes) :: new AutoAsync(nodes) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
+    else new AdjustAst(api) :: new TypedChecks(nodes) :: new LocationTags(nodes) :: new AutoAsync(nodes) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
 
 /** The names the plugin looks for and refers to. */
 trait ApiNames:
@@ -523,10 +523,11 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
    *  asks for the members, so this is only found out when the counterpart is used. */
   private class Counterpart(m: Symbol, suffix: String) extends entityprobe.LateInfo:
     def computeInfo(d: SymDenotations.SymDenotation)(using Context): Type = atPhase(self) {
+      val isDefault = m.name.is(DefaultGetterName) // dotc does not mark these as overriding
       // Also when m implements an abstract method without saying `override`. The counterparts of a @nodeSync method are written by hand.
-      if m.allOverriddenSymbols.exists(_.owner.info.decl(nameFor(m, suffix)).exists) then d.setFlag(Override)
+      if m.allOverriddenSymbols.exists(o => isDefault && isNode(o) || o.owner.info.decl(nameFor(m, suffix)).exists) then d.setFlag(Override)
       // foo overrides a method that is not a node, so nothing has foo$queued yet, but another trait may add one as well.
-      else if m.is(Override) then d.addAnnotation(Annotation(defn.UncheckedOverrideAnnot, m.span))
+      else if m.is(Override) || isDefault then d.addAnnotation(Annotation(defn.UncheckedOverrideAnnot, m.span))
       nodeInfo(m.info, suffix)
     }
 
@@ -579,7 +580,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
         }
       }
     }
-    if optimus then metadataFiles.add(cls)
+    if optimus then metadataFiles.add(cls, t)
     val t1 = if extra.isEmpty then t else cpy.Template(t)(body = t.body ++ extra.flatten)
     if !optimus then t1 else atPhase(self.next) {
       optimusEntities.sharedInfos(if optimusEntities.applies(cls) then optimusEntities.transformTemplate(t1, cls) else t1, cls) }
@@ -692,7 +693,7 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
               val m = s.symbol
               // Calls to inline accessors are left out, so they run one after another. The agent drops the class prefix from a
               // name before it adds $queued. Without the prefix, accessors of a class and its subclass could clash.
-              val isCall = isLibraryNode(m) || atPhase(ctx.base.typerPhase.next)(isDirect(m) && !isAsync(m)) || isSuperAccessor(m)
+              val isCall = isLibraryNode(m) || atPhase(ctx.base.typerPhase.next)(isDirect(m) && (!isAsync(m) || m.name.is(DefaultGetterName))) || isSuperAccessor(m)
               if !isCall then (if m.is(Method) then others += ((bin(recv), m.name.mangledString)))
               else
                 nodes += ((bin(recv), m.name.mangledString))

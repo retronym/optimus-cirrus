@@ -30,8 +30,8 @@ def build(mod):
     src=f'{W}/src213/{mod}'; out=f'{W}/out213/{mod}'; log=f'{W}/{mod}.cuts'; main=f'{PROJECTS}/{mod}/src/main'
     for d in(src,out): shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
     if os.path.exists(log): os.remove(log)
-    for f in subprocess.run(['git','-C',main,'ls-files'],capture_output=True,text=True).stdout.split():
-        if re.search(r'\.(scala|java)$',f) and 'Patch.java' not in f:
+    for f in subprocess.run(['git','-C',main,'ls-files','-co','--exclude-standard'],capture_output=True,text=True).stdout.split():
+        if re.search(r'\.(scala|java)$',f) and 'Patch.java' not in f and not f.startswith('scala-3/'):
             t=open(f'{main}/{f}').read()
             # Otherwise it is cut whole for one call to a method of a cut class.
             if f.endswith('/EmbeddablePicklers.scala'): t=t.replace('versionResolver.get\n','versionResolver.result\n')

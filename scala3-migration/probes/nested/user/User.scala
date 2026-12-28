@@ -1,5 +1,6 @@
 package enest
 import optimus.platform._
+import optimus.platform.annotations.withLocationTag
 import enest.Api._
 import optimus.platform.storable.Entity
 import Main.{infos, show}
@@ -29,6 +30,12 @@ object User {
     val y = ByName(1)
     show("lib: tweaks by name")((y.byName, y.byValue, y.twice, y.bound, y.sibling, y.inner, y.handled,
       `given`(Tweaks.byName(y.rate := y.other + 10))(`given`(y.other := 5)(y.rate)), `given`(Tweaks(y.rate := y.other + 10))(`given`(y.other := 5)(y.rate)), `given`(y.rate := y.other + 10)(`given`(y.other := 5)(y.rate))))
+    val q = Defaults(1); val r2 = new MoreDefaults
+    show("lib: default arguments")((q.add(1), q.add(1, 1), `given`(q.rate := 9)(q.add(1)), q.pair("x")(), `given`(q.rate := 9)(q.pair("x")()), r2.m(), (r2: PlainDefaults).m(), new EvenMoreDefaults().m(),
+      Defaults(), `given`(DefaultRates.start := 40)(Defaults())))
+    val c = Tagged(1); import Tags.text
+    show("lib: location tags")((c.made, c.tag, c.bare, c.option, c.list, c.block, c.node, text(c.tag.withDerivedTag()), TaggedObject.x, TaggedObject.y))
+    show("lib: location tags compared")((c.made == c.again, c.made == Tagged(1).made, c.made == Tagged(2).made))
     show("lib: in an object only")((Lib.Static(1).v, infos(Lib.Static(1))))
   }
   def main(args: Array[String]): Unit = { Main.main(args); run() }
@@ -48,3 +55,35 @@ object User {
   def total_:=(t: Int): Seq[Tweak] = Tweaks.byValue(rate := t - 1, other := 1)
   @node def handled: Int = `given`(total := 50) { sum }
 }
+
+@entity object DefaultRates { @node(tweak = true) def start: Int = 4 }
+@entity class Defaults(val n: Int = DefaultRates.start) {
+  @node(tweak = true) def rate: Int = n + 1
+  @node def add(x: Int, y: Int = rate): Int = x * 100 + y
+  @node def pair[T](x: T, y: Int = rate)(z: Int = y + rate): (T, Int) = (x, y * 100 + z)
+}
+trait PlainDefaults { def m(a: Int = 1): Int = a }
+class MoreDefaults extends PlainDefaults { override def m(a: Int = DefaultRates.start): Int = a * 10 }
+class EvenMoreDefaults extends MoreDefaults { override def m(a: Int = 3): Int = a * 100 }
+
+object Tags {
+  def text(t: LocationTag): String = (t.line, t.column, t.name.stripSuffix("$impl"), t.sourceFile.replaceAll(".*/", ""), t.containing, t.derivedTags.map(text), t.extraParams).toString
+  @withLocationTag def make[T](n: Int)(s: String): (Any, Int, String) = (null, n, s)
+  def make$LT[T](tag: LocationTag, n: Int)(s: String): (Any, Int, String) = (text(tag), n, s)
+  @withLocationTag def bare: Any = null
+  def bare(tag: LocationTag): Any = text(tag)
+  @withLocationTag def soft(n: Int): Any = null
+  def soft$LT(tag: LocationTag, n: Int): Any = text(tag)
+  def soft$nonRT(n: Int): Any = s"soft $n"
+}
+@entity class Tagged(val k: Int) {
+  val made: Any = Tags.make[Int](1)("s"); val again: Any = Tags.make[Int](1)("s")
+  val tag: LocationTag = LocationTag.getTag()
+  val bare: Any = Tags.bare
+  val option: Any = Option(3).map(i => (i, Tags.soft(i)))
+  val list: Any = List(1, 2).map(i => Tags.soft(i))
+  val block: Any = { val t = LocationTag.getTag(); Tags.text(t) }
+  @node val node: Any = Tags.soft(5)
+  override def toString: String = s"Tagged($k)"
+}
+@entity object TaggedObject { val x: Any = Tags.soft(3); def y: Any = Tags.soft(4) }

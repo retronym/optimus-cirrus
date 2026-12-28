@@ -43,7 +43,13 @@ object Main {
     show("replace")({ handle(map.updater.replace(Map(3 -> "z")).toHandlerResult); state })
     show("clear")({ handle(map.updater.clear.toHandlerResult); state })
     show("two maps are separate")({ val other = ScenarioMap.uniqueInstance[Int, String]; handle(other.updater.put(9, "x").toHandlerResult); (read(other.keySet), read(map.keySet)) })
+    show("maps in fields")({
+      val p = Pair(1); handle(p.a.updater.put(1, "x").toHandlerResult)
+      (read((p.a.keySet, p.b.keySet, Pair(1).a.keySet, Pair(2).a.keySet)), p.a == p.b, p.a == Pair(1).a, p.a == Pair(2).a) })
     tracker.dispose()
   }
   def main(a: Array[String]): Unit = { EvaluationContext.initializeWithoutRuntime(); run(); System.exit(0) }
 }
+
+/** The maps are told apart by the field that creates them. */
+@entity class Pair(val n: Int) { val a: ScenarioMap[Int, String] = ScenarioMap(); val b: ScenarioMap[Int, String] = ScenarioMap() }

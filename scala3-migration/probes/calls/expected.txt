@@ -1,13 +1,8 @@
-nodes | optimus/examples/highlighting/HighlightingExamples | calls MyEvent$.uniqueInstance$default$2 | 1 | 0
-nodes | optimus/examples/highlighting/MyEvent | calls package$.storeContext | 1 | 0
-nodes | optimus/examples/platform/DALExample | calls FooEvent$.uniqueInstance$default$1 | 1 | 0
 nodes | optimus/examples/platform/Foo | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform/Foo | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
-nodes | optimus/examples/platform/FooEvent | calls package$.storeContext | 1 | 0
 nodes | optimus/examples/platform/entities/FinancialYear | calls FinancialYear.holiday | 0 | 1
 nodes | optimus/examples/platform/entities/HolidayCurrency | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform/entities/HolidayCurrency | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
-nodes | optimus/examples/platform/entities/MyFinanceUtils | calls UpdateFinancial$.uniqueInstance$default$1 | 1 | 0
 nodes | optimus/examples/platform/entities/MyFinances | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform/entities/MyFinances | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
 nodes | optimus/examples/platform/entities/SimpleChildEntity | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
@@ -19,41 +14,30 @@ nodes | optimus/examples/platform/entities/SimpleIndexedEntity | calls PluginSup
 nodes | optimus/examples/platform/entities/SimpleParentEntity | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform/entities/SimpleParentEntity | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
 nodes | optimus/examples/platform/entities/SimpleParentEntity | calls SimpleParentEntity.child | 0 | 1
-nodes | optimus/examples/platform/entities/UpdateFinancial | calls package$.storeContext | 1 | 0
 nodes | optimus/examples/platform01/data/Animal | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform01/data/Animal | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
-nodes | optimus/examples/platform01/data/BiTemporalBehaviour | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
-nodes | optimus/examples/platform01/data/DALDebugTools | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
-nodes | optimus/examples/platform01/data/DefiningKeys | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
-nodes | optimus/examples/platform01/data/EntityIdentity | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
-nodes | optimus/examples/platform01/data/Events | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
 nodes | optimus/examples/platform01/data/ExampleSingleton | calls ExampleSingleton._utilFunc | 0 | 1
 nodes | optimus/examples/platform01/data/ExampleSingleton | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform01/data/ExampleSingleton | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
+nodes | optimus/examples/platform01/data/ExampleSingleton | calls SimpleEvent$.uniqueInstance$default$2 | 0 | 1
 nodes | optimus/examples/platform01/data/Person | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform01/data/Person | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
-nodes | optimus/examples/platform01/data/SaveEntitiesForNotifications | calls NotificationEvent$.uniqueInstance$default$2 | 1 | 0
-nodes | optimus/examples/platform01/data/SimpleFindByIndex | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
-nodes | optimus/examples/platform01/data/SimpleUpdate | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
+nodes | optimus/examples/platform01/data/SimpleFindByIndex | calls IndexFindImpl.$findByPropType | 0 | 1
+nodes | optimus/examples/platform01/data/SimpleFindByIndex | calls IndexPropertyInfo.$findByPropType | 1 | 0
 nodes | optimus/examples/platform01/data/Trade | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform01/data/Trade | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
 nodes | optimus/examples/platform01/data/TradeOperation | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform01/data/TradeOperation | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
-nodes | optimus/examples/platform01/data/UserDatabase | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
 nodes | optimus/examples/platform01/data/fornotifications/NotificationEntity1 | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform01/data/fornotifications/NotificationEntity1 | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
 nodes | optimus/examples/platform01/data/fornotifications/NotificationEntity2 | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform01/data/fornotifications/NotificationEntity2 | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
-nodes | optimus/examples/platform01/data/fornotifications/NotificationEvent | calls package$.storeContext | 1 | 0
-nodes | optimus/examples/platform02/graph/TargetIdentity | calls SimpleEvent$.uniqueInstance$default$2 | 1 | 0
 nodes | optimus/examples/platform03/relational/Data | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform03/relational/Data | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
 nodes | optimus/examples/platform03/relational/Employee | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examples/platform03/relational/Employee | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
 nodes | optimus/examplesrun/Rate | calls PluginSupport$.getEntityByKeyAtNow | 0 | 1
 nodes | optimus/examplesrun/Rate | calls PluginSupport$.getEntityByKeyAtNowOption | 0 | 1
-nodes | optimus/examplesrun/SetRate | calls package$.storeContext | 1 | 0
-nodes | optimus/examplesrun/WidenProperty | calls SetRate$.uniqueInstance$default$1 | 1 | 0
 nodes | optimus/graph/Child2ParentPropertyInfo0 | calls DALEntityResolver.getLinkedEntities | 0 | 1
 nodes | optimus/graph/Child2ParentPropertyInfo0 | calls DALEntityResolver.getLinkedEntities2 | 0 | 1
 nodes | optimus/graph/Child2ParentReallyNontweakablePropertyInfo | calls DALEntityResolver.getLinkedEntities | 0 | 1
@@ -88,6 +72,7 @@ implicits | optimus/examples/platform03/relational/SubQuery | STRING | 47 | 51
 implicits | optimus/examples/platform03/relational/UntypedQuery | ANY | 18 | 17
 implicits | optimus/examples/platform03/relational/UntypedQuery | BOOLEAN | 5 | 3
 implicits | optimus/graph/FlowNullException | format | 0 | 1
+implicits | optimus/graph/IndexMacros | summon | 0 | 1
 implicits | optimus/graph/diagnostics/pgo/DisableCache | format | 4 | 6
 implicits | optimus/graph/tracking/CleanupScheduler | format | 1 | 2
 implicits | optimus/graph/tracking/monitoring/DefaultQueueMonitor | format | 3 | 4
@@ -133,3 +118,4 @@ implicits | optimus/platform/util/html/TweakVal | defaultContents | 2 | 1
 implicits | optimus/platform/versioning/TypeInfoApiBase | object Option | 0 | 1
 implicits | optimus/platform/versioning/VersioningUtilsBase | object Option | 0 | 1
 implicits | optimus/profiler/ConfigMetricsDiff | format | 0 | 1
+implicits | optimus/profiler/ui/GraphConsoleInterpreter | augmentString | 2 | 0

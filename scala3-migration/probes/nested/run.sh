@@ -34,4 +34,4 @@ for f in sorted(a.rglob('*.json')):
     for e in y: e in x or print('  > ', e)
 PY
 grep -l 'safeTransform error' $W/*.raw && echo 'the agent failed on a class' && exit 1
-diff $W/a.txt $W/c.txt && [ $(wc -l < $W/a.txt) = 56 ] && echo 'identical, 56 results'
+diff $W/a.txt $W/c.txt && [ $(wc -l < $W/a.txt) = 59 ] && echo 'identical, 59 results'

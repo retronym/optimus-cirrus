@@ -23,4 +23,4 @@ OPENS="--add-exports java.base/jdk.internal.vm=ALL-UNNAMED --add-exports java.ba
 go() { timeout 60 $J/java -XX:+UseSerialGC -javaagent:$Q/agent.jar $OPENS -Doptimus.loom.transformations=true -Doptimus.loom.compiler.level=1 -Doptimus.graph.async.profiler=false -Doptimus.gthread.ideal=4 -cp $W/$1:$2 optimus.platform3test.Main > $W/$1.raw 2>&1; grep '^###' $W/$1.raw > $W/$1.txt; }
 go a $D2 & go c $D3 & wait
 grep -l 'safeTransform error' $W/*.raw && echo 'the agent failed on a class' && exit 1
-diff $W/a.txt $W/c.txt && [ $(wc -l < $W/a.txt) = 12 ] && echo 'ScenarioMap: identical, 12 results'
+diff $W/a.txt $W/c.txt && [ $(wc -l < $W/a.txt) = 13 ] && echo 'ScenarioMap: identical, 13 results'

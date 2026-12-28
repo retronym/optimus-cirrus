@@ -58,7 +58,7 @@ Not shown: distribution, and OBT's own tests. The Scala 3 partial-function macro
 
 `probes/platform-full` takes all eight modules (129,000 lines) through every Scala 3 phase with `-Ycheck:all`. The public export lacks libraries and generated classes that they use, so code that 2.13 can't compile is cut from both builds: 9,776 lines, mostly protobuf conversions in `dal_core`. That part is unmeasured.
 
-- The rest needed edits in 46 files of the repo, which 2.13 also accepts, and Scala 3 versions of 25 files. Most of the 25 define macros. Others use the Scala 2 REPL or toolbox.
+- The rest needed edits in the repo's own files, which 2.13 also accepts. Macros, and the few classes that drive the Scala 2 compiler or REPL, have a definition in `scala-2.13/` and one in `scala-3/`. Three files still change on the way, and all three wait for the reflection library.
 - **Entities go to the DAL and come back the same.** The real resolver, picklers and serializers write entities and events to an in-memory server and read them again. What is stored is identical, and so are the queries sent, when references load, and lookups by key and index. `copyUnique`, `DAL.modify`, back references and tweakable functions also match: 66 of 66 results. Queries built by macros are barely covered: one index lookup and one rejected table scan.
 - A stored entity's fields and methods have the names and types that 2.13 gives them, which the pickler depends on. The one difference is intended: a val inherited from a trait gets a real field, where 2.13 keeps it in a node.
 - Of 208 property infos in the eight modules and `priql`, 206 have the same class and flags as on 2.13. The other two have types that depend on a parameter, for which the plugin uses the general class.
@@ -267,6 +267,8 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 
 The loom compiler in the entity agent could write a local variable with a negative range, and the JVM then rejects the class. `MyFinanceUtils`, built by 2.13, failed to load. Fixed here.
 
+The 2.13 plugin has three bugs in the files that describe entities. It crashes on an entity trait that declares a field with personal data. It names a field inside an embeddable `home$impl.city` in the class that declares it, but `home.city` in a subclass. An incremental compile drops what `@meta` gives a package or a subclass. Scala 3 has none of the three; 2.13 is not fixed here.
+
 `TypeInfo.structuredPropertyNamesFilter` compares an ASM `Type` with the int constant `Type.VOID`, so the check is always true and void methods are not filtered. Scala 3 rejects the comparison. `Type.VOID_TYPE` looks like the intent.
 
 ## Phases
@@ -354,12 +356,14 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - DONE: the part of `AutoAsync` that decides what runs in parallel, 240 lines instead of 2,159. 2.13 also inlines `Option`, `Either`, `foreach` and `Map.getOrElse` so that no closure blocks a thread, which loom mode doesn't need. Its warnings stay with the 2.13 build while that compiles the same sources, and have to be ported before 2.13 goes.
 - DONE: `@loomOff` is an error.
 - DONE: loom metadata for lambdas that the compiler moves to an outer class.
-- Not ported: 2.13 makes a node of a default argument that calls nodes. On Scala 3 it stays an ordinary method, which gives the same value.
-- Not ported: `meta.json`, which holds the catalogue data of `@meta` annotations.
+- DONE: default arguments that call nodes are nodes themselves. Without that, scenario-independent code could take a tweakable value through a default argument with no warning.
+- DONE: the files that describe a module's entities hold the schema version, the fields with personal data, and the owners and catalogues that `@meta` gives. `probes/metadata` compares them with 2.13's, entry by entry.
+- DONE: `@withLocationTag`. `ScenarioMap()` in an entity compiled, and then threw "needs to be compiled with optimus plugin".
+- DONE: a search for more of that kind. `probes/calls` calls each method that only works when the plugin replaces the call, and looks in the class files of both builds for calls that were left.
 - DONE: by-name tweaks. `Tweaks.byName(a := b)` has to keep `b` as code, or a tweak that is used in a later scenario silently gets an old value.
-- DONE: the checks that stop wrong results, about 170 of the 241 errors that the 2.13 plugin can report. Both plugins take their messages and numbers from the same `alarms` sources. `probes/checks` holds 154 small programs; both compilers reject or warn about 151 of them with the same number. The platform, `priql` and the examples compile without a false error, and the warnings that are ported appear at the same lines as on 2.13, apart from two.
+- DONE: the checks that stop wrong results, about 170 of the 241 errors that the 2.13 plugin can report. Both plugins take their messages and numbers from the same `alarms` sources. `probes/checks` holds 156 small programs; both compilers reject or warn about 153 of them with the same number. The platform, `priql` and the examples compile without a false error, and the warnings that are ported appear at the same lines as on 2.13, apart from two.
 - The three other programs: Scala 3 reports a `def` that overrides a `val` itself, and `return` and reserved parameter names in nodes just work, because loom generates no class per node. User code can't use either while 2.13 compiles it.
-- Not ported: failures inside the 2.13 plugin's own phases, which don't apply; coding standards and API rules (`CodingStandards`, `GeneralAPICheck`, `OAPICheck`), which can become lint rules; `@meta`, location tags, full text search, and which types a projected index can hold. While 2.13 compiles the same sources it reports all of these. The last three have to be ported before it goes.
+- Not ported: failures inside the 2.13 plugin's own phases, which don't apply; coding standards and API rules (`CodingStandards`, `GeneralAPICheck`, `OAPICheck`), which can become lint rules; full text search, and which types a projected index can hold. While 2.13 compiles the same sources it reports all of these. The last two have to be ported before it goes.
 - Not ported: the 2.12 rewriter and position validator.
 
 Loom mode on 2.13 already skips the warnings for sync code calling async code (`AsyncGraphComponent.scala:652`). Decide whether Scala 3 restores them.
@@ -374,9 +378,8 @@ DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in
 - DONE: `TypeInfo` leaves out the `_1`, `_2` methods of case classes.
 - Next: that remainder, inside the monorepo.
 - DONE: `InfoCheck` on every module. Two of 208 property infos differ, harmlessly.
-- Separate code that runs in the compiler from code that runs in production. The alarm catalogue, the staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path.
-- DONE: the macros of `priql`, `core` and the modules below it have a definition in `scala-2.13/` and one in `scala-3/`. Both compilers build these modules from the repo's own sources, and only imports of `scala.reflect.runtime` still change on the way.
-- Next: the same for the 25 files that `probes/platform-full/scala-3.patch` changes in the dal, platform and profiler modules.
+- Separate code that runs in the compiler from code that runs in production. The staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path. The alarm catalogue has no such dependency on Scala 3 any more, and gives the macros of both compilers their messages.
+- DONE: every macro has a definition in `scala-2.13/` and one in `scala-3/`. Both compilers build all modules from the repo's own sources. What still changes on the way is runtime reflection: imports of `scala.reflect.runtime`, and three files in `platform` (`probes/platform-full/scala-3.patch`).
 
 annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
 

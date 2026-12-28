@@ -20,6 +20,10 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
   override val runsBefore = Set("posttyper")
   override def isEnabled(using Context) = nodes.optimus
 
+  override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    if getClassIfDefined("optimus.platform.async").exists then new DefaultArguments().annotate(units.filterNot(_.isJava))
+    super.runOn(units)
+
   override def run(using Context): Unit =
     val unit = ctx.compilationUnit
     if !unit.isJava && getClassIfDefined("optimus.platform.storable.Entity").exists then
@@ -47,6 +51,50 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
   private def kind(s: Symbol)(using Context) = if isEvent(s) then "@event" else "@entity"
   private def isVal(s: Symbol)(using Context) = s.isTerm && !s.isOneOf(Method | Mutable | Module)
   private def isCollection(tp: Type)(using Context) = tp.derivesFrom(defn.ArrayClass) || tp.derivesFrom(requiredClass("scala.collection.Iterable"))
+
+  private def isIndependent(s: Symbol)(using Context) = has(s, "scenarioIndependent", "scenarioIndependentInternal")
+  /** A call of a node that scenario-independent code cannot make. */
+  private def dependsOnScenario(s: Symbol)(using Context) =
+    isNode(s) && !isIndependent(s) && !has(s, "scenarioIndependentTransparent") && (isTweakable(s) || !isVal(s))
+
+  /** Makes the method behind a default argument that calls a node @async, so the callers do not wait for it on their thread, and the rules for
+   *  calls of nodes apply to it. This comes before pickling, so callers in other modules see it as well. */
+  private class DefaultArguments(using Context):
+    private val getters = collection.mutable.ListBuffer[DefDef]()
+    private object find extends TreeTraverser:
+      def traverse(t: Tree)(using Context) = t match
+        case d: DefDef if d.name.is(NameKinds.DefaultGetterName) && d.symbol.owner.isClass => getters += d
+        case _ => traverseChildren(t)
+
+    /** What the argument calls, apart from what it passes on as a closure or by name. */
+    private def calls(t: Tree): List[Symbol] = new TreeAccumulator[List[Symbol]] {
+      def apply(l: List[Symbol], t: Tree)(using Context) = t match
+        case Apply(f, args) => f.tpe.widen match
+          case mt: MethodType => args.zip(mt.paramInfos).foldLeft(apply(l, f)) { case (l, (a, p)) =>
+            if p.isInstanceOf[ExprType] || defn.isFunctionType(p) then l else apply(l, a) }
+          case _ => foldOver(l, t)
+        case t: RefTree if t.isTerm && t.symbol.exists => foldOver(t.symbol :: l, t)
+        case _ => foldOver(l, t)
+    }.apply(Nil, t)
+
+    def annotate(units: List[CompilationUnit]): Unit =
+      units.foreach(u => find.traverse(u.tpdTree))
+      // A default argument can use another one.
+      while getters.toList.count { d =>
+        val s = d.symbol
+        def overridden = s.owner.info.parents.iterator.map(p => s.matchingMember(p)).filter(m => m.exists && isNode(m)).take(1).toList
+        !isNode(s) && {
+          val called = calls(d.rhs)
+          val nodes = called.filter(isNode) match { case Nil => overridden; case found => found }
+          nodes.nonEmpty && {
+            def add(name: String) =
+              val c = requiredClass(s"optimus.platform.$name")
+              s.addAnnotation(Annotation(c, c.primaryConstructor.info.firstParamTypes.map(_ => Literal(Constant(false))), d.span))
+            add("async")
+            if !nodes.exists(dependsOnScenario) then add("scenarioIndependent")
+            if (nodes ++ called).exists(has(_, "impure", "aspirationallyimpure")) then add("impure")
+            true } }
+      } > 0 do ()
 
   private class Checker(using Context) extends TreeTraverser:
     override def traverse(tree: Tree)(using Context): Unit = tree match
@@ -219,7 +267,7 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
     private def checkMember(d: ValOrDefDef): Unit =
       val s = d.symbol
       val pos = d.namePos
-      if !d.span.isSourceDerived || s.is(Synthetic) || s.is(Param) then ()
+      if !d.span.isSourceDerived || s.is(Synthetic) || s.is(Param) || s.name.is(NameKinds.DefaultGetterName) then ()
       else
         if has(s, "entity") then alarm(ENTITY_WITH_WRONG_TYPE(), pos)
         if has(s, "event") then alarm(EVENT_WITH_WRONG_TYPE(), pos)
@@ -360,7 +408,6 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
     private var where = anywhere
     private def in(w: Where)(op: => Unit): Unit = { val saved = where; where = w; try op finally where = saved }
 
-    private def isIndependent(s: Symbol) = has(s, "scenarioIndependent", "scenarioIndependentInternal")
     private def callsItsArguments(s: Symbol) = has(s, "scenarioIndependentTransparent") ||
       s.is(Method) && s.fullName.toString.startsWith("scala.collection.") && s.info.paramInfoss.flatten.exists { p =>
         val tp = p.widenExpr.repeatedToSingle; defn.isFunctionType(tp) || tp.isRef(defn.PartialFunctionClass) }

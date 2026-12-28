@@ -326,6 +326,9 @@ class A { @node def b: Array[Int] = null }
 //// 22205 node calls an impure method
 object I { @impure def now: Int = 1 }
 @entity class A(val n: Int) { @node def b: Int = I.now + n }
+//// 22205 node takes a default argument that calls a node and an impure method
+object I { @impure def now: Int = 1; @node def b: Int = 1; def f(x: Int = now + b): Int = x }
+@entity class A(val n: Int) { @node def b: Int = I.f() + n }
 //// 22205 node calls an impure method in map
 object I { @impure def now(i: Int): Int = i }
 @entity class A(val n: Int) { @node def b: Seq[Int] = Seq(n).map(i => I.now(i)) }
@@ -335,6 +338,9 @@ object I { @impure def now(i: Int): Int = i }
 @entity class A(val n: Int) { @node def b: Int = n; @scenarioIndependent @node def d: Seq[Int] = Seq(1).map(i => i + b) }
 //// 12003 scenario-independent node calls an async method
 @entity class A(val n: Int) { @async def b: Int = n; @scenarioIndependent @node def d: Int = b }
+//// 12003 scenario-independent node takes a default argument that calls a tweakable node
+@entity object T { @node(tweak = true) def t: Int = 1; @scenarioIndependent @node def f(x: Int = t): Int = x }
+@entity class A(val n: Int) { @scenarioIndependent @node def d: Int = T.f() }
 //// 12004 entity constructor reads a tweakable node
 @entity object T { @node(tweak = true) def t: Int = 1 }
 @entity class A(val n: Int) { val b: Int = T.t }

@@ -139,10 +139,12 @@
 22202 | node overrides a plain def | reported | reported
 10601 | node returns an array | reported | reported
 22205 | node calls an impure method | reported | reported
+22205 | node takes a default argument that calls a node and an impure method | reported | reported
 22205 | node calls an impure method in map | reported | reported
 12002 | scenario-independent node calls one that is not | reported | reported
 12002 | scenario-independent node calls one that is not in map | reported | reported
 12003 | scenario-independent node calls an async method | reported | reported
+12003 | scenario-independent node takes a default argument that calls a tweakable node | reported | reported
 12004 | entity constructor reads a tweakable node | reported | reported
 29001 | exported plain method | reported | reported
 29002 | exported private node | reported | reported
