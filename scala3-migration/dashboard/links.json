@@ -28,6 +28,18 @@
 "target": "f-links"
 },
 {
+"source": "nested",
+"target": "f-nested"
+},
+{
+"source": "nested",
+"target": "f-handlertypes"
+},
+{
+"source": "nested",
+"target": "f-links"
+},
+{
 "source": "loom",
 "target": "f-loom"
 },
@@ -486,6 +498,22 @@
 {
 "source": "f-deadcode",
 "target": "w-agent"
+},
+{
+"source": "f-nested",
+"target": "w-plugin"
+},
+{
+"source": "f-handlertypes",
+"target": "w-plugin"
+},
+{
+"source": "f-handlertypes",
+"target": "w-lints"
+},
+{
+"source": "f-handlertypes",
+"target": "r-behaviour"
 },
 {
 "source": "f-links",

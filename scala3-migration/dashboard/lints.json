@@ -274,6 +274,13 @@
  },
  {
   "kind": "Won't compile or start",
+  "construct": "Tweak handler foo_:= whose result isn't exactly Seq[Tweak], or whose parameters differ from the node's",
+  "problem": "Compiles in loom mode on 2.13, then fails with NoSuchMethodError",
+  "found_by": "Not covered; 2.13 checks it only without loom",
+  "fix": "Correct the types"
+ },
+ {
+  "kind": "Won't compile or start",
   "construct": "Inherited method declared again without a body",
   "problem": "Hides the concrete one, so super.m in a subclass fails",
   "found_by": "Not covered; 2 found",

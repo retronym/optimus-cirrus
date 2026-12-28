@@ -108,7 +108,7 @@
   "row": "Migration: the real work",
   "step": "5. Entity plugin",
   "state": "Started",
-  "note": "Up to keys, events, DAL",
+  "note": "Keys, events, DAL, nesting",
   "item": "w-plugin"
  },
  {

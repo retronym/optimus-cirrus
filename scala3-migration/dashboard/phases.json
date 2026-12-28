@@ -27,7 +27,7 @@
  {
   "phase": "5. Entity plugin, loom only",
   "status": "First target met",
-  "outcome": "Entities with keys, indexes, references and events go to a DAL and come back the same. Nested entities and tweak handlers are next"
+  "outcome": "Entities with keys, indexes, references and events go to a DAL and come back the same. Entities inside classes and tweak handlers work too"
  },
  {
   "phase": "6. Modules, bottom up",

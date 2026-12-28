@@ -22,6 +22,7 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 - A private node called through an `inline` method works, but such calls run one after another until the agent handles inline accessor names.
 - `probes/simplecalcs` compiles `SimpleCalcs.scala` unchanged on 3.9.0 and runs it under the real agent, on `core` built by 2.13. All 25 results match 2.13, including tweaks. 2.13 code can't yet tweak a Scala 3 entity's properties, because the property infos are private fields there; the plugin would have to make them public.
 - `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler. All 32 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
+- `probes/nested` covers entities inside classes, traits, case classes and package objects, and tweak handlers. All 55 results match, across separate compilation too, as do the 57 property infos and the metadata file. The outer instance counts towards equality, and all outer instances share one set of property infos, so a property tweak applies to every one of them.
 - `probes/platform3` takes 276 files (26,610 lines) from the dal, platform and profiler modules through every Scala 3 phase, with small source changes in 12 of them. Every reference in the class files resolves, except to two classes of the JDK's attach module, which the checker doesn't load. It then drives `ScenarioMap` from UI handlers on a dependency tracker, with the same 12 results as 2.13, including which nodes are recomputed.
 - `probes/stored` covers `@stored` entities, embeddables and the metadata files that list them. The repo's own naming tests run unchanged on a Scala 3 build: 194 of 198 names equal the golden files from 2.13, and the other four come from two types that Scala 3 infers differently. Property flags, stored values, equality and embeddable tags match too.
 - `probes/platform-full` compiles all eight dal, platform and profiler modules, with keys, indexes, events and references between entities. See below.
@@ -31,7 +32,7 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 
 `probes/zinc` also edits code that uses the plugin, under real Zinc: 10 of 11 cases rebuild correctly.
 
-Not shown: F-bounded entities, tweak handlers, child-to-parent properties, and Metals.
+Not shown: F-bounded entities, `@backed` vals with tweak handlers, child-to-parent properties, and Metals.
 
 ### `core` and everything below it build and run on Scala 3
 
@@ -70,7 +71,7 @@ Not shown: distribution, and OBT's own tests. The Scala 3 partial-function macro
 
 The agent on this branch has the changes this needs: skip the forwarders Scala 3 adds for inherited trait nodes, which otherwise create a second node; follow boxing bridges to the lambda they wrap; accept both lambda naming schemes; and handle function types that aren't serializable.
 
-`run-gaps.sh` adds tweaks, `@async`, lambda serialization and virtual threads, all the same as 2.13. It also showed that by-name tweaks and tweak handlers failed in loom mode on 2.13 too; both are fixed here.
+`run-gaps.sh` adds tweaks, `@async`, lambda serialization and virtual threads, all the same as 2.13. It also showed that by-name tweaks and tweak handlers failed in loom mode on 2.13 too; both are fixed here. 2.13 also stops checking the types of a tweak handler in loom mode: one that returns `List[Tweak]`, which works without loom, or that takes the wrong type compiles and then fails with `NoSuchMethodError`. The Scala 3 plugin reports both; 2.13 still needs the check.
 
 Not shown: stored values, serialization between processes, and the site's own virtual thread helper script, which this repo lacks.
 
@@ -314,7 +315,8 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - Code, after pickler: `$queued` and `$newNode` stubs, `@nodeLift` arguments and tweaks, val accessors, entity info.
 - Late: `@loom` metadata from final names.
 - DONE: keys, indexes, events, embeddables, stored vals that load on demand, and the field layout that the pickler expects.
-- Next: entities nested in classes, an entity object with an entity class of the same name, node vals in entity objects, and tweak handlers, which the probe rejects. Then child-to-parent properties, which it does not detect. Metadata files are only right for a full compile, since the probe overwrites them.
+- DONE: entities nested in classes, and tweak handlers with their checks.
+- Next: an entity object with an entity class of the same name, and node vals in entity objects. Then child-to-parent properties, which it does not detect. Metadata files are only right for a full compile, since the probe overwrites them.
 - Then `AutoAsync`, which is large but only needed for parallelism.
 - Reject `@loomOff` with an error.
 - Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.
