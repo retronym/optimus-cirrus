@@ -30,6 +30,22 @@
 .s3-count { background:none; border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:8px 14px; text-align:left; cursor:pointer; display:flex; align-items:center; gap:10px; min-height:44px; }
 .s3-count b { font-family:var(--font-anthropic-serif); font-weight:400; font-size:28px; line-height:1; font-variant-numeric:tabular-nums; }
 .s3-count[aria-pressed="true"], .s3-step[aria-pressed="true"] { border-color:var(--s3-new); box-shadow:inset 0 0 0 1px var(--s3-new); }
+.s3-line { display:flex; flex-direction:column; gap:6px; }
+.s3-line h3 { margin:0; font-weight:var(--cds-font-weight-medium); }
+.s3-line + .s3-line { margin-top:var(--cds-gap-md); }
+.s3-line > div { display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:10px; }
+.s3-box { position:relative; text-align:left; border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:8px 10px; min-height:44px; cursor:pointer; background:none; font-size:var(--cds-font-size-caption) !important; line-height:1.3; }
+.s3-box b { display:block; font-weight:var(--cds-font-weight-medium); }
+.s3-box span { display:block; opacity:.85; }
+.s3-box[data-state="Done"] { background:var(--color-ok); border-color:var(--color-ok); color:var(--color-bg) !important; }
+.s3-box[data-state="Done"] span { opacity:1; }
+.s3-box[data-state="Started"] { background:color-mix(in srgb, var(--color-ok) 20%, var(--color-panel)); border-color:var(--color-ok); }
+.s3-box[data-state="Problem"] { background:color-mix(in srgb, var(--color-warn) 18%, var(--color-panel)); border-color:var(--color-warn); }
+.s3-box[data-state="Next"] { border:2px dashed var(--color-ok); padding:7px 9px; }
+@container (min-width:1000px) {
+  .s3-line > div { grid-template-columns:repeat(var(--s3-n),minmax(0,1fr)); }
+  .s3-box:not(:last-child)::after { content:""; position:absolute; left:calc(100% + 1px); top:50%; width:10px; border-top:2px solid var(--color-fg-muted); opacity:.5; }
+}
 .s3-tools { display:flex; flex-wrap:wrap; gap:var(--cds-gap-sm); align-items:center; }
 .s3-tools input { flex:1 1 180px; min-width:0; max-width:280px; min-height:40px; font-size:16px !important; background:var(--color-panel); border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:0 12px; box-sizing:border-box; }
 .s3-tools select { min-height:40px; }
@@ -115,6 +131,11 @@
     <h1 class="s3-title" id="top">Optimus can move to Scala 3, once reflection and incremental builds are fixed</h1>
     <p class="s3-lede">All of core now builds and runs on Scala 3, and small test programs give the same results from both compilers. Runtime reflection must go before any process can start on the new library, and Scala 3 incremental builds are not yet safe for a large monorepo.</p>
   </header>
+  <section class="s3-card" id="status" data-embeddable>
+    <h2 class="s3-h">Where we are</h2>
+    <div data-draw="timeline" data-source="timeline"></div>
+    <p class="s3-small">Solid green is done, pale green is started or prototyped. Orange is tested but needs fixes, dashed is under way now, and no fill is to do. Select a box for details.</p>
+  </section>
   <div class="s3-counts" data-draw="counts" data-source="items"></div>
   <nav class="s3-tabs" role="tablist" aria-label="Views">
     <button type="button" class="s3-tab" role="tab" id="tab-map" data-tab="map" aria-selected="true">Findings map</button>
@@ -454,6 +475,21 @@ dash.draw('decisions', (box) => {
   const g = dash.data('items');
   if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The decisions could not be loaded.' : '—'; return; }
   box.replaceChildren(...g.data.filter((i) => i.kind === 'decision').map((i) => node(i, 'Phase ' + i.phase)));
+});
+dash.draw('timeline', (box) => {
+  const g = dash.data('timeline');
+  if (g.status !== 'ok') { box.textContent = g.status === 'error' ? 'The timeline could not be loaded.' : '—'; return; }
+  const words = {Done: 'Done', Started: 'Started', Problem: 'Needs fixes', Next: 'In progress', 'To do': 'To do'};
+  box.replaceChildren(...d3.groups(g.data, (r) => r.row).map(([name, list]) => {
+    const line = el('div', '', ...list.map((r) => {
+      const b = el('button', 's3-box', el('b', '', (r.state === 'Done' ? '✓ ' : '') + r.step), el('span', '', r.note));
+      b.type = 'button'; b.dataset.state = r.state; b.setAttribute('aria-label', `${r.step}. ${words[r.state] || r.state}. ${r.note}`);
+      b.addEventListener('click', () => { if (r.item.startsWith('tab:')) { choose(null); open(r.item.slice(4)); } else choose(r.item); });
+      return b;
+    }));
+    line.style.setProperty('--s3-n', list.length);
+    return el('div', 's3-line', el('h3', 's3-small', name), line);
+  }));
 });
 dash.draw('phases', (box) => {
   const g = dash.data('items'), p = dash.data('phases');

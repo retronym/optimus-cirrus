@@ -1,0 +1,121 @@
+[
+ {
+  "row": "Spike: can it work?",
+  "step": "Loom nodes run",
+  "state": "Done",
+  "note": "14 of 14 results match",
+  "item": "loom"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Entity plugin works",
+  "state": "Done",
+  "note": "On released compilers",
+  "item": "plugin"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Queries match",
+  "state": "Done",
+  "note": "61 of 61 results",
+  "item": "priql"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Incremental builds",
+  "state": "Problem",
+  "note": "16 of 72 edits go wrong",
+  "item": "zinc"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Reflection shim",
+  "state": "Done",
+  "note": "2,646 of 2,747 classes match",
+  "item": "facade-scale"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "core runs",
+  "state": "Done",
+  "note": "58 of 58 results match",
+  "item": "core3"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Modules below core",
+  "state": "Next",
+  "note": "In progress",
+  "item": "w-modules"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "priql and stored entities",
+  "state": "To do",
+  "note": "Not on Scala 3 yet",
+  "item": "w-plugin"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "0. Drop 2.12",
+  "state": "To do",
+  "note": "Agreed",
+  "item": "tab:plan"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "1. Lints on 2.13",
+  "state": "Started",
+  "note": "11 lints prototyped",
+  "item": "w-lints"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "2. Replace reflection",
+  "state": "Started",
+  "note": "Shim and golden files",
+  "item": "w-facade"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "3. Build",
+  "state": "To do",
+  "note": "Both versions in OBT",
+  "item": "w-obt"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "4. Macros",
+  "state": "Started",
+  "note": "Prototypes",
+  "item": "w-macros"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "5. Entity plugin",
+  "state": "Started",
+  "note": "First target met",
+  "item": "w-plugin"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "6. Port modules",
+  "state": "Started",
+  "note": "core, in a probe",
+  "item": "w-modules"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "7. Prove equivalence",
+  "state": "To do",
+  "note": "Calls, nodes, queries",
+  "item": "w-equiv"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "8. Flip user code",
+  "state": "To do",
+  "note": "Then drop 2.13",
+  "item": "tab:plan"
+ }
+]
