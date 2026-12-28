@@ -246,10 +246,17 @@
  },
  {
   "kind": "Behaves differently",
-  "construct": "Contravariant type class whose instance needs another implicit for its type parameter, such as Tabulator",
+  "construct": "Contravariant type class whose generic instance needs an invariant implicit for the same type, such as Tabulator",
   "problem": "Scala 3 can infer Any for that parameter. Query.display then prints no columns",
   "found_by": "Not covered, by -Xsource:3-cross either",
-  "fix": "Make the type class invariant, or take the type from a value"
+  "fix": "Ask for a ClassTag of the type first, or make the type class invariant. See TABULATOR.md"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Reflection that treats every public method without parameters as a property",
+  "problem": "Scala 3 case classes also have _1, _2 and so on, so TypeInfo lists extra fields and Query.display prints extra columns",
+  "found_by": "Not covered; look for getMethods filtered by parameter count",
+  "fix": "Leave these names out, except on tuples"
  },
  {
   "kind": "Behaves differently",

@@ -109,6 +109,10 @@
 },
 {
 "source": "examples",
+"target": "f-accessors"
+},
+{
+"source": "examples",
 "target": "f-rows"
 },
 {
@@ -505,6 +509,18 @@
 },
 {
 "source": "f-display",
+"target": "w-priql"
+},
+{
+"source": "f-accessors",
+"target": "r-behaviour"
+},
+{
+"source": "f-accessors",
+"target": "w-lints"
+},
+{
+"source": "f-accessors",
 "target": "w-priql"
 },
 {

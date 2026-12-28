@@ -194,7 +194,8 @@ Not shown: the real binders and DAL, and `@reified`.
 
 - Two files needed an edit that 2.13 accepts. The `new { }` rows in queries got named types in a patch that only Scala 3 uses; 2.13 accepts it too.
 - **Scala 3 ignores `DelayedInit` without a warning.** `LegacyOptimusApp` depends on it, so the body of such an app would run before its command line is parsed. 34 of the 49 programs are such apps. A small plugin phase restores it; rewriting to `OptimusApp` with `run()` is better.
-- **`Query.display` loses its columns.** Its implicit is a contravariant type class, and Scala 3 infers `Any` as the row type. It compiles without a warning. This is the one run that prints something else. Not fixed.
+- **`Query.display` loses its columns.** Its implicit is a contravariant type class, and Scala 3 infers `Any` as the row type. It compiles without a warning. This is the one run that prints something else. Not fixed. [TABULATOR.md](TABULATOR.md) has the cause and the options.
+- **Case class rows gain `_1`, `_2` columns.** Scala 3 gives case classes these public methods, and `TypeInfo` takes them for properties. Not fixed.
 - `DAL.modify(x)(price = 5)` on a `Double`, and queries over an abstract row type, needed fixes in the ported macros.
 - An app that is the companion of its arguments class does not compile while `OptimusApp` has an implicit `manifest` member. It no longer has one.
 
@@ -343,7 +344,8 @@ DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in
 
 - DONE: the dal, platform and profiler modules, in `probes/platform-full`, except what needs sources that the public export lacks.
 - DONE: `examples_platform` and the talk, in `probes/examples`.
-- Make `Query.display` infer its row type on Scala 3.
+- Make `Query.display` infer its row type on Scala 3, as designed in [TABULATOR.md](TABULATOR.md).
+- Leave the `_1`, `_2` methods of case classes out of `TypeInfo`'s properties.
 - Next: that remainder, inside the monorepo.
 - Run `InfoCheck` on every module. It compares the property infos of the two builds.
 - Separate code that runs in the compiler from code that runs in production. The alarm catalogue, the staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path.
