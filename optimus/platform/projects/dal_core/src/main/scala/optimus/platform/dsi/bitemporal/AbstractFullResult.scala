@@ -11,7 +11,7 @@
  */
 package optimus.platform.dsi.bitemporal
 
-abstract class AbstractFullResult[T, R](val values: Iterable[T]) { _: R =>
+abstract class AbstractFullResult[T, R](val values: Iterable[T]) { this: R =>
   type PartialType <: AbstractPartialResult[T, R] with R
 
   def createPartial(batchSize: Int): Iterator[AbstractPartialResult[T, R] with R] = {

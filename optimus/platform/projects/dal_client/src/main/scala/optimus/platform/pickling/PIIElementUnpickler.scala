@@ -21,7 +21,6 @@ import optimus.scalacompat.collection._
 import scala.collection.compat._
 import java.util.concurrent.ConcurrentHashMap
 import scala.reflect.runtime.universe._
-import scala.reflect.runtime.universe.{Try => _}
 
 object PIIElementUnpickler {
   private val constructorCache = new ConcurrentHashMap[String, MethodMirror]()

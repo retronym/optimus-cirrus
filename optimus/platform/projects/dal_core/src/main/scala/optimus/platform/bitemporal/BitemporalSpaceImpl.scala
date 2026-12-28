@@ -96,7 +96,7 @@ abstract class AbstractBitemporalSpace[T](val latestTxTime: Option[Instant] = No
     // o/w if no such segment, valid until infinity.
     val rectOption = rects.find { vtf isBefore _.vtInterval.to }
 
-    def insert(vtt: Instant, curRect: Option[Rectangle[T]] = None) = item.toList flatMap { value =>
+    def insert(vtt: Instant, curRect: Option[Rectangle[T]] = None): List[UpdateAction[T]] = item.toList flatMap { value =>
       val nextRect = rects.find { r =>
         r.vtInterval.from == vtt && filter(r)
       }
@@ -139,7 +139,7 @@ abstract class AbstractBitemporalSpace[T](val latestTxTime: Option[Instant] = No
       }
     }
 
-    def updateAfter(after: Rectangle[T], validate: Boolean) = {
+    def updateAfter(after: Rectangle[T], validate: Boolean): List[UpdateAction[T]] = {
       if (after.vtInterval.from != ovtf)
         throw new BitemporalSegmentException(
           after,

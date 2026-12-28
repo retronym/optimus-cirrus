@@ -44,7 +44,7 @@ object LogIDMetadata {
       "ChainedID" -> JsString(chainedID.prettyPrint)
     )
 
-    s"[$MetadataKey: ${json.toString()}]"
+    s"[$MetadataKey: ${json.compactPrint}]"
   }
 
   def printAsJSON(chainedID: ChainedID): Unit =

@@ -15,7 +15,7 @@ import java.lang.ref.PhantomReference
 import scala.annotation.tailrec
 
 trait ObjectCounter[T] { counter =>
-  private val list = new SyncIntrusiveList[Ref](counter)
+  private val list: SyncIntrusiveList[Ref] = new SyncIntrusiveList[Ref](counter)
   private val rq = new ReferenceQueue[T]
   def onRelease(): Unit = () // override to hook releases
   private class Ref(referent: T) extends PhantomReference(referent, rq) with list.Linked {

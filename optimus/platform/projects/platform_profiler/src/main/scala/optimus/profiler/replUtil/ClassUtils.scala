@@ -32,7 +32,7 @@ object ClassUtils {
   implicit class ClassExtensionsForAny[A](val o: A) extends AnyVal {
     def asAny: Any = o.asInstanceOf[Any]
     def asAnyRef: AnyRef = o.asInstanceOf[AnyRef]
-    def clazz: Class[Any] = (if (o != null) o.getClass else classOf[Null]).ofAny // should work on nulls too
+    def clazz: Class[Any] = (if (o != null) o.getClass else classOf[Null]: Class[_]).ofAny // should work on nulls too
   }
 
   implicit class ClassExtensionsForClass[A](val c: Class[A]) extends AnyVal {

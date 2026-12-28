@@ -123,15 +123,15 @@ class Enum[T: TypeTag] {
     }
 }
 
-@JsonDeserialize(using = classOf[EnumDeserializer[_]])
-@JsonSerialize(using = classOf[EnumSerializer[_]])
+@JsonDeserialize(`using` = classOf[EnumDeserializer[_]])
+@JsonSerialize(`using` = classOf[EnumSerializer[_]])
 trait DefaultEnumJacksonBindings
 
 /**
  * This is a Jackson deserializer that deserializes an optimus.platform.util.Enum value from JSON/XML. You can use it to
  * annotate the sealed trait of the enum definition, for example,
  * {{{
- * @JsonDeserialize(using = classOf[EnumDeserializer[WeekDay]])
+ * @JsonDeserialize(`using` = classOf[EnumDeserializer[WeekDay]])
  * sealed trait WeekDay
  * object WeekDay extends Enum[WeekDay] {
  *   case object Mon extends WeekDay
@@ -148,7 +148,7 @@ trait DefaultEnumJacksonBindings
  * {{{
  * class Schedule {
  *   ...
- *   @JsonDeserialize(using = classOf[EnumDeserializer[WeekDay]])
+ *   @JsonDeserialize(`using` = classOf[EnumDeserializer[WeekDay]])
  *   val weekDay: WeekDay = WeekDay.Mon
  *   ...
  * }

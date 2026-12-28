@@ -94,7 +94,7 @@ object TraceEvent {
     def values = Map("event" -> name)
   }
 
-  sealed trait BackEndAware { _: Event =>
+  sealed trait BackEndAware { this: Event =>
     def backEnd: BackEnd
   }
 
