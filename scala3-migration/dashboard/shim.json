@@ -56,8 +56,8 @@
  },
  {
   "need": "Use from several threads",
-  "on_scala_3": "tasty-query can report a class missing. Needs its fix, or a lock",
-  "state": "Works with limits"
+  "on_scala_3": "One query at a time, as in scala-reflect, because tasty-query can report a class missing otherwise",
+  "state": "Works"
  },
  {
   "need": "reflectClass, reflectConstructor",

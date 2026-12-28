@@ -1,11 +1,11 @@
 # run.sh: compile the repo's DAL schema code against scala-reflect (2.13) and against the TASTy facade (3.9.0), changing
-# only its imports and two lines that Scala 3 rejects for other reasons, and compare what it says about the same classes. The third run has the facade read 2.13's class files.
+# only two lines that Scala 3 rejects for other reasons, and compare what it says about the same classes. The third run has the facade read 2.13's class files.
 H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; R=$(git -C $H rev-parse --show-toplevel); W=$(mktemp -d $S/facade.XXXX); J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin/java
 A=$S/corpus/out213/annotations; L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp)
 TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar)
 mkdir $W/{src,2,3,f3,m2,m3,s2,s3}
 for f in $R/optimus/platform/projects/platform/src/main/scala/optimus/platform/util/dalschema/*.scala; do
-  sed -E 's/scala\.reflect\.runtime/optimus.reflect/g; /import optimus.scalacompat.collection/d
+  sed -E '/import optimus.scalacompat.collection/d
     s/TypeClassInfo private \(/TypeClassInfo (/; s/\{ s: Symbol =>/{ (s: Symbol) =>/' $f > $W/src/$(basename $f); done
 M=$R/optimus/platform/projects/reflect/src/main
 two() { $J -Xss8m -cp $L2 scala.tools.nsc.Main -nowarn -usejavacp -language:_ "$@"; }
@@ -20,7 +20,7 @@ three -classpath $W/f3:$TQ:$JU:$L3 -d $W/t3 $M/../test/scala/optimus/reflect/*.s
 wait; for r in 2 3; do grep -q "^OK" $W/loader$r.txt || { echo "class loader test $r failed"; cat $W/loader$r.txt; exit 1; }; done
 for r in 2 3; do [ -s $W/$r.txt ] || { echo "run $r produced nothing"; tail -5 $W/$r.err 2>/dev/null; exit 1; }; done
 $J -cp $W/s3:$W/m2:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Dump > $W/32.txt 2> $W/32.err
-echo "work dir $W"; echo "== changes to the schema code: $(grep -rhc 'optimus.reflect' $W/src | paste -sd+ | bc) import lines"
+echo "work dir $W"
 echo "== $(wc -l < $W/2.txt) answers; facade on Scala 3 classes: $(diff $W/2.txt $W/3.txt | grep -c '^<') differ"; diff $W/2.txt $W/3.txt | grep '^[<>]'
 echo "== facade on 2.13 classes: $(diff $W/2.txt $W/32.txt | grep -c '^<') differ"; diff $W/2.txt $W/32.txt | grep '^[<>]'
 echo "== $(wc -l < $W/ops2.txt) operations the schema code does not use: $(diff $W/ops2.txt $W/ops3.txt | grep -c '^<') differ"; diff $W/ops2.txt $W/ops3.txt | grep '^[<>]'

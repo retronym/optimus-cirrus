@@ -376,6 +376,10 @@
 "target": "f-race"
 },
 {
+"source": "shimrace",
+"target": "f-race"
+},
+{
 "source": "zinc",
 "target": "f-zinc"
 },

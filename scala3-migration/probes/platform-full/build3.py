@@ -8,7 +8,7 @@ shutil.copytree(W+'/src213',W+'/src3',ignore=shutil.ignore_patterns('scala-2.13'
 for mod in DEPS:
     if os.path.isdir(f'{PROJECTS}/{mod}/src/main/scala-3'): shutil.copytree(f'{PROJECTS}/{mod}/src/main/scala-3',f'{W}/src3/{mod}/scala-3')
 for f in sources(W+'/src3'):
-    t=open(f).read(); n=t.replace('scala.reflect.runtime','optimus.reflect').replace('versionResolver.result\n','versionResolver.get\n')
+    t=open(f).read(); n=t.replace('versionResolver.result\n','versionResolver.get\n')
     if n!=t: open(f,'w').write(n)
 r=subprocess.run(['patch','-p1','-s','-F3','-d',W+'/src3','-i',H+'/scala-3.patch'],capture_output=True,text=True)
 if r.returncode: sys.exit(r.stdout+r.stderr)

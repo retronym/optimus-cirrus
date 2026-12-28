@@ -1,5 +1,4 @@
-# build.sh [extra dotc flags]: compile priql with Scala 3 against the core that core3/build.sh made. The sources are the repo's own, except that
-# imports of scala.reflect.runtime go to the reflection shim.
+# build.sh [extra dotc flags]: compile priql with Scala 3 against the core that core3/build.sh made. The sources are the repo's own.
 H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; R=$(git -C $H rev-parse --show-toplevel); O=${REF_WORK:-$S}/corpus/out213; W=${PRIQL3_WORK:-$S/priql3}; C=$S/core3
 J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; L3=$(cat $S/corpus/libs-3.cp); M=$R/optimus/platform/projects/priql/src/main
 TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar)
@@ -9,7 +8,6 @@ mkdir -p $W/{src,out}; find $W/src $W/out -type f -delete
 (cd $M && find scala scala-3 java \( -name '*.scala' -o -name '*.java' \) 2>/dev/null) > $W/list
 (cd $M && tar cf - -T $W/list) | tar xf - -C $W/src; cp -R $W/proto $W/src/
 cp $H/../simplecalcs/scala3/PropertyInfoTypes.scala $W/src/   # the plugin needs this one to type property infos
-grep -rlE 'scala\.reflect\.runtime' $W/src | xargs sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'
 find $W/src -name '*.scala' -o -name '*.java' > $W/srcs
 G=$H/../plugin; mkdir -p $W/plug   # node methods and loom metadata come from the Scala 3 entity plugin prototype
 [ -z "$(find $G/src -newer $W/plug/plugin.properties 2>&1)" ] || { bash $G/build.sh $L3 $W/plug && touch $W/plug/plugin.properties; } || exit 1

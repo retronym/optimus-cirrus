@@ -14,7 +14,6 @@ for m in $MODULES; do
     d=$X/$m/$(sed -E 's|.*/src/main/||; s|.*/gen-|scala/optimus/breadcrumbs/crumbs/|; s|.*/override/|override/|' <<< $f); mkdir -p $(dirname $d); cp $f $d; done
   M=$P/$m/src/main/scala-3; [ -d $M ] && cp -R $M $X/$m/
 done
-grep -rlE 'scala\.reflect\.runtime' $X | xargs -r sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'
 module() { # module NAME DEPS: Scala first, then Java against it
   local m=$1 cp= d y= k; shift; for d in "$@"; do cp=$O/$d:$cp; done; cp=$cp$JAVA:$O/shim:$TQ:$L3; mkdir -p $O/$m
   case $m in alarms|annotations|scala_compat|spray_json|core_macro|stagingplugin) ;; *) y=-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq;; esac

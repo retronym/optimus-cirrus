@@ -136,7 +136,7 @@ Java reflection gave the same answers on both compilers for every case tried, in
 
 Jackson's Scala module uses Java reflection too, but two things change. Version 2.17.2 can't write an `Enumeration` value on the Scala 3 library, even from 2.13 classes, because a private field was renamed; 2.23.1 can. Writing a bare case object gives `{}` on 2.13 and an error on Scala 3, with either version.
 
-**A reflection shim takes `scala-reflect` out of the way.** The module `optimus.platform.reflect` is source-compatible with the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it is `scala-reflect` under another name, so types from the two are interchangeable; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. `core` imports it on both compilers. On 2.13 that changed no signature in `core`, and in its bytecode only where the reflection universe is fetched from, so code already compiled against `core` still links. `probes/reflect-facade` compares the two sides. The four DAL schema files that hold `ClassInfo` compile against it with their imports changed, plus two lines Scala 3 rejects for other reasons.
+**A reflection shim takes `scala-reflect` out of the way.** The module `optimus.platform.reflect` is source-compatible with the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it is `scala-reflect` under another name, so types from the two are interchangeable; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. Every module imports it on both compilers, except files that only 2.13 compiles. On 2.13 that changed no signature, and in the bytecode only where the reflection universe is fetched from, so code compiled earlier still links. `probes/reflect-facade` compares the two sides. The four DAL schema files that hold `ClassInfo` compile against it once two lines that Scala 3 rejects for other reasons are changed.
 
 - 345 of 349 answers about the test classes match 2.13. Three of the four that differ are a type parameter's name in one label and a refinement type shown as its first parent. The fourth is the set of `Product` methods on a case class.
 - Of 333 answers from operations the schema code doesn't use, such as `baseType`, `reflectMethod` and `asSeenFrom`, 312 match. Most of the rest are aliases that Scala 3 resolves before the shim sees them, parents added by the 3.9 library, and specialised classes.
@@ -147,7 +147,7 @@ Jackson's Scala module uses Java reflection too, but two things change. Version 
 - `core` built by Scala 3 runs on the shim, in `probes/core3`.
 - Starting takes about half a second, as with `scala-reflect`. Reading all of `core` adds about 110 MB of heap, against 40 MB.
 - Field order is lost for classes built by 2.13, because `tasty-query` keeps their members in a hash map. Classes built by Scala 3 keep it.
-- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. The fix is proposed upstream in [scalacenter/tasty-query PR 484](https://github.com/scalacenter/tasty-query/pull/484). Until it is released, the shim needs its own lock.
+- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. The fix is proposed upstream in [scalacenter/tasty-query PR 484](https://github.com/scalacenter/tasty-query/pull/484). Until a release has it, the shim runs one query at a time, under a lock that all mirrors share, as `scala-reflect` does. In `probes/reflect-facade/run-shim-race.sh`, eight threads got wrong answers in 28 of 114 rounds without the lock and in none of 63 with it. The lock costs nothing on one thread, but eight threads read all of `core` in 0.9 s, where they took 0.5 s without it.
 
 `tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: members of compiler-made classes, and class loaders that don't list their URLs. `ToolBox` is out of scope.
 
@@ -311,9 +311,8 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
-- DONE: the reflection shim is a module, and `core` uses it on both compilers.
-- Move the other modules' imports to the shim, checking each answer against `scala-reflect` on 2.13. First `spray_json`, the dal modules, `priql`, `platform` and the profiler, which compile on Scala 3 today only with their imports rewritten.
-- Add a lint for new imports of `scala.reflect.runtime`.
+- DONE: the reflection shim is a module, every module here uses it on both compilers, and it is safe to use from several threads.
+- Move the monorepo's imports to the shim. Lint 20404 finds them.
 - Upgrade Jackson, and compare its JSON output on both compilers.
 - Delete the unused ToolBox paths. The REPL can stay on 2.13 for longer.
 
@@ -395,7 +394,7 @@ DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in
 - Next: that remainder, inside the monorepo.
 - DONE: `InfoCheck` on every module. Two of 208 property infos differ, harmlessly.
 - Separate code that runs in the compiler from code that runs in production. The staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path. The alarm catalogue has no such dependency on Scala 3 any more, and gives the macros of both compilers their messages.
-- DONE: every macro has a definition in `scala-2.13/` and one in `scala-3/`. Both compilers build all modules from the repo's own sources. What still changes on the way is runtime reflection: imports of `scala.reflect.runtime` outside `core`, and three files in `platform` (`probes/platform-full/scala-3.patch`).
+- DONE: every macro has a definition in `scala-2.13/` and one in `scala-3/`. Both compilers build all modules from the repo's own sources. What still changes on the way is runtime reflection in three files of `platform` (`probes/platform-full/scala-3.patch`).
 
 annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
 
