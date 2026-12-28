@@ -18,7 +18,7 @@ for V in ${@:-3.10.1}; do
     2.*) jars $V -S $V --dependency org.scala-lang:scala-compiler:$V --dependency org.scala-lang:scala2-sbt-bridge:$V; P="-Dprobe.cp=$(grep scala-reflect $S/cp-$V)" ;;
     *) jars $V -S $V --dependency org.scala-lang:scala3-compiler_3:$V --dependency org.scala-lang:scala3-sbt-bridge:$V
        CP=$(paste -sd: $S/cp-$V); mkdir -p $O/{plug,lib}; D(){ java -cp "$CP" dotty.tools.dotc.Main -nowarn "$@"; }; cp ../plugin/res/plugin.properties $O/plug/
-       D -classpath "$CP" -d $O/plug ../plugin/src/{LateInfo,KeyMembers,StoredFields,EntityProbe,OptimusEntities}.scala && javac -d $O/lib ../plugin/user/{loom,nodeA}.java && D -classpath "$CP:$O/lib" -d $O/lib ../plugin/user/Lib.scala || exit 1
+       D -classpath "$CP" -d $O/plug ../plugin/src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities}.scala && javac -d $O/lib ../plugin/user/{loom,nodeA}.java && D -classpath "$CP:$O/lib" -d $O/lib ../plugin/user/Lib.scala || exit 1
        P="-Dprobe.plugin=$O/plug -Dprobe.cp=$O/lib" ;;
   esac
   for M in ${SPLIT:+first second} $([ -z "$SPLIT" ] && echo all); do

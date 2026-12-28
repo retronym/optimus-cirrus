@@ -70,7 +70,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
 
   private object Adjust extends UntypedTreeMap:
     /** T => R @node is the type NodeFunction1[T, R]. */
-    override def transform(tree: Tree)(using Context): Tree = super.transform(tree) match
+    override def transform(tree: Tree)(using Context): Tree = nested.enter(tree)(super.transform(tree)) match
       case f @ Function(ps, Annotated(r, Apply(Select(New(t: RefTree), _), _))) if f.isType && (api eq OptimusApi) && t.name.toString == "node" =>
         given SourceFile = ctx.source
         AppliedTypeTree(path(s"optimus.platform.NodeFunction${ps.size}", f.span.focus), ps :+ r).withSpan(f.span)
@@ -88,6 +88,9 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
         case md: ModuleDef if (api eq OptimusApi) && hasAnnot(md, api.entity) => entityObject(md)
         case other => other
       } match { case ts => if api eq OptimusApi then embeddables(ts) else ts }
+      val all = addEntityMembers(out)
+      if (api eq OptimusApi) && nested.atTopLevel then nested.addShared(all) else all
+    private def addEntityMembers(out: List[Tree])(using Context): List[Tree] =
       val entities = out.collect { case cd: TypeDef if cd.rhs.isInstanceOf[Template] && (hasAnnot(cd, api.entity) || isEvent(cd)) => cd.name.toString -> cd }.toMap
       if entities.isEmpty then out
       else
@@ -187,7 +190,10 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
   private def entityObject(md: ModuleDef)(using Context): Tree =
     given SourceFile = ctx.source
     val sp = md.nameSpan.focus
-    val infos = propertyNodes(md.impl.body).map(info(Nil, SingletonTypeTree(Ident(md.name)).withSpan(sp), _, "_info"))
+    checkOwner(md)
+    val handlers = tweakHandlers(md.impl.body)
+    val infos0 = propertyNodes(md.impl.body).map(info(Nil, SingletonTypeTree(Ident(md.name)).withSpan(sp), _, "_info", handlers = handlers))
+    val infos = if nested.isNested then nested.share(md, infos0, isObject = true) else infos0
     untpd.cpy.ModuleDef(md)(md.name, untpd.cpy.Template(md.impl)(
       parents = md.impl.parents :+ path(api.entityBase, sp), body = infos ++ md.impl.body)).withMods(metadata(md, "Entity"))
 
@@ -216,6 +222,20 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
       cls :: Literal(Constant(d.name.toString)) :: Literal(Constant(OptimusFlags.NotNode | OptimusFlags.DontCache)) :: Nil)).withSpan(sp)
       .withMods(Modifiers(d.mods.flags & AccessFlags, d.mods.privateWithin, Nil))
 
+  private val nested = new NestedInfos
+  private def checkOwner(md: MemberDef)(using Context): Unit =
+    if nested.isLocal then report.error(s"Illegal method-local @${if isEvent(md) then "event" else "entity"} definition.", md.srcPos)
+    else if nested.isNested && isEvent(md) then report.error("Illegal inner @event definition.", md.srcPos)
+    else if nested.isNested && isStoredClass(md) then report.error(s"inner class ${md.name} must be @transient", md.srcPos)
+
+  /** The nodes of these names have a method foo_:=, which replaces a tweak of foo by others. */
+  private def tweakHandlers(stats: List[Tree])(using Context): Set[String] =
+    if api ne OptimusApi then Set.empty
+    else
+      val names = stats.collect { case d: DefDef if d.name.toString.endsWith("_:=") => d.name.toString.stripSuffix("_:=") }.toSet
+      for case d: ValDef <- stats if names(d.name.toString) && hasAnnot(d, api.node) do report.error("@node val can't have a tweak handler", d.srcPos)
+      names
+
   /** Overloaded nodes have no property info. */
   private def propertyNodes(stats: List[Tree])(using Context): List[ValOrDefDef] =
     val nodes = stats.collect { case d: ValOrDefDef if hasAnnot(d, api.node) && !d.mods.isAllOf(PrivateLocal) => d }
@@ -242,10 +262,12 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val tps0 = tparams(t)
     val self = if tps0.isEmpty then Ident(cd.name) else AppliedTypeTree(Ident(cd.name), tps0.map(bound))
     val members = t.constr.paramss.flatten ++ t.body
-    members.foreach { case d: DefDef if (api eq OptimusApi) && d.name.toString.endsWith("_:=") => report.error("the plugin does not support tweak handlers yet", d.srcPos); case _ => }
-    val infos = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "", stored = isStoredClass(cd) || isEvent(cd))) ++
+    if api eq OptimusApi then checkOwner(cd)
+    val handlers = tweakHandlers(members)
+    val infos0 = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "", stored = isStoredClass(cd) || isEvent(cd), handlers = handlers)) ++
       propertyVals(members).filter(d => (isStoredClass(cd) || isEvent(cd) || keys.isKeyed(d) || hasAnnot(d, "optimus.platform.stored")) && !defined(d.name.toString)).map(info(tps0, self, _, "", isEvent(cd), isStoredClass(cd) || isEvent(cd))) ++
       keys.members(cd, members, self, defined)
+    val infos = if (api eq OptimusApi) && nested.isNested then nested.share(cd, infos0, isObject = false) else infos0
     // A forwarder for the constructor, with its default arguments, as @entity classes have today.
     // One for each constructor, beside any that the user wrote.
     val ctors = t.constr :: t.body.collect { case d: DefDef if d.name == nme.CONSTRUCTOR => d }
@@ -296,7 +318,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
 
   /** val foo = PropertyInfoN.mk((e: E) => e.foo). Eta expansion supplies the parameter types, so types that are only in
    *  scope inside the class work, and inferred results need no special support. Type parameters are pinned to their bounds. */
-  private def info(clsTps: List[TypeDef], self: Tree, d: ValOrDefDef, suffix: String, event: Boolean = false, stored: Boolean = false)(using Context): Tree =
+  private def info(clsTps: List[TypeDef], self: Tree, d: ValOrDefDef, suffix: String, event: Boolean = false, stored: Boolean = false, handlers: Set[String] = Set.empty)(using Context): Tree =
     given SourceFile = ctx.source
     val sp = d.nameSpan.focus
     val (defTps, vss0) = d match
@@ -333,9 +355,10 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
       else
         val isNode = hasAnnot(d, api.node)
         val tweak = annot(d, api.node).exists { case Apply(_, args) => args.exists { case NamedArg(n, Literal(Constant(true))) => n.toString == "tweak"; case _ => false }; case _ => false }
-        // Such a node can only be tweaked for one instance.
-        val propertyTweak = tweak && !hasAnnot(d, "optimus.platform.byInstanceOnly") && (d.tpt match { case Ident(n) => !clsTps.exists(_.name == n); case _ => true })
-        val flags = (if tweak then OptimusFlags.Tweakable else 0L) | (if d.isInstanceOf[ValDef] && !event then OptimusFlags.DontCache else 0L) | keys.flags(d)
+        val handled = d.isInstanceOf[DefDef] && handlers(d.name.toString)
+        // Otherwise the node can only be tweaked for one instance.
+        val propertyTweak = tweak && !handled && !hasAnnot(d, "optimus.platform.byInstanceOnly") && (d.tpt match { case Ident(n) => !clsTps.exists(_.name == n) && !nested.isTypeParam(n); case _ => true })
+        val flags = (if tweak then OptimusFlags.Tweakable else 0L) | (if d.isInstanceOf[ValDef] && !event then OptimusFlags.DontCache else 0L) | keys.flags(d) | (if handled then OptimusFlags.TweakHandler else 0L)
           | (if d.rhs.isEmpty && !d.mods.is(ParamAccessor) then OptimusFlags.IsAbstract else 0L)
           | (if isNode then 0L else OptimusFlags.NotNode) | (if d.isInstanceOf[ValDef] && (stored || hasAnnot(d, "optimus.platform.stored")) && !hasAnnot(d, "scala.transient") then OptimusFlags.Stored else 0L)
           | OptimusFlags.annotations.collect { case (n, f) if hasAnnot(d, "optimus.platform." + n) => f }.sum
@@ -348,7 +371,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
 
 /** Bits of NodeTaskInfo. */
 object OptimusFlags { val NotNode = 1L; val Stored = 1L << 2; val Tweakable = 1L << 1; val DontCache = 1L << 8; val IsAbstract = 1L << 9
-  val Indexed = 1L << 3; val Key = 1L << 4
+  val TweakHandler = 1L << 7; val Indexed = 1L << 3; val Key = 1L << 4
   val ScenarioIndependent = 1L << 5
   val annotations = List("scenarioIndependent" -> ScenarioIndependent, "givenRuntimeEnv" -> (1L << 6), "job" -> (1L << 10), "recursive" -> (1L << 11)) }
 
@@ -511,6 +534,10 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
           ds.enter(q)
         ci.derivedClassInfo(decls = ds).asInstanceOf[ClassInfo]
 
+  override def prepareForUnit(tree: Tree)(using Context): Context =
+    if optimus then optimusEntities.findNested(tree)
+    ctx
+
   override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
     val out = super.runOn(units)
     if optimus then metadataFiles.write()
@@ -545,7 +572,8 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
     }
     if optimus then metadataFiles.add(cls)
     val t1 = if extra.isEmpty then t else cpy.Template(t)(body = t.body ++ extra.flatten)
-    if optimus && optimusEntities.applies(cls) then atPhase(self.next)(optimusEntities.transformTemplate(t1, cls)) else t1
+    if !optimus then t1 else atPhase(self.next) {
+      optimusEntities.sharedInfos(if optimusEntities.applies(cls) then optimusEntities.transformTemplate(t1, cls) else t1, cls) }
 
   /** inline$foo$queued(x) = this.foo$queued(x), or receiver.foo$queued(x). The agent only supplies bodies for nodes. */
   private def forwardToNode(m: Symbol, suffix: String)(paramss: List[List[Tree]])(using Context): Tree =

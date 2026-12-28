@@ -6,7 +6,7 @@ import core.*, Contexts.*, Names.*, StdNames.*, Symbols.*, Types.*, Flags.*, Dec
 import Annotations.*, NameOps.*
 
 /** The members that Optimus core expects of an entity and its companion, beyond the nodes themselves. They are added after
- *  pickling, as on 2.13. Covers entity and event classes that are top-level or in an object, and entity objects. */
+ *  pickling, as on 2.13. Covers entity and event classes, and entity objects. */
 class OptimusEntities(nodes: Nodes):
   import tpd.*, nodes.*
 
@@ -29,7 +29,9 @@ class OptimusEntities(nodes: Nodes):
   def applies(s: Symbol)(using Context): Boolean = isEntityOrEvent(s) || isCompanion(s)
 
   private def args(ci: ClassInfo)(using Context) = ci.decls.toList.filter(s => s.isTerm && s.is(ParamAccessor) && !s.is(Method))
-  private def hasArgs(ci: ClassInfo, cls: Symbol)(using Context) = isEntity(cls) && !cls.isOneOf(Trait | Abstract) && args(ci).nonEmpty
+  /** Whether instances of a class can differ in their arguments. The instance that an inner entity belongs to is one as well. */
+  private def hasArgs(ci: ClassInfo, cls: Symbol)(using Context) =
+    isEntity(cls) && !cls.isOneOf(Trait | Abstract) && (NestedInfos.isNested(cls) || !cls.is(ModuleClass) && args(ci).nonEmpty)
   private def needsBase(ci: ClassInfo, cls: Symbol)(using Context) =
     isEntityOrEvent(cls) && !cls.is(Trait) && ci.declaredParents.head.classSymbol == defn.ObjectClass
 
@@ -57,33 +59,36 @@ class OptimusEntities(nodes: Nodes):
   def transformTemplate(t: Template, cls: ClassSymbol)(using Context): Template =
     if isCompanion(cls) then
       val sym = cls.info.decl("info".toTermName).symbol.asTerm
-      cpy.Template(t)(body = infosFirst(t.body, ValDef(sym, newInfo(cls)).withSpan(t.span.focus), cls))
+      cpy.Template(t)(body = infosFirst(t.body, ValDef(sym, if NestedInfos.isNested(cls) then entityInfoRef(cls.companionClass) else newInfo(cls)).withSpan(t.span.focus), cls))
     else
-      if !cls.isStatic then report.error("entityprobe supports only entities that are top-level or in an object", t.srcPos)
+      checkTweakHandlers(cls)
       if cls.is(ModuleClass) && isEntity(cls.companionClass) then report.error("entityprobe does not support an entity object with an entity class of the same name", t.srcPos)
       if cls.is(ModuleClass) && cls.info.decls.exists(isStoredNode) then report.error("entityprobe does not support node vals in entity objects", t.srcPos)
       val span = t.span.focus
       val self = This(cls)
       def member(n: String) = cls.info.decl(n.toTermName).symbol
-      val infoDef = if cls.is(ModuleClass) then ValDef(member("$info").asTerm, newInfo(cls)).withSpan(span)
-        else DefDef(member("$info").asTerm, ref(cls.companionModule).select("info".toTermName)).withSpan(span)
+      val infoDef = if cls.is(ModuleClass) then ValDef(member("$info").asTerm, if NestedInfos.isNested(cls) then entityInfoRef(cls) else newInfo(cls)).withSpan(span)
+        else DefDef(member("$info").asTerm, entityInfoRef(cls)).withSpan(span)
       val storedNodes = if cls.is(Trait) then Nil else cls.info.decls.toList.filter(isStoredNode)
       val impls = storedNodes.map { s =>
         val impl = member(s"${s.name}$$impl").asTerm
         DefDef(impl, defaultValue(impl.info.widenExpr)).withSpan(span)
       }
-      val as = args(cls.classInfo)
+      val as = if cls.is(ModuleClass) then Nil else args(cls.classInfo)
+      val inner = NestedInfos.isNested(cls)
       val identity = if !hasArgs(cls.classInfo, cls) then Nil else
         def value(q: Tree, s: Symbol) = q.select(if isStoredNode(s) then member(s"${s.name}$$impl") else s)
         val helpers = ref(requiredModule("optimus.platform.PluginHelpers"))
-        val hash = as.foldLeft(Literal(Constant(1)): Tree)((acc, s) =>
+        // outerEquals reads the field for the outer instance. dotc drops that field from a private class that never refers to it, so this does.
+        val hash = as.foldLeft(if inner then This(cls.owner.enclosingClass.asClass).select(defn.Any_hashCode).appliedToNone else Literal(Constant(1)): Tree)((acc, s) =>
           applyOverloaded(helpers, "hashOf".toTermName, acc :: value(self, s) :: Nil, Nil, defn.IntType))
         val eq = DefDef(member("argsEquals").asTerm, { paramss =>
           val other = paramss.head.head
           other.select(defn.Any_isInstanceOf).appliedToType(if cls.typeParams.isEmpty then cls.typeRef else cls.typeRef.appliedTo(cls.typeParams.map(_ => TypeBounds.empty))).select(defn.Boolean_&&).appliedTo {
             val that = newSymbol(member("argsEquals"), "k$".toTermName, Synthetic, cls.appliedRef)
             Block(ValDef(that, other.select(defn.Any_asInstanceOf).appliedToType(cls.appliedRef)) :: Nil,
-              as.map(s => value(self, s).equal(value(ref(that), s))).reduceLeft((a, b) => a.select(defn.Boolean_&&).appliedTo(b)))
+              ((if inner then helpers.select("outerEquals".toTermName).appliedTo(self, other) :: Nil else Nil) ++ as.map(s => value(self, s).equal(value(ref(that), s))))
+                .reduceLeft((a, b) => a.select(defn.Boolean_&&).appliedTo(b)))
           }
         })
         DefDef(member("argsHash").asTerm, hash).withSpan(span) :: eq.withSpan(span) :: Nil
@@ -93,7 +98,7 @@ class OptimusEntities(nodes: Nodes):
           case Apply(f, as) :: rest if isEvent(cls) && isEvent(f.symbol.owner) && !f.symbol.owner.is(Abstract) && as.nonEmpty =>
             Apply(f, as.init :+ self.select(member("validTime"))).withSpan(t.parents.head.span) :: rest
           case ps => ps
-      if cls.is(ModuleClass) then cpy.Template(t)(parents = parents, body = infosFirst(t.body, infoDef, cls))
+      if cls.is(ModuleClass) then cpy.Template(t)(parents = parents, body = infosFirst(t.body, infoDef, cls) ++ identity)
       else cpy.Template(t)(parents = parents, body = t.body ++ impls ++ (infoDef :: identity))
 
   def isInfo(s: Symbol)(using Context) = s.exists && s.isTerm && !s.is(Method) && s.info.widen.derivesFrom(propertyInfo)
@@ -112,11 +117,52 @@ class OptimusEntities(nodes: Nodes):
   /** The rest of the body may call nodes of the entity, so the infos that the plugin added have to exist by then. */
   private def infosFirst(body: List[Tree], entityInfo: Tree, holder: ClassSymbol)(using Context): List[Tree] =
     val (infos, rest) = body.partition(d => isInfo(d.symbol) && !d.span.isSourceDerived)
-    infos.map(lazyVal(_, holder)) ++ (entityInfo :: links(holder)) ++ rest
+    infos.map(lazyVal(_, holder)) ++ (entityInfo :: (if NestedInfos.isNested(holder) then Nil else links(holder))) ++ rest
+
+  /** The entities of the current file that are inside a class, by the shared entity info that the plugin declared for each before typer. */
+  private val nested = collection.mutable.LinkedHashMap[Symbol, ClassSymbol]()
+  def findNested(tree: Tree)(using Context): Unit =
+    nested.clear()
+    tree.foreachSubTree {
+      case t: TypeDef if t.isClassDef && isEntity(t.symbol) && NestedInfos.isNested(t.symbol) => nested(sharedInfo(t.symbol)) = t.symbol.asClass
+      case _ =>
+    }
+  private def sharedInfo(cls: Symbol)(using Context): Symbol =
+    NestedInfos.holder(cls).info.decl((NestedInfos.prefix(cls) + (if cls.is(ModuleClass) then "$info" else "info")).toTermName).symbol
+  private def entityInfoRef(cls: Symbol)(using Context): Tree =
+    if NestedInfos.isNested(cls) then ref(sharedInfo(cls)) else ref(cls.companionModule).select("info".toTermName)
+
+  /** Creates the entity infos that are shared, after the property infos they list and in the order of inheritance. */
+  def sharedInfos(t: Template, holder: ClassSymbol)(using Context): Template =
+    val (infos, rest) = t.body.partition(d => nested.contains(d.symbol))
+    if infos.isEmpty then t
+    else
+      val sorted = infos.sortBy(d => nested(d.symbol).baseClasses.size).flatMap { case d: ValDef =>
+        val cls = nested(d.symbol)
+        cpy.ValDef(d)(rhs = newInfo(cls, holder)) :: links(cls, holder) }
+      val at = rest.lastIndexWhere(d => !d.span.isSourceDerived && (isInfo(d.symbol) || d.symbol.exists && (d.symbol.name.toString == "info" || d.symbol.name.toString == "$info"))) + 1
+      cpy.Template(t)(body = rest.take(at) ++ sorted ++ rest.drop(at))
+
+  /** The agent calls foo_:= with the value and the arguments of the node, and casts nothing. */
+  private def checkTweakHandlers(cls: ClassSymbol)(using Context): Unit =
+    def tweakable(c: Symbol, name: Name) = c.info.decl(name).alternatives.map(_.symbol).find(s => s.is(Method) && s.getAnnotation(nodeAnnot).exists(a =>
+      a.arguments.exists { case NamedArg(n, Literal(Constant(true))) => n.toString == "tweak"; case Literal(Constant(true)) => true; case _ => false }))
+    for h <- cls.info.decls.toList if h.is(Method) && h.name.toString.endsWith("_:=") do
+      val name = h.name.toString.stripSuffix("_:=").toTermName
+      tweakable(cls, name) match
+        case None => if !(h.is(Override) && cls.baseClasses.exists(tweakable(_, name).isDefined)) then report.error(s"Unused also-set ${h.name}, no corresponding tweakable node", h.srcPos)
+        case Some(node) =>
+          val expected = node.info.finalResultType.widenExpr :: node.info.stripPoly.paramInfoss.flatten
+          val found = h.info.stripPoly.paramInfoss.flatten
+          if !found.corresponds(expected)((f, e) => TypeErasure.erasure(f) =:= TypeErasure.erasure(e)) then
+            report.error(s"Incorrect tweak handler parameter type(s): required (${expected.map(_.show).mkString(", ")}), found (${found.map(_.show).mkString(", ")})", h.srcPos)
+          if h.info.finalResultType.classSymbol != requiredClass("scala.collection.immutable.Seq") then
+            report.error(s"Incorrect tweak handler return type: required Seq[Tweak], found ${h.info.finalResultType.show}", h.srcPos)
 
   /** The property info of a node, which is in the companion of its class, or beside the node in an entity object. */
   def infoOf(node: Symbol)(using Context): Option[Symbol] =
-    val (holder, name) = if isEntityObject(node.owner) then (node.owner, node.name.toString + "_info") else (node.owner.companionModule.moduleClass, node.name.toString)
+    val (holder, name) = if NestedInfos.isNested(node.owner) then (NestedInfos.holder(node.owner), NestedInfos.prefix(node.owner) + node.name + (if isEntityObject(node.owner) then "_info" else ""))
+      else if isEntityObject(node.owner) then (node.owner, node.name.toString + "_info") else (node.owner.companionModule.moduleClass, node.name.toString)
     if !holder.exists then None else holder.info.decl(name.toTermName).alternatives.map(_.symbol).find(isInfo)
   private def infoRef(s: Symbol, from: ClassSymbol)(using Context) = if s.owner == from then This(from).select(s) else ref(s.owner.sourceModule).select(s)
 
@@ -130,14 +176,13 @@ class OptimusEntities(nodes: Nodes):
   def isPropertyVal(s: Symbol)(using Context) = s.isTerm && !s.isOneOf(Method | Lazy | Mutable) && !s.isAllOf(PrivateLocal) && !isInfo(s) && !isEntityObject(s.owner)
 
   /** info.matchOn = the infos of the nodes it overrides. Without this, a tweak of the property in the parent would miss the subclass. */
-  private def links(holder: ClassSymbol)(using Context): List[Tree] =
-    def result(s: Symbol) = s.info.widen.argInfos.lastOption
-    val cls = if isEntityObject(holder) then holder else holder.companionClass.asClass
+  private def links(holder: ClassSymbol)(using Context): List[Tree] = links(if isEntityObject(holder) then holder else holder.companionClass.asClass, holder)
+  private def links(cls: ClassSymbol, holder: ClassSymbol)(using Context): List[Tree] =
+    def result(node: Symbol) = cls.thisType.memberInfo(node).finalResultType.widenExpr
     for
       node <- cls.info.decls.toList if isDirect(node)
       info <- infoOf(node).toList
-      parents = node.allOverriddenSymbols.toList.flatMap(infoOf).filter(p =>
-        p.info.widen.classSymbol.fullName.toString.startsWith("optimus.graph.TwkPropertyInfo") && result(p).exists(r => result(info).exists(_ =:= r)))
+      parents = for p <- node.allOverriddenSymbols.toList; i <- infoOf(p) if i.info.widen.classSymbol.fullName.toString.startsWith("optimus.graph.TwkPropertyInfo") && result(p) =:= result(node) yield i
       if parents.nonEmpty
     yield
       val f = infoRef(info, holder).select("matchOn_=".toTermName)
@@ -145,14 +190,14 @@ class OptimusEntities(nodes: Nodes):
 
   private def list(ts: List[Tree], tp: Type)(using Context): Tree =
     ref(defn.ListModule).select(nme.apply).appliedToType(tp).appliedTo(SeqLiteral(ts, TypeTree(tp)).pipeRepeated(tp))
-  private def newInfo(companion: ClassSymbol)(using Context): Tree =
-    val cls = if isEntityObject(companion) then companion else companion.companionClass.asClass
+  private def newInfo(companion: ClassSymbol)(using Context): Tree = newInfo(if isEntityObject(companion) then companion else companion.companionClass.asClass, companion)
+  private def newInfo(cls: ClassSymbol, companion: ClassSymbol)(using Context): Tree =
     val propType = propertyInfo.typeRef.appliedTo(TypeBounds.empty)
     val parents = cls.info.parents.map(_.classSymbol).filter(isEntityOrEvent)
     val common = clsOf(cls.typeRef) :: (if isEvent(cls) then Nil else Literal(Constant(isStored(cls))) :: Nil) ++ List(
       list(allNodes(cls).flatMap(infoOf).map(infoRef(_, companion)), propType),
-      list(parents.map(p => ref(p.companionModule).select("info".toTermName)), infoClass(cls).typeRef))
-    if isEntityObject(companion) then New(moduleEntityInfo.typeRef, common)
+      list(parents.map(p => entityInfoRef(p)), infoClass(cls).typeRef))
+    if isEntityObject(cls) then New(moduleEntityInfo.typeRef, common)
     else New(infoClass(cls).typeRef, common ++ List(list(indexes(cls).map(infoRef(_, companion)), indexInfo.typeRef.appliedTo(TypeBounds.empty, TypeBounds.empty)), ref(defn.NoneModule)))
 
   /** The keys and indexes of an entity or event and its parents, from the companions of these. */
@@ -175,6 +220,8 @@ class OptimusEntities(nodes: Nodes):
     s.exists && s.is(ModuleClass) && (s.name.toString match { case "PropertyInfoTypes$" | "IndexPropertyInfoTypes$" => s.owner.fullName.toString == "optimus.graph"; case _ => false })
 
   def transformApply(tree: Apply, lift: Context ?=> (Tree, String) => Option[Tree])(using Context): Tree = tree.fun match
+    case Apply(f @ TypeApply(of, tp :: Nil), info :: Nil) if isTypes(of.symbol.maybeOwner) => info.cast(tp.tpe).withSpan(tree.span)
+    case TypeApply(f, _) if isTypes(f.symbol.maybeOwner) && f.symbol.name.toString == "of" => tree
     case TypeApply(f, _) if isTypes(f.symbol.maybeOwner) =>
       val name :: flags :: _ = tree.args: @unchecked
       val cls = tree.tpe.widen.classSymbol
