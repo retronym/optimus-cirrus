@@ -116,13 +116,29 @@ Jackson's Scala module uses Java reflection too, but two things change. Version 
 **A reflection shim can carry the long tail.** The prototype in `probes/reflect-facade` is source-compatible with the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it forwards to `scala-reflect`; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. The four DAL schema files that hold `ClassInfo` compile against it with their imports changed, plus two lines Scala 3 rejects for other reasons.
 
 - 345 of 349 answers about the test classes match 2.13. Three of the four that differ are a type parameter's name in one label and a refinement type shown as its first parent. The fourth is the set of `Product` methods on a case class.
-- 23 of 26 checks on operations the schema code doesn't use also match, such as `staticClass`, `baseType` and `reflectMethod`. The other three differ only in printed text.
-- For all 2,600 classes of `core`, built by 2.13, 2,041 give the same list of members as `scala-reflect`. The other differences are not triaged. 66 classes fail only with the shim, 118 only with `scala-reflect`.
-- Starting takes about half a second, as with `scala-reflect`. Reading all of `core` holds about 100 MB, against 37 MB.
+- Of 333 answers from operations the schema code doesn't use, such as `baseType`, `reflectMethod` and `asSeenFrom`, 312 match. Most of the rest are aliases that Scala 3 resolves before the shim sees them, parents added by the 3.9 library, and specialised classes.
+- For the 2,747 classes of `core`, built by 2.13, 2,646 give the same list of members as `scala-reflect`. The other 101 all have a known cause:
+  - 35 are classes the compiler made, with no Scala signature. The shim can't list their members and says so. This is its only real gap here.
+  - In at least 42, `scala-reflect` has the odd answer: it lists Java bridge methods, omits Java constructors that aren't public, or misnames inner classes.
+  - 3 fail only in `scala-reflect`. The rest are printed names and a parent added by the 3.9 library.
+- `core` built by Scala 3 runs on the shim, in `probes/core3`.
+- Starting takes about half a second, as with `scala-reflect`. Reading all of `core` adds about 110 MB of heap, against 40 MB.
 - Field order is lost for classes built by 2.13, because `tasty-query` keeps their members in a hash map. Classes built by Scala 3 keep it.
 - `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. The fix is proposed upstream in [scalacenter/tasty-query PR 484](https://github.com/scalacenter/tasty-query/pull/484). Until it is released, the shim needs its own lock.
 
-`tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: `reflectClass`, `reflectConstructor`, `WeakTypeTag`, `asSeenFrom`, and class loaders that don't list their URLs. `ToolBox` is out of scope. The shim is for code not worth rewriting; stored types and picklers still move to compile-time descriptors.
+`tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: members of compiler-made classes, and class loaders that don't list their URLs. `ToolBox` is out of scope.
+
+The shim is for code not worth rewriting; stored types and picklers still move to compile-time descriptors.
+
+How ready the other 37 non-test files that use runtime reflection are. Only `core` was compiled; the rest were checked by looking for names the shim lacks.
+
+| State | Files |
+|---|---|
+| Compiles with `core` | 14 in `core`, though not every path was run; one of them, `ReflectUtils`, needed a Scala 3 version |
+| No missing name found | 15, in dal, priql_dal, platform, spray_json and tools. One compares symbols with `eq`, which has to be `==` |
+| Small gap | `ASMProxyGenerator` and `GraphConsole` need a few more operations. `NamedArgTree` (two copies) needs a Scala 3 version |
+| Needs a rewrite | `TypeInfoRuntime`, written against `scala-reflect`'s internal API |
+| Not possible | `RuntimeExecutor`, `ScalaCompilerUtils` and `ScalaToolboxManager` compile code with `ToolBox` |
 
 ### PriQL can keep its runtime model
 

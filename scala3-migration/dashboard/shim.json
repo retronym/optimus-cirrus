@@ -56,17 +56,22 @@
  },
  {
   "need": "reflectClass, reflectConstructor",
-  "on_scala_3": "Java reflection would do",
-  "state": "Missing"
+  "on_scala_3": "Java reflection",
+  "state": "Works"
  },
  {
   "need": "WeakTypeTag, asSeenFrom",
-  "on_scala_3": "The macro and tasty-query can support both",
-  "state": "Missing"
+  "on_scala_3": "The same macro as TypeTag, and tasty-query's own operation",
+  "state": "Works"
  },
  {
   "need": "Class loaders that don't list their URLs",
   "on_scala_3": "Would need class files read through the loader itself",
+  "state": "Missing"
+ },
+ {
+  "need": "Members of compiler-made classes",
+  "on_scala_3": "These have no Scala signature. Finding the class and its parents works; listing members reports an error",
   "state": "Missing"
  },
  {

@@ -140,12 +140,24 @@
 "target": "f-order"
 },
 {
+"source": "facade",
+"target": "f-toolbox"
+},
+{
 "source": "facade-scale",
 "target": "f-facade-cost"
 },
 {
 "source": "facade-scale",
 "target": "f-order"
+},
+{
+"source": "facade-scale",
+"target": "f-synthetic"
+},
+{
+"source": "facade-scale",
+"target": "f-reflect-odd"
 },
 {
 "source": "race",
@@ -442,6 +454,22 @@
 {
 "source": "f-facade",
 "target": "w-facade"
+},
+{
+"source": "f-synthetic",
+"target": "w-facade"
+},
+{
+"source": "f-reflect-odd",
+"target": "w-facade"
+},
+{
+"source": "f-toolbox",
+"target": "w-facade"
+},
+{
+"source": "f-toolbox",
+"target": "w-descriptor"
 },
 {
 "source": "f-order",
