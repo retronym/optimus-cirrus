@@ -59,7 +59,7 @@
   "kind": "step",
   "step": "Entities through a DAL",
   "state": "Done",
-  "note": "78 of 78 results match",
+  "note": "88 of 88 results match",
   "item": "dalroundtrip",
   "at": ""
  },
@@ -129,11 +129,19 @@
  },
  {
   "kind": "step",
-  "step": "Reflection shim in core",
+  "step": "Reflection shim",
   "state": "Done",
-  "note": "2.13 and Scala 3 use the same imports",
+  "note": "In every module, and safe to use from several threads",
   "item": "w-facade",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Every module now imports the reflection shim, which several threads can use. A new test found that entities had empty versioning shapes on Scala 3; fixed",
+  "item": "",
+  "at": "2026-12-28T22:37:28Z"
  },
  {
   "kind": "log",
@@ -222,13 +230,5 @@
   "note": "275 dal and platform files compile on Scala 3, and ScenarioMap behaves the same from UI handlers. All probes pass with the final plugin",
   "item": "",
   "at": "2026-12-28T05:29:33Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Entity objects and overridden nodes work in the Scala 3 plugin, 29 of 29. Leaving out one step of the 2.13 plugin gave wrong numbers with no error",
-  "item": "",
-  "at": "2026-12-28T05:08:39Z"
  }
 ]

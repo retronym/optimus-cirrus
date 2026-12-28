@@ -156,6 +156,10 @@
 "target": "f-valuecompanion"
 },
 {
+"source": "dalroundtrip",
+"target": "f-shapes"
+},
+{
 "source": "examples",
 "target": "f-examples"
 },
@@ -1010,6 +1014,10 @@
 {
 "source": "f-toolbox",
 "target": "w-descriptor"
+},
+{
+"source": "f-shapes",
+"target": "r-reflect"
 },
 {
 "source": "f-order",

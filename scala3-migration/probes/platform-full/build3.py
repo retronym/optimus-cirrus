@@ -1,5 +1,5 @@
 """build3.py [dotc options]: compile the modules with Scala 3, from the shared sources that build213.py cut and those in scala-3/.
-scala-3.patch holds what depends on the reflection library, and one class that the public export lacks."""
+stubs-3/ stands in for a class that the public export lacks."""
 import sys,shutil
 from concurrent.futures import ThreadPoolExecutor
 from common import *
@@ -10,8 +10,7 @@ for mod in DEPS:
 for f in sources(W+'/src3'):
     t=open(f).read(); n=t.replace('versionResolver.result\n','versionResolver.get\n')
     if n!=t: open(f,'w').write(n)
-r=subprocess.run(['patch','-p1','-s','-F3','-d',W+'/src3','-i',H+'/scala-3.patch'],capture_output=True,text=True)
-if r.returncode: sys.exit(r.stdout+r.stderr)
+shutil.copytree(H+'/stubs-3',W+'/src3/platform/stubs')
 # dotc resolves the imports of all Java sources, so the ones of missing libraries have to go
 sk=[]
 for f in SK: g=W+'/src3.silverking/'+os.path.relpath(f,R); write(g,open(f).read()); sk.append(g)

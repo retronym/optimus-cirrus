@@ -4,7 +4,6 @@
 #   layout/          the members of stored entities and events, which pickling finds by reflection
 #   errors/          code that both reject
 #   roundtrip/       entities and events written to and read from an in-memory DAL server
-# scala-3.patch holds the files that need a Scala 3 version: macros, and what uses the Scala 2 REPL or toolbox.
 # Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. SKIP213=1 keeps the 2.13 build, SKIP3=1 the other. Exits 0 if the results match.
 H=$(cd $(dirname $0) && pwd); export S3_WORK=${S3_WORK:?}; W=$S3_WORK/platform-full; mkdir -p $W/t; cd $W; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; fail=0
 export J8=$(coursier fetch --intransitive org.scala-lang.modules:scala-java8-compat_3:1.0.2); export PYTHONDONTWRITEBYTECODE=1
@@ -43,5 +42,7 @@ go 213 $C2 & go 3 $C3 & wait
 grep -l 'LFATAL\|safeTransform error' t/*.raw && { echo 'the agent failed on a class'; fail=1; }
 $J/java -cp $ASM $H/../core3/InfoCheck.java t/roundtrip.213 t/roundtrip.3 | tail -5
 # A val inherited from a trait has a real field in Scala 3, so it shows up among the fields. 2.13 keeps it in a node.
+# Reflection ends the name of a field with a space if it has a getter. 2.13's plugin replaces the getters of an event, so there the space is missing.
+for v in 213 3; do sed -i '/schema of Booked/s/  / /g' t/$v.txt; done
 diff t/213.txt <(sed 's/backup$impl:[A-Za-z$]*, //' t/3.txt) && [ $(wc -l < t/3.txt) = $(grep -c '' $H/roundtrip/expected.txt) ] && diff t/3.txt $H/roundtrip/expected.txt && echo "identical, $(wc -l < t/3.txt) results" || fail=1
 exit $fail

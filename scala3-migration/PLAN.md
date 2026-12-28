@@ -149,6 +149,8 @@ Jackson's Scala module uses Java reflection too, but two things change. Version 
 - Field order is lost for classes built by 2.13, because `tasty-query` keeps their members in a hash map. Classes built by Scala 3 keep it.
 - `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. The fix is proposed upstream in [scalacenter/tasty-query PR 484](https://github.com/scalacenter/tasty-query/pull/484). Until a release has it, the shim runs one query at a time, under a lock that all mirrors share, as `scala-reflect` does. In `probes/reflect-facade/run-shim-race.sh`, eight threads got wrong answers in 28 of 114 rounds without the lock and in none of 63 with it. The lock costs nothing on one thread, but eight threads read all of `core` in 0.9 s, where they took 0.5 s without it.
 
+The DAL schema (`ClassInfo`) and the shapes registered for versioning (`TypeInfoRuntime`) find an entity's fields by annotations that the entity plugin adds, `@stored` and `@valAccessor`. Without them Scala 3 gave every entity an empty shape and a schema with only its keys, and no error. The Scala 3 plugin adds them now, and `probes/platform-full` compares both on the two compilers.
+
 `tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: members of compiler-made classes, and class loaders that don't list their URLs. `ToolBox` is out of scope.
 
 What blocks the Scala 3 build is code that names `scala-reflect` directly. Once that code imports the shim, compile-time descriptors can follow one at a time. Stored types and picklers still need them; for other code the shim can stay.
@@ -158,14 +160,12 @@ Two limits to know when moving code:
 - Code in a file with `package optimus` as its own clause, or that imports `optimus._`, can no longer write `reflect.ClassTag` for `scala.reflect.ClassTag`. It fails to compile. Nothing here does this.
 - `currentMirror` uses the class loader of its caller on both compilers. On Scala 3 a type tag still uses the shim's loader, so with nested class loaders the shim must be in the same one as the classes it describes, or a child of it.
 
-How ready the other 37 non-test files that use runtime reflection are. Only `core` was compiled; the rest were checked by looking for names the shim lacks.
+The files here that use runtime reflection, apart from tests:
 
 | State | Files |
 |---|---|
-| Compiles with `core` | 14 in `core`, though not every path was run; one of them, `ReflectUtils`, needed a Scala 3 version |
-| No missing name found | 15, in dal, priql_dal, platform, spray_json and tools. One compares symbols with `eq`, which has to be `==` |
-| Small gap | `ASMProxyGenerator` and `GraphConsole` need a few more operations. `NamedArgTree` (two copies) needs a Scala 3 version |
-| Needs a rewrite | `TypeInfoRuntime`, written against `scala-reflect`'s internal API |
+| Compiles on both | Every file outside the `scala-2.13/` folders. `ReflectUtils` and the universe behind `TypeInfoRuntime` have a version for each compiler. Not every path was run |
+| Small gap | `GraphConsole` needs a few more operations |
 | Not possible | `RuntimeExecutor`, `ScalaCompilerUtils` and `ScalaToolboxManager` compile code with `ToolBox` |
 
 ### `priql` builds on Scala 3 and gives the same answers
@@ -394,7 +394,7 @@ DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in
 - Next: that remainder, inside the monorepo.
 - DONE: `InfoCheck` on every module. Two of 208 property infos differ, harmlessly.
 - Separate code that runs in the compiler from code that runs in production. The staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path. The alarm catalogue has no such dependency on Scala 3 any more, and gives the macros of both compilers their messages.
-- DONE: every macro has a definition in `scala-2.13/` and one in `scala-3/`. Both compilers build all modules from the repo's own sources. What still changes on the way is runtime reflection in three files of `platform` (`probes/platform-full/scala-3.patch`).
+- DONE: every macro has a definition in `scala-2.13/` and one in `scala-3/`. Both compilers build all modules from the repo's own sources.
 
 annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
 

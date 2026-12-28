@@ -24,6 +24,7 @@ object Status { @embeddable case object Open extends Status; @embeddable final c
   @node def costs: String = cost.amount.toString + cost.currency
   @indexed def byMoney = money.currency
 }
+@embeddable final case class Wrapped(money: LazyEmbeddableWrapper[Money], day: java.time.DayOfWeek, by: Desk, more: Option[(Quote, Pet)])
 @stored @entity class Pet(@key val name: String, val legs: Int)
 @stored @entity class Owner(@key val name: String, @stored(childToParent = true) val pets: Set[Pet], @stored(childToParent = true) @node val lent: CovariantSet[Pet], @stored(childToParent = true) @node(tweak = true) val lost: Set[Pet]) {
   @node def legs: Int = pets.apar.map(_.legs).sum
@@ -42,6 +43,21 @@ object Main {
   }
   def state(e: Entity): List[String] = e.getClass.getDeclaredFields.toList.filter(_.getName.endsWith("$impl")).filter(f => java.lang.reflect.Modifier.isVolatile(f.getModifiers))
     .map { f => f.setAccessible(true); f.getName + ":" + f.get(e).getClass.getSimpleName }.sorted
+
+  /** The shapes that are registered for versioning. A custom-pickled field has no known type. */
+  def shapes(): Unit = for (c <- Seq[Class[_]](classOf[Deal], classOf[Owner], classOf[Booked], classOf[Quote], classOf[Wrapped])) {
+    val s = optimus.platform.versioning.runtime.TypeInfoRuntime.shapeOf(c, matchEmbeddable = true)
+    show("shape of " + s.className)((s.isCanonical, s.fields.toList.mkString(", ")))
+  }
+
+  /** The DAL schema of each class, which the plugin's annotations mark the fields of. */
+  def schema(): Unit = for (c <- List("Deal", "Named", "Owner", "Booked", "Quote")) {
+    val i = optimus.platform.util.dalschema.ClassInfo.fromName("optimus.dalroundtrip." + c)
+    show("schema of " + c)(i.fields().toList.map { f =>
+      f.name + List("key" -> f.isKey, "indexed" -> f.isIndexed, "unique" -> f.isIndexedUnique, "private" -> !f.isPublic).collect { case (n, true) => " " + n }.mkString + ": " + f.association().getClass.getSimpleName + " " +
+        f.returnType.fullName + f.annotations.map(_.shortName).filter(Set("key", "indexed", "node", "stored", "valAccessor")).sorted.distinct.mkString(" (", ",", ")")
+    }.sorted.distinct.mkString("; "))
+  }
 
   @entersGraph def write(): Unit = {
     val a = Desk("a", 1); val b = Desk("b", 2); val c = Desk("c", 4)
@@ -100,6 +116,7 @@ object Main {
     val dsi = new MemoryDsi
     val resolver = DALEntityResolver.uniqueInstance(dsi)
     EvaluationContext.initialize(UntweakedScenarioState(new RuntimeEnvironment(null, resolver)))
+    shapes(); schema()
     show("write")(write())
     show("write more")(writeMore())
     dsi.entities.values.toList.sortBy(e => e.className + e.keys.map(k => plain(k.properties.toMap)).toString).foreach(e => show("entity")((e.className, plain(e.serialized.properties), e.keys.map(k => (k.typeName, plain(k.properties.toMap), k.unique, k.indexed)).sortBy(_.toString), e.types, e.serialized.linkages.map(_.toList.map { case (p, l) => (p, l.size) }.sortBy(_.toString)))))

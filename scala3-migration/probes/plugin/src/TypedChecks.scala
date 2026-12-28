@@ -22,7 +22,9 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
 
   override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
     if getClassIfDefined("optimus.platform.async").exists then new DefaultArguments().annotate(units.filterNot(_.isJava))
-    super.runOn(units)
+    val checked = super.runOn(units)
+    if getClassIfDefined("optimus.platform.annotations.valAccessor").exists then units.filterNot(_.isJava).foreach(u => new StoredVals().traverse(u.tpdTree))
+    checked
 
   override def run(using Context): Unit =
     val unit = ctx.compilationUnit
@@ -98,6 +100,27 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
             if (nodes ++ called).exists(has(_, "impure", "aspirationallyimpure")) then add("impure")
             true } }
       } > 0 do ()
+
+  /** Marks the vals that the DAL stores and those that are nodes. The DAL schema and the shapes for versioning find the fields of an entity by these annotations,
+    * on its getters, so each annotation of Optimus says that it is for the getter. Unless it does, reflection finds it on the field, or for a val parameter nowhere. */
+  private class StoredVals(using Context) extends TreeTraverser:
+    private val stored = requiredClass("optimus.platform.stored"); private val accessor = requiredClass("optimus.platform.annotations.valAccessor")
+    private def on(metas: List[ClassSymbol], c: Symbol, args: List[Tree], span: util.Spans.Span): Annotation =
+      val tpt = metas.foldLeft(ref(c.typeRef): Tree)((t, m) => Annotated(t, New(m.typeRef, Nil)))
+      Annotation(New(tpt).select(c.primaryConstructor.asTerm).appliedToTermArgs(args).withSpan(span))
+    def traverse(t: Tree)(using Context): Unit =
+      t match
+        case d: ValDef if nodes.isEntityOrEvent(d.symbol.maybeOwner) =>
+          val s = d.symbol; val isStored = nodes.isStoredVal(s); val getter = List(defn.GetterMetaAnnot)
+          // The schema of an event reads its fields. @node must not reach a field, or reading it would count as calling a node.
+          val both = defn.FieldMetaAnnot :: getter
+          s.annotations.foreach { a =>
+            if a.symbol.owner == stored.owner && a.tree.isInstanceOf[Apply] then { s.removeAnnotation(a.symbol); s.addAnnotation(on(if a.symbol == stored then both else getter, a.symbol, a.arguments, a.tree.span)) } }
+          // An argument of a Java annotation that is left out is written as an underscore.
+          if isStored && !s.hasAnnotation(stored) then s.addAnnotation(on(both, stored, stored.primaryConstructor.info.firstParamTypes.map(Underscore(_)), d.span))
+          if isStored || isNode(s) then s.addAnnotation(on(getter, accessor, Nil, d.span))
+        case _ => ()
+      traverseChildren(t)
 
   private class Checker(using Context) extends TreeTraverser:
     override def traverse(tree: Tree)(using Context): Unit = tree match
