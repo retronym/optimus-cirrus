@@ -229,7 +229,7 @@ Swapping jars also fails: 2.13-built modules miss 276 members of the Scala 3 bui
 
 ### Most of the errors come from a few macros
 
-Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`). For `core` and `priql` it also corrects one alias in `scala_compat`. For `core` it includes everything in `probes/core3`; with only the two macros and the alias it was 221. The last column is after the full port.
+Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `core_macro/src/main/scala-3` and `breadcrumbs/src/main/scala-3`). For `core` and `priql` it also corrects one alias in `scala_compat`. For `core` it includes everything in `probes/core3`; with only the two macros and the alias it was 221. The last column is after the full port.
 
 | Module | Lines | Errors | After fixes | Ported |
 |---|---:|---:|---:|---:|
@@ -276,7 +276,7 @@ The loom compiler in the entity agent could write a local variable with a negati
 Frees the version folders and the `@staged` machinery for 2.13 and 3.
 
 - DONE: `scala-2.12/` is gone (36 files, 4,687 lines). So are the 2.12 branches in the plugins, `core` and `priql`, and the 2.13 migration checks that only ran on 2.12.
-- The `scala-2.13/` folders stay. Files that Scala 3 compiles unchanged can move to the main folders as each module is ported.
+- DONE: files that Scala 3 compiles unchanged are in the main folders, so `scala-2.13/` holds only what is for 2.13: macros, and code that drives scalac.
 - The rewriter in `stagingplugin` still has its 2.12 rules. Remove those when it gets rules for Scala 3.
 - `optimus.scalacompat` and `scala212.DefaultSeq` stay as they are: user code depends on them, so removing them is separate work.
 
@@ -319,6 +319,8 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 ### 4. Macros: STARTED (prototypes)
 
 151 definitions in 29 files. Keep the signature the same in both version folders and put only the implementation behind the split.
+
+Neither compiler parses the other's macro definitions, so a class can't hold both. Each class with macros extends a trait that both folders define, such as `QueryMacroMethods` for `Query`. Code that recognises a macro by the class that declares it has to look for the trait too: both PriQL reifiers do this to spot a query inside a lambda.
 
 | Group | Definitions | Approach |
 |---|---:|---|
@@ -369,7 +371,8 @@ DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in
 - Next: that remainder, inside the monorepo.
 - DONE: `InfoCheck` on every module. Two of 208 property infos differ, harmlessly.
 - Separate code that runs in the compiler from code that runs in production. The alarm catalogue, the staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path.
-- Move the macro definitions that `split.py` swaps in `probes/core3` and `probes/priql3` into version-specific folders.
+- DONE: the macros of `priql`, `core` and the modules below it have a definition in `scala-2.13/` and one in `scala-3/`. Both compilers build these modules from the repo's own sources, and only imports of `scala.reflect.runtime` still change on the way.
+- Next: the same for the 25 files that `probes/platform-full/scala-3.patch` changes in the dal, platform and profiler modules.
 
 annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
 

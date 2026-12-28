@@ -96,6 +96,7 @@ implicits | optimus/platform/dal/DALUnsafe | format | 0 | 2
 implicits | optimus/platform/dsi/accelerated/AcceleratedInfoConversions | object Option | 0 | 1
 implicits | optimus/platform/internal/CopyMethodMacros | augmentString | 0 | 1
 implicits | optimus/platform/pickling/DefaultOrderingFactory | Ordering | 13 | 23
+implicits | optimus/platform/pickling/PicklingMacros | summon | 0 | 1
 implicits | optimus/platform/relational/AbstractLambdaReifier | augmentString | 1 | 0
 implicits | optimus/platform/relational/AbstractLambdaReifier | toOption | 1 | 0
 implicits | optimus/platform/relational/dal/EntityPriqlConverterMacros | summon | 0 | 2
@@ -107,7 +108,7 @@ implicits | optimus/platform/relational/internal/ExcelHelper | ANY | 0 | 1
 implicits | optimus/platform/relational/internal/ExcelHelper | NOTHING | 1 | 0
 implicits | optimus/platform/relational/internal/RelationalUtils | ANY | 0 | 1
 implicits | optimus/platform/relational/internal/RelationalUtils | NOTHING | 1 | 0
-implicits | optimus/platform/util/ScalaCompilerUtils | object Option | 3 | 0
+implicits | optimus/platform/util/RuntimeCompilation | object Option | 3 | 0
 implicits | optimus/platform/util/html/Annotation | defaultContents | 2 | 1
 implicits | optimus/platform/util/html/ArgumentHeader | defaultContents | 2 | 1
 implicits | optimus/platform/util/html/Bold | defaultContents | 2 | 1

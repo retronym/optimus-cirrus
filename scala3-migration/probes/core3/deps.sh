@@ -1,6 +1,6 @@
 # deps.sh: compile every module below core with Scala 3, through all phases and in dependency order, each against the ones before it.
 # Needs probes/corpus built by 2.13 in $S3_WORK or $REF_WORK, for the source lists and the Java-only modules. Output goes to $S3_WORK/core3/deps/MODULE.
-H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; C=${REF_WORK:-$S}/corpus; W=$S/core3; X=$W/depsrc; O=$W/deps; L=$W/deplog
+H=$(cd $(dirname $0) && pwd); P=$(git -C $H rev-parse --show-toplevel)/optimus/platform/projects; S=${S3_WORK:?}; C=${REF_WORK:-$S}/corpus; W=$S/core3; X=$W/depsrc; O=$W/deps; L=$W/deplog
 J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp)
 TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar); SHIM=${SHIM_SRC:-$(dirname $H)/reflect-facade/scala-3}
 MODULES="alarms annotations stagingplugin scala_compat collections spray_json core_macro utils breadcrumbs core_config debugger gsf_breadcrumbs instrumentation"
@@ -10,12 +10,10 @@ three() { $J/java -Xss16m -Xmx2g -cp $L3 dotty.tools.dotc.Main -color:never -sou
 stamp() { cat "$@" | shasum | cut -c1-40; }   # a module is rebuilt when its sources, its dependencies or this script change
 mkdir -p $O/shim; k=$(stamp $SHIM/*.scala); [ "$k" = "$(cat $L/shim.ok 2>/dev/null)" ] || { find $O/shim -type f -delete; $J/java -Xss8m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -classpath $TQ:$L3 -d $O/shim $SHIM/*.scala && echo $k > $L/shim.ok || exit 1; }
 for m in $MODULES; do
-  grep -vEf <(sed -n "s/^$m //p" $H/replaced-deps.txt; echo '^$') $C/$m.srcs | while read f; do
+  grep -v /scala-2.13/ $C/$m.srcs | grep -vEf <(sed -n "s/^$m //p" $H/replaced-deps.txt; echo '^$') | while read f; do
     d=$X/$m/$(sed -E 's|.*/src/main/||; s|.*/gen-|scala/optimus/breadcrumbs/crumbs/|; s|.*/override/|override/|' <<< $f); mkdir -p $(dirname $d); cp $f $d; done
-  [ -d $H/scala-3-deps/$m ] && cp $H/scala-3-deps/$m/*.scala $X/$m/
+  M=$P/$m/src/main/scala-3; [ -d $M ] && cp -R $M $X/$m/
 done
-mkdir -p $X/core_macro; cp $(dirname $H)/corpus/port3/*.scala $X/core_macro/
-python3 $H/split.py deps $X || exit 1
 grep -rlE 'scala\.reflect\.runtime' $X | xargs -r sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'
 module() { # module NAME DEPS: Scala first, then Java against it
   local m=$1 cp= d y= k; shift; for d in "$@"; do cp=$O/$d:$cp; done; cp=$cp$JAVA:$O/shim:$TQ:$L3; mkdir -p $O/$m

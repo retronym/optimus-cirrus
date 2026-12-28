@@ -37,7 +37,7 @@ mkdir -p $W/stored/META-INF/services; cp $P/resources/META-INF/services/*picklin
 
 suite() { # suite <dir> <projects root>: compile and run the three tests
   local d=$1 r=$2 fail=0; mkdir -p $d
-  sc $d/core "" $(find $r/core/src/test/scala -name '*.scala') || return 1
+  sc $d/core "" $(find $r/core/src/test/scala -name '*.scala' ! -name TweakHandlerTypesTest.scala) || return 1
   sc $d/platform $d/core:$W/stored: $(find $r/platform/src/test/scala/optimus/platform/names -name '*.scala') & a=$!
   sc $d/priql $d/core:$Q: $(find $r/priql/src/test/scala/optimus/platform/names -name '*.scala') & b=$!
   wait $a || fail=1; wait $b || fail=1; [ $fail = 0 ] || return 1

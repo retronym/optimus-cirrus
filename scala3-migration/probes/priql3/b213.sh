@@ -3,7 +3,7 @@ H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; R=$(git -C $H rev-parse --show-top
 export JAVA_HOME=~/.sdkman/candidates/java/21.0.12+1.1-tem; J=$JAVA_HOME/bin; L2=$(cat $S/corpus/libs-2.13.cp); M=$R/optimus/platform/projects/priql/src/main
 mkdir -p $W/{proto213,out213}; find $W/proto213 $W/out213 -type f -delete
 bash $H/proto.sh $W/proto213
-(find $M/scala* $M/java \( -name '*.scala' -o -name '*.java' \) 2>/dev/null | grep -v scala-2.12; find $W/proto213 -name '*.java'; ls $H/../corpus/stubs-priql/RuntimeCompiler.scala) > $W/srcs213
+(find $M/scala* $M/java \( -name '*.scala' -o -name '*.java' \) 2>/dev/null | grep -v /scala-3/; find $W/proto213 -name '*.java'; ls $H/../corpus/stubs-priql/RuntimeCompiler.scala) > $W/srcs213
 D=; for m in $(ls $O); do D=$O/$m:$D; done
 P=$O/entityplugin:$O/spray_json:$O/utils:$O/collections:$O/alarms:$O/scala_compat:$O/annotations:$O/stagingplugin:$O/core_macro:$(tr : "\n" <<< $L2 | grep -vE "scala-(library|reflect|compiler)" | paste -sd:)
 $J/java -Xss8m -Xmx4g -cp $L2 scala.tools.nsc.Main -nowarn -Xmaxerrs 2000 -language:_ -Ymacro-annotations -Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq -Xplugin:$P -P:entity:enableStaging:true -P:entity:loom:true -cp $D$L2 -d $W/out213 @$W/srcs213 > $W/log213 2>&1; r=$?

@@ -3,7 +3,7 @@ H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?set S3_WORK to a scratch directory}; 
 export JAVA_HOME=~/.sdkman/candidates/java/21.0.12+1.1-tem; export PATH=$JAVA_HOME/bin:$PATH
 mkdir -p $S/corpus; m=$1; shift; case $m in stubs) M=$H/stubs;; gsf_breadcrumbs) M=$R/gsf/projects/$m;; *) M=$R/platform/projects/$m;; esac
 O=$S/corpus/out213/$m; mkdir -p $O
-find $M -path '*/src/main/*' \( -name '*.scala' -o -name '*.java' \) | grep -vE 'scala-2\.12|loom-on|/resources/' > $S/corpus/$m.srcs
+find $M -path '*/src/main/*' \( -name '*.scala' -o -name '*.java' \) | grep -vE '/scala-3/|loom-on|/resources/' > $S/corpus/$m.srcs
 [ -f $H/exclude/$m ] && grep -vFf $H/exclude/$m $S/corpus/$m.srcs > $S/corpus/$m.s2 && cp $S/corpus/$m.s2 $S/corpus/$m.srcs
 [ -d $H/override/$m ] && find $H/override/$m -name '*.scala' -o -path "$H/override/$m/*" -name '*.java' >> $S/corpus/$m.srcs
 # The public export of Properties lacks two keys that core uses.

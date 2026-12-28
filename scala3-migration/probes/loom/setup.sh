@@ -23,7 +23,7 @@ printf 'Premain-Class: optimus.EntityAgent\nCan-Redefine-Classes: true\nCan-Retr
 # buildAgent <agent dir> <core dir> <sources>
 buildAgent() { cp -R $O/entityagent/. $W/$1/; $J/javac $X -cp $W/$1:$D -d $W/$1 $W/$3/$A/*.java; $J/javac $X -cp $W/$1:$D -d $W/$2 $W/$3/$C/*.java $W/$3/$P; $J/jar cfm $W/$1.jar $W/m.mf -C $W/$1 .; }
 buildAgent agent core1 stock & buildAgent agent3 core3 patched & wait %1 %2
-scalac -cp $D -d $W/compat $R/optimus/platform/projects/scala_compat/src/main/scala-2.13/optimus/scalacompat/collection/package.scala &
+scalac -cp $D -d $W/compat $R/optimus/platform/projects/scala_compat/src/main/scala/optimus/scalacompat/collection/package.scala &
 $J/javac -nowarn -XDsuppressNotes -proc:none -cp $W/agent:$D -d $W/common $H/common/*.java; cp -R $H/common/META-INF $W/common/
 $J/javac -nowarn -XDsuppressNotes -proc:none -cp $W/agent:$D -d $W/inspect $H/inspect/Inspect.java
 scalac $Y -cp $W/common:$W/agent:$D -d $W/common $H/common/Api.scala; wait

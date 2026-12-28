@@ -32,7 +32,7 @@ def build(mod):
     return rc or javac('3',mod)
 P3=R+'/scala3-migration/probes'
 # 2.13 has the reifier in core, below dal_client. The Scala 3 one still uses a class in priql.
-if dotc('shared',[P3+'/simplecalcs/scala3/PropertyInfoTypes.scala',P3+'/priql3/scala-3/LambdaReifier3.scala'],W+'/shared',cp3('priql_dal'),False,[])[0]: sys.exit(open(W+'/log/3.shared').read()[-3000:])
+if dotc('shared',[P3+'/simplecalcs/scala3/PropertyInfoTypes.scala',PROJECTS+'/priql/src/main/scala-3/optimus/platform/relational/LambdaReifier.scala'],W+'/shared',cp3('priql_dal'),False,[])[0]: sys.exit(open(W+'/log/3.shared').read()[-3000:])
 with ThreadPoolExecutor() as pool:
     for step in([E],['dal_core'],['versioning_runtime'],['priql_dal_persistence','dal_client'],['priql_dal'],['platform'],['platform_profiler']):
         if any(list(pool.map(build,step))): sys.exit(1)

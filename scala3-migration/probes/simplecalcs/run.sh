@@ -18,7 +18,7 @@ X="-nowarn -proc:none -XDignore.symbol.file --add-exports java.base/jdk.internal
   $J/javac $X -cp $W/agent:$D -d $W/core $P/core/src/main/scala/optimus/graph/loom/NodeClassGenerator.java
   printf 'Premain-Class: optimus.EntityAgent\nCan-Redefine-Classes: true\nCan-Retransform-Classes: true\n' > $W/m.mf
   $J/jar cfm $W/agent.jar $W/m.mf -C $W/agent .; } & agent=$!
-scalac -cp $D -d $W/compat $P/scala_compat/src/main/scala-2.13/optimus/scalacompat/collection/package.scala & compat=$!
+scalac -cp $D -d $W/compat $P/scala_compat/src/main/scala/optimus/scalacompat/collection/package.scala & compat=$!
 dotc -classpath $L3 -d $W/plug $H/../plugin/src/{LateInfo,KeyMembers,StoredFields,NestedEntities,EntityProbe,OptimusEntities,DelayedInitBodies,AutoAsync}.scala & plug=$!
 wait $agent; wait $compat; wait $plug; cp $H/../plugin/res/plugin.properties $W/plug/
 $J/javac -nowarn -proc:none -cp $W/agent:$D -d $W/common $H/common/*.java; cp -R $H/common/META-INF $W/common/

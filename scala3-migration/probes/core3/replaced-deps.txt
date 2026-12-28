@@ -1,5 +1,5 @@
 # Files of the modules below core that the Scala 3 build leaves out: module, then a path pattern
-# drive scalac: the alarm catalogue, compiler plugins and the REPL
+# drive or extend scalac: the alarm catalogue, compiler plugins and the REPL
 alarms optimus/tools/scalacplugins/entity/(Opt|Plug|Prof|Stag|reporter)
 alarms optimus/platform/internal/OptimusMacroReporter
 alarms override/alarms
@@ -9,5 +9,3 @@ scala_compat optimus/scalacompat/sys/process/Parser
 scala_compat optimus/scalacompat/reflect/NamedArgTree
 utils optimus/platform/utils/ReplWithClassPath
 breadcrumbs optimus/breadcrumbs/graph/Console
-# Scala 2 macros: Logger and MacroUtils are ported in corpus/port3, AdvancedUtilsMacros has its Scala 3 version in core, and nothing here uses CaseObjectExtractor
-core_macro .

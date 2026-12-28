@@ -1,5 +1,0 @@
-scala/optimus/platform/internal/PartialFunctionMacros.scala      # scala-3/
-scala/optimus/platform/util/ReflectUtils.scala                   # scala-3/
-scala/optimus/platform/internal/MacroBase.scala                  # only used by Scala 2 macros
-scala/optimus/platform/relational/AbstractLambdaReifier.scala    # only used by PriQL's Scala 2 macros; probes/priql has the Scala 3 reifier
-scala/optimus/graph/PicklingMacroUtils.scala                     # only used by Scala 2 macros
