@@ -618,7 +618,8 @@ class AsyncGraphComponent(val plugin: EntityPlugin, val phaseInfo: OptimusPhaseI
                     ModuleCtorSuperClassArgsTraverser.traverse(constructorBody)
                   case _ =>
                 }
-              case _ =>
+              case dd: DefDef if curInfo.isLoom => checkLoomTweakHandler(dd.symbol)
+              case _                            =>
             }
             val lastEntersGraph = entersGraph
             // @Test, @xFunc and @handle imply @enterGraph

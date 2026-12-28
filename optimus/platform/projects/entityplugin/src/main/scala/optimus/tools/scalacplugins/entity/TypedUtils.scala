@@ -536,6 +536,7 @@ trait TypedUtils extends SharedUtils with PluginUtils with AsyncUtils with Optim
   lazy val ScalaCollectionPackageClass = ScalaCollectionPackage.moduleClass.asClass
   lazy val SeqOfTweaksType =
     TypeRef(NoType, rootMirror.requiredClass[collection.Seq[_]], List(TypeRef(NoType, Tweak, Nil)))
+  lazy val ImmutableSeqClass = rootMirror.getRequiredClass("scala.collection.immutable.Seq")
   lazy val ImmutableSetClass = rootMirror.getRequiredClass("scala.collection.immutable.Set")
   lazy val IterableClass = rootMirror.getRequiredClass("scala.collection.Iterable")
   lazy val IterableLikeClass =
