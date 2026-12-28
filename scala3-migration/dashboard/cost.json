@@ -2,7 +2,7 @@
  {
   "group": "Runs differently",
   "factor": "Different implicit chosen",
-  "share": 12,
+  "share": 10,
   "when": "On 2.13 now",
   "basis": "Shown in a probe. Likely the closest match to hash order in the 2.13 move",
   "action": "Turn on -Xsource:3-cross, then compare resolved calls"
@@ -10,7 +10,7 @@
  {
   "group": "Runs differently",
   "factor": "Class and lambda names",
-  "share": 7,
+  "share": 5,
   "when": "On 2.13 now",
   "basis": "Shown in a probe. About 320 uses of class names or reflected members here",
   "action": "Lint uses that depend on generated names"
@@ -50,7 +50,7 @@
  {
   "group": "Won't compile",
   "factor": "Inference and implicit errors",
-  "share": 7,
+  "share": 6,
   "when": "With the Scala 3 build",
   "basis": "37 plain source errors in priql",
   "action": "Add types with a rewrite first"
@@ -66,7 +66,7 @@
  {
   "group": "Won't compile",
   "factor": "Mechanical syntax",
-  "share": 5,
+  "share": 4,
   "when": "On 2.13 now",
   "basis": "Existing compiler fixes cover much of it",
   "action": "Automatic rewrites"
@@ -106,7 +106,7 @@
  {
   "group": "Two builds at once",
   "factor": "Libraries without Scala 3",
-  "share": 7,
+  "share": 6,
   "when": "With the Scala 3 build",
   "basis": "Not audited beyond core",
   "action": "Audit early, isolate or replace"
@@ -129,10 +129,18 @@
  },
  {
   "group": "Two builds at once",
-  "factor": "IDE and tools",
-  "share": 4,
+  "factor": "IDE support",
+  "share": 5,
   "when": "With the Scala 3 build",
-  "basis": "Only the interactive compiler was probed",
-  "action": "Test with real projects"
+  "basis": "IntelliJ does not run compiler plugins; a survey is running",
+  "action": "Limit syntax the IDE handles badly"
+ },
+ {
+  "group": "Two builds at once",
+  "factor": "Zinc and repeatable builds",
+  "share": 6,
+  "when": "With the Scala 3 build",
+  "basis": "Known over- and under-compilation bugs. TASTy differs when one file is recompiled",
+  "action": "Fix upstream, starting now"
  }
 ]

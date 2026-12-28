@@ -33,6 +33,28 @@ The agent needs three small changes for node identity and names (`probes/loom/ag
 
 Not shown: tweaks, `@async`, stored values, virtual threads, lambda serialization, and non-serializable function types, which Scala 3 compiles to a call the agent does not intercept.
 
+### The tools need work before a monorepo depends on them
+
+**Repeatable output.** `probes/determinism` compiles the same files in different orders, and one at a time against the rest. File order changed nothing on either compiler. Compiling one file alone changed the TASTy of 4 of 23 classes on 3.9.0, and none on 2.13. The instructions were the same, but each class file holds an ID derived from its TASTy, so the class files differ too. A build cache keyed on content would then rebuild everything downstream.
+
+The cause is that the TASTy writer shares equal types only when they are the same object ([scala/scala3 issue 26551](https://github.com/scala/scala3/issues/26551), open). Existing fixes in the fork cover this and related cases:
+
+| Problem | Fix | State |
+|---|---|---|
+| TASTy differs between joint and separate compilation | [retronym/scala3 PR 29](https://github.com/retronym/scala3/pull/29) | Fork only |
+| Positions of annotations from another file | [scala/scala3 PR 27359](https://github.com/scala/scala3/pull/27359) | Open upstream |
+| Order of wildcard export forwarders | [retronym/scala3 PR 108](https://github.com/retronym/scala3/pull/108) | Fork, in progress |
+| `NoInits` flag differs when read from TASTy | [retronym/scala3 PR 10](https://github.com/retronym/scala3/pull/10) | Fork, draft |
+| Output depends on which phases are fused | [retronym/scala3 PR 37](https://github.com/retronym/scala3/pull/37) | Fork only |
+
+**Incremental compilation.** Zinc needs a class's API hash to depend only on its source and the APIs it reads. On Scala 3 it has also depended on the JVM instance and on which files were compiled together.
+
+- API markers that change between JVMs: one case is fixed in 3.10.1 ([scala/scala3 PR 27366](https://github.com/scala/scala3/pull/27366)); [retronym/scala3 PR 36](https://github.com/retronym/scala3/pull/36) covers the rest.
+- Over-compilation through inner types: [scala/scala3 issue 27189](https://github.com/scala/scala3/issues/27189), open.
+- Under-compilation when a macro annotation changes: [scala/scala3 issue 22999](https://github.com/scala/scala3/issues/22999), open.
+
+**IDE support.** IntelliJ does not run compiler plugins, so members added to entities need an IDE extension for Scala 3 as they do for 2.13. Where the IDE handles a language feature badly, limiting its use may be right permanently, not only until 2.13 is gone.
+
 ### Runtime reflection must go first
 
 `scala-reflect` 2.13 fails on first use when the standard library is from Scala 3.8 or later, even for classes compiled by 2.13. The migration guide warns of this too. On the older library it runs, but gives wrong answers about classes compiled by Scala 3: `Option[Int]` reads as `Option[Object]` and case classes are not recognised.
@@ -139,6 +161,8 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 
 - OBT builds a module for both versions, with `scala-2.13/` and `scala-3/` folders and an allowlist of modules that must pass on 3.
 - Every shared module is built twice. 2.13 can read Scala 3 output only up to 3.7, so a 2.13 module cannot depend on a 3.9 one.
+- Fix or work around the repeatability and incremental compilation gaps before relying on cached Scala 3 output. Until TASTy is stable, a cache key could ignore the TASTy ID.
+- Compare incremental output with a clean build after random edits, in CI, for both compilers.
 - Each version gets its own third-party classpath. Audit libraries without a `_3` artifact; `kafka` core is one.
 
 ### 4. Macros: STARTED (prototypes)
@@ -183,12 +207,14 @@ annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrum
 
 ### 7. Prove equivalence: TODO
 
-- Diff what each compiler resolved at each call site, as in the [migration oracle design](https://github.com/retronym/research/tree/main/scala2-to-3-llm-migration).
+- Diff what each compiler resolved at each call site.
 - Diff node structure: which calls became nodes, and the `@loom` metadata per class.
 - Diff the relational trees that PriQL builds.
 - Serialization between a 2.13 process and a Scala 3 process (distribution, persisted entities) needs its own test plan.
 
 ### 8. User code, flip, de-cross: TODO
+
+- Allow Scala 3 features one at a time, each once the IDE, debugger and incremental compiler handle it.
 
 Scala 3-only syntax becomes available in shared code only after 2.13 is gone.
 
@@ -225,7 +251,8 @@ A backport also has to be supported by IntelliJ's Scala plugin and by every tool
 2. How should `given` be spelled in user code: backticks or an alias?
 3. Is 3.9 the target? It is the current LTS and needs JDK 17. 3.3 keeps the 2.13 library but its support is planned to end in September 2027.
 4. Is a private 2.13 build acceptable for language backports, or only for diagnostics?
-5. Do `new { }` query rows keep working unchanged, or move to a named `Row`?
+5. Which Scala 3 features stay off limits after 2.13 is gone, for the sake of the IDE and build tools?
+6. Do `new { }` query rows keep working unchanged, or move to a named `Row`?
 
 ## Future work
 
