@@ -907,14 +907,18 @@ object OptimusApp {
 
 abstract class OptimusApp[Args <: OptimusAppCmdLine](implicit
     e: magic.DefaultsTo[Args, OptimusAppCmdLine],
-    val manifest: Manifest[Args])
+    argsManifest: Manifest[Args])
     extends OptimusAppTrait[Args] {
+  // Not an implicit member: an app that is the companion of its arguments class would find itself when it looks for that class's manifest
+  def manifest: Manifest[Args] = argsManifest
   @entersGraph override def run(): Unit
 }
 abstract class LegacyOptimusApp[Args <: OptimusAppCmdLine](implicit
     e: magic.DefaultsTo[Args, OptimusAppCmdLine],
-    val manifest: Manifest[Args])
+    argsManifest: Manifest[Args])
     extends OptimusAppDelayedInit[Args] {
+  // Not an implicit member: an app that is the companion of its arguments class would find itself when it looks for that class's manifest
+  def manifest: Manifest[Args] = argsManifest
   // TODO (OPTIMUS-29499): should be final
   @entersGraph override def run(): Unit = ensureDelayedInit()
 }
