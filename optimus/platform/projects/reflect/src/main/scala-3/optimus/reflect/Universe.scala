@@ -828,7 +828,10 @@ object universe:
         if m.isEmpty then r == Role.Field && !s.sym.asTerm.isParamAccessor
         else r == Role.Getter && m("getter") || r == Role.Field && m("field")
     private def metaOf(a: tastyquery.Annotations.Annotation)(using tc.Context): Set[String] =
-      a.symbol.annotations.map(_.symbol).filter(_.owner.fullNameOf == "scala.annotation.meta").map(_.name.toString).toSet & metas
+      // Written on the use, as in @(deprecated @getter), or on the annotation's class.
+      def onUse(t: tt.TypeOrMethodic): List[ts.ClassSymbol] = t match { case t: tt.AnnotatedType => t.annotation.symbol :: onUse(t.typ); case _ => Nil }
+      val use = a.tree match { case tr.Apply(tr.Select(tr.New(tpt), _), _) => onUse(tpt.toType); case _ => Nil }
+      (use ++ a.symbol.annotations.map(_.symbol)).filter(_.owner.fullNameOf == "scala.annotation.meta").map(_.name.toString).toSet & metas
     extension (s: ts.Symbol) private def fullNameOf: String = s match
       case null => ""
       case p: ts.PackageSymbol => p.fullName.toString

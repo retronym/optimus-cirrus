@@ -18,7 +18,6 @@ import optimus.platform.versioning.TypeInfoApiBase
 import optimus.platform.versioning.VersioningUtilsBase
 
 import scala.collection.immutable.SortedMap
-import scala.reflect.api.JavaUniverse
 import optimus.reflect.{currentMirror => cm}
 import optimus.reflect.{universe => ru}
 
@@ -47,9 +46,9 @@ object TypeInfoRuntime {
   }
 }
 
-class TypeInfoRuntime(val mirror: JavaUniverse#Mirror) extends VersioningUtilsBase with TypeInfoApiBase {
-  type U = mirror.universe.type
-  val u = mirror.universe
+class TypeInfoRuntime(val mirror: ru.Mirror) extends VersioningUtilsBase with TypeInfoApiBase {
+  type U = ru.type
+  override val u: U = ru
 
   def getType(symbol: ru.Symbol) = symbol.typeSignature.asInstanceOf[u.Type].fieldType
 

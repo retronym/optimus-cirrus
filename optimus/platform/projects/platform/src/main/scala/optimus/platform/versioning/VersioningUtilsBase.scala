@@ -26,11 +26,8 @@ import optimus.platform.storable._
 import scala.collection.immutable.ListMap
 import scala.collection.immutable.SortedSet
 import scala.collection.immutable.TreeMap
-import scala.reflect.api.Universe
 
-private[optimus] trait VersioningUtilsBase {
-  type U <: Universe with Singleton
-  val u: U
+private[optimus] trait VersioningUtilsBase extends VersioningUniverse {
   import u._
 
   implicit class TypeOps(val t: Type) {
@@ -59,8 +56,8 @@ private[optimus] trait VersioningUtilsBase {
       else if (typeSym.hasAnnotation[embeddable]) {
         typeSym.annotations
           .map(_.tree)
-          .collectFirst { case q"new $embeddable(customPickling=$_)" =>
-            RegisteredFieldType.Unknown(typeName)
+          .collectFirst {
+            case annotation if hasCustomPickling(annotation) => RegisteredFieldType.Unknown(typeName)
           }
           .getOrElse {
             RegisteredFieldType.Embeddable(typeName)
