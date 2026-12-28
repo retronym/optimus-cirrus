@@ -20,14 +20,13 @@ import java.time.Instant
 import scala.collection.LinearSeq
 import scala.collection.generic.CanBuildFrom
 import scala.collection.immutable
-import scala.reflect.macros.whitebox
 import scala.util.Failure
 import scala.util.Random
 import scala.util.Success
 import scala.util.Try
 
 /** @see [[TypeClasses]] */
-object MiscUtils {
+object MiscUtils extends SourceCodeMacros {
   private val log = getLogger(this)
 
   private val useTestingTimestampProp = "optimus.miscUtils.useTestingTimestamp"
@@ -145,56 +144,12 @@ object MiscUtils {
     result.get
   }
 
-  /*
-  Sequester code in a Function0 in _1, and return its source as _2
-   */
+  // For codeString
   implicit def codeStringCandy[X](t: (() => X, String)): String = t._2
-  def codeString[X](x: X): (() => X, String) = macro codeString$impl[X]
-  def codeString$impl[X: c.WeakTypeTag](c: whitebox.Context)(x: c.Expr[X]): c.Expr[(() => X, String)] = {
-    import c.universe._
-    val xt = x.tree
-    val pos = xt.pos
-    val source =
-      if (pos.isRange) {
-        val lines = pos.source.content
-          .slice(pos.start, pos.end)
-          .mkString
-          .replaceFirst("""^[\s\n]*\{[\s\n]*\n""", "")
-          .replaceFirst("""[\s\n]*\}$""", "")
-          .split("\n")
-        val indent = lines.map(_.replaceFirst("\\S.*", "").length).min
-        lines.map(_.substring(indent)).mkString("\n")
-      } else
-        xt.toString
-    val s = Literal(Constant(source))
-    val xtu = c.untypecheck(xt)
-    val xtc = c.typecheck(q"""(() => {$xtu}, $s)""")
-    c.Expr[(() => X, String)](xtc)
-  }
-
-  def codeBetweenComments(commentBefore: String, commentAfter: String): String = macro codeBetweenComments$impl
-  def codeBetweenComments$impl(
-      c: whitebox.Context)(commentBefore: c.Expr[String], commentAfter: c.Expr[String]): c.Expr[String] = {
-    import c.universe._
-    val q"${c1: String}" = commentBefore.tree
-    val q"${c2: String}" = commentAfter.tree
-    val source = c.macroApplication.pos.source.content.mkString.split('\n').toIndexedSeq.zipWithIndex
-    val i1 = source.find(_._1.contains("// " + c1)).getOrElse(throw new Exception(s"Can find $c1 in $source"))._2
-    val i2 = source.find(_._1.contains("// " + c2)).getOrElse(throw new Exception(s"Can find $c2 in $source"))._2
-    assert(i2 > i1, s"No lines between $c1 and $c2")
-    val snippet = (i1 + 1 until i2).map(source(_)._1.replaceFirst("^\\s+", "")).mkString("\n")
-    c.Expr[String](Literal(Constant(snippet)))
-  }
 
   object Endoish {
 
-    implicit final class Optish(val b: Boolean) extends AnyVal {
-
-      /**
-       * boolExpr -?> something = if(boolExpr) Some(something) else None
-       */
-      def so[T](t: T): Option[T] = macro EndoishMacros.condOption[T]
-    }
+    implicit final class Optish(val b: Boolean) extends AnyVal with OptishMacros
 
     /**
      * Utility implicit macros to treat functions like monoids: appended left to right rather than composed right to
@@ -210,147 +165,12 @@ object MiscUtils {
      *
      * All the functions applications get inlined, so the result is efficient and sync-stack-free.
      */
-    implicit final class Endoish[T](val t: T) extends AnyVal {
-
-      /**
-       * A.k.a. pipe forward in F#. x |> f |> g |> h == h(g(f(x))
-       */
-      def |>[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]
-      def pipe[U](f: T => U): U = macro EndoishMacros.pipeImpl[T, U]
-
-      // Transform if a condition is met:
-      //   myList.applyIf(doScaleUp)(_.map(x => 100*x))
-      def applyIf[U >: T](cond: Boolean)(f: T => U): U = macro EndoishMacros.applyIfCondImpl[T, U]
-      // above one is nifty, this one is not
+    implicit final class Endoish[T](val t: T) extends AnyVal with EndoishMacros[T] {
+      // applyIf is nifty, this one is not
       def boringApplyIf[U >: T](cond: Boolean)(f: T => U): U = if (cond) f(t) else t
-
-      // Transform in one of two ways, based on condition:
-      //   myList.applyOr(scaleUpOrDrop)(_.map(x => 100*x))(_.filter(myPred))
-      def applyOr[U >: T](cond: Boolean)(f: T => U)(g: T => U): U = macro EndoishMacros.applyOrCondImpl[T, U]
-
-      // Transform if a predicate is met:
-      //   myList.applyIf(pred(_))(_.map(x => 100*x))
-      def applyIf[U >: T](cond: T => Boolean)(f: T => U): U = macro EndoishMacros.applyIfFuncImpl[T, U]
-
     }
 
-    implicit final class EndoList[A](val l: List[A]) extends AnyVal {
-      // note: operators must begin and end with : to have both the right associativity and precedence
-
-      // TODO (https://issues.scala-lang.org/browse/SI-1980): Enable after laziness properly implemented for
-      // right-associative operators.  Expected fix in 2.13: https://github.com/scala/scala/pull/5969
-      // def :?:[B >: A](tup: (Boolean, B)): List[B] = macro EndoishMacros.prependIf[B]
-
-      /**
-       * The candidatePrependeeExpr will be evaluated and prepended only if booleanExpr is true. otherPrependee ::
-       * booleanExpression.so(candidatePrependeeExpr) :?: someList
-       */
-      def :?:[B >: A](b: Option[B]): List[B] = macro EndoishMacros.prependIfNotNone[B]
-
-      /**
-       * The candidatePrependeeExpr will be evaluated, and prepended if it is not null. otherPrependee ::
-       * possiblyNullPrependee :?: someListbbb
-       */
-      def :?:[B >: A](b: B): List[B] = macro EndoishMacros.prependIfNotNull[B]
-    }
-
-    object EndoishMacros {
-      import scala.reflect.macros.blackbox.Context
-
-      def condOption[T: c.WeakTypeTag](c: Context)(t: c.Expr[T]): c.Expr[Option[T]] = {
-        import c.universe._
-        val thiz = q"${c.prefix}.b"
-        val thisTmp = internal.reificationSupport.freshTermName("thiz")
-        val ret = q"{val $thisTmp = $thiz; if ($thisTmp.b) Some($t) else None}"
-        c.Expr[Option[T]](MacroUtils.typecheckAndValidate(c)(ret))
-      }
-
-      def prependIfNotNull[B: c.WeakTypeTag](c: Context)(b: c.Expr[B]): c.Expr[List[B]] = {
-        import c.universe._
-        val thiz = q"${c.prefix}.l"
-        val thisTmp = internal.reificationSupport.freshTermName("thiz")
-        val candidateTmp = internal.reificationSupport.freshTermName("cand")
-        val ret =
-          q"{val $thisTmp = $thiz; val $candidateTmp = $b; if (($candidateTmp) ne null) { $candidateTmp :: $thisTmp } else { $thisTmp }}"
-        c.Expr[List[B]](MacroUtils.typecheckAndValidate(c)(ret))
-      }
-
-      def prependIfNotNone[B: c.WeakTypeTag](c: Context)(b: c.Expr[Option[B]]): c.Expr[List[B]] = {
-        import c.universe._
-        val thiz = q"${c.prefix}.l"
-        val thisTmp = internal.reificationSupport.freshTermName("thiz")
-        val candidateTmp = internal.reificationSupport.freshTermName("cand")
-        val ret =
-          q"{val $thisTmp = $thiz; val $candidateTmp = $b; if ($candidateTmp.isDefined) { $candidateTmp.get :: $thisTmp } else { $thisTmp }}"
-        c.Expr[List[B]](MacroUtils.typecheckAndValidate(c)(ret))
-      }
-
-      /*
-    TODO (https://issues.scala-lang.org/browse/SI-1980): Enable after laziness properly implemented for
-    right-associative operators.  Expected fix in 2.13: https://github.com/scala/scala/pull/5969
-
-    def prependIf[B: c.WeakTypeTag](c: Context)(tup: c.Expr[(Boolean, B)]): c.Expr[List[B]] = {
-      import c.universe._
-      val thiz = q"${c.prefix}.l"
-      val thisTmp = internal.reificationSupport.freshTermName("thiz")
-      val ret = try {
-        // Try to extract (cond, candidate) directly from the tuple.  This won't work if the user (or the compiler) has
-        // stuck the tuple into a temporary variable.
-        val q"(..$exprs)" = tup
-        val Seq(cond, x) = exprs
-        q"""{ val $thisTmp = $thiz;
-              if ($cond) {
-                $x :: $thisTmp
-               } else { $thisTmp }}"""
-      } catch {
-        case e: MatchError =>
-          val tupTmp = internal.reificationSupport.freshTermName("tup")
-          q"""{ val $thisTmp = $thiz;
-                val $tupTmp = $tup;
-                if (($tupTmp)._1) {
-                   ($tupTmp)._2 :: $thisTmp
-                } else { $thisTmp }}"""
-      }
-      c.info(c.enclosingPosition, ret.toString, true)
-      c.Expr[List[B]](ret)
-    }
-       */
-
-      def applyIfCondImpl[T: c.WeakTypeTag, U: c.WeakTypeTag](c: Context)(cond: c.Expr[Boolean])(f: c.Expr[T => U]) = {
-        import c.universe._
-        val eo = f.tree.symbol.owner
-        val (tmpVd, tmpSymbol) = MacroUtils.temporaryValDef(c)("thiz", eo, q"${c.prefix}.t")
-        val inlinedApply = MacroUtils.applyFunctionToSym(c)(f.tree, tmpSymbol)
-        val ret = q"{$tmpVd; if ($cond) { $inlinedApply } else { $tmpSymbol}}"
-        MacroUtils.typecheckAndValidate(c)(ret)
-      }
-
-      def applyOrCondImpl[T: c.WeakTypeTag, U: c.WeakTypeTag](c: Context)(cond: c.Expr[Boolean])(f: c.Expr[T => T])(
-          g: c.Expr[T => U]) = {
-        import c.universe._
-        val (tmpVd, tmpSymbol) = MacroUtils.temporaryValDef(c)("thiz", f.tree.symbol.owner, q"${c.prefix}.t")
-        val inlinedApply1 = MacroUtils.applyFunctionToSym(c)(f.tree, tmpSymbol)
-        val inlinedApply2 = MacroUtils.applyFunctionToSym(c)(g.tree, tmpSymbol)
-        val ret = q"{$tmpVd; if ($cond) { $inlinedApply1 } else { $inlinedApply2 }}"
-        MacroUtils.typecheckAndValidate(c)(ret)
-      }
-      def applyIfFuncImpl[T: c.WeakTypeTag, U: c.WeakTypeTag](c: Context)(cond: c.Expr[T => Boolean])(
-          f: c.Expr[T => U]) = {
-        import c.universe._
-        val (tmpVd, tmpSymbol) = MacroUtils.temporaryValDef(c)("thiz", f.tree.symbol.owner, q"${c.prefix}.t")
-        val inlinedApply1 = MacroUtils.applyFunctionToSym(c)(cond.tree, tmpSymbol)
-        val inlinedApply2 = MacroUtils.applyFunctionToSym(c)(f.tree, tmpSymbol)
-        val ret = q"{$tmpVd; if ($inlinedApply1) { $inlinedApply2 } else { $tmpSymbol }}"
-        MacroUtils.typecheckAndValidate(c)(ret)
-      }
-
-      def pipeImpl[T: c.WeakTypeTag, U: c.WeakTypeTag](c: Context)(f: c.Expr[T => U]) = {
-        import c.universe._
-        val argVal = q"${c.prefix.tree}.t"
-        val tree = MacroUtils.applyFunctionInline(c)(f.tree, argVal)
-        c.Expr[U](tree) // Already validated
-      }
-    }
+    implicit final class EndoList[A](val l: List[A]) extends AnyVal with EndoListMacros[A]
   }
 
   implicit final class Traversablish[CC[X] <: Traversable[X], A](private val self: CC[A]) extends AnyVal {

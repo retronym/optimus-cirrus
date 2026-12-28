@@ -11,7 +11,7 @@
  */
 package optimus.platform.relational
 
-import optimus.platform.relational.tree.TypeInfo.SummonMacro
+import optimus.platform.relational.tree.SummonMacro
 
 package object tree {
   // must invoke the macro directly here rather than going via implicit resolution, because implicit resolution
@@ -19,5 +19,5 @@ package object tree {
   // enough not do do that. Note that the macro does first try an implicit search for TypeInfo[T], so we don't cause
   // any additional code expansion if there was some other TypeInfo[T] already available in implicit scope (but we do
   // avoid resolving back to t itself).
-  def typeInfo[T]: TypeInfo[T] = macro SummonMacro.summonMacro[T]
+  inline def typeInfo[T]: TypeInfo[T] = ${ SummonMacro.impl[T] }
 }

@@ -15,7 +15,7 @@ import optimus.platform._
 import optimus.platform._
 import optimus.platform.internal.MacroBase
 import optimus.platform.storable.Entity
-import optimus.platform.relational.tree.TypeInfo
+import optimus.platform.relational.tree.SummonImpl
 
 import scala.collection.mutable
 import scala.tools.nsc.typechecker.StdAttachments
@@ -98,7 +98,7 @@ class AggregateByImplicitUtils[C <: Context](val c: C) extends MacroBase {
    * if there is, we will return this node function tree.
    */
   def getNodeFuncTree(groupValue: Type, aggregate: Type): Tree = {
-    aggregateTypes += new TypeInfo.SummonImpl[c.type](c).summon(aggregate)
+    aggregateTypes += new SummonImpl[c.type](c).summon(aggregate)
 
     inferImplicitNodeFuncValueTree(groupValue, aggregate).getOrElse {
       if (groupValue == aggregate) constructDefaultNodeFuncValueTree(groupValue)

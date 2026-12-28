@@ -466,10 +466,7 @@ object Breadcrumbs extends Log {
   }
 }
 
-object BreadcrumbsSendLimit {
-  import scala.reflect.macros.blackbox
-  import scala.language.experimental.macros
-
+object BreadcrumbsSendLimit extends SourceLocationMacros {
   sealed trait LimitByKey {
     val n: Int
     val backoff: Boolean
@@ -510,16 +507,6 @@ object BreadcrumbsSendLimit {
   final def OnceBySourceLoc(implicit loc: PublishLocation): OnceByKey = loc
   final case class OnceBy(o: Any*) extends OnceByKey
   final case class Combo private[BreadcrumbsSendLimit] (left: OnceByKey, right: OnceByKey) extends OnceByKey
-
-  implicit def makeSourceLocation: BreadcrumbsSendLimit.PublishLocation = macro sourceLocationMacroImpl
-
-  final def sourceLocationMacroImpl(c: blackbox.Context): c.Expr[PublishLocation] = {
-    import c.universe._
-    val line = c.Expr[Int](Literal(Constant(c.enclosingPosition.line)))
-    val col = c.Expr[Int](Literal(Constant(c.enclosingPosition.column)))
-    val sourceName = c.Expr[String](Literal(Constant(c.enclosingPosition.source.file.name)))
-    reify(PublishLocation(sourceName.splice, line.splice, col.splice))
-  }
 }
 
 abstract class BreadcrumbsPublisher extends Filterable with Log {
@@ -1151,38 +1138,5 @@ class BreadcrumbsCompositePublisher(private[breadcrumbs] val publishers: Set[Bre
   override def shutdown(): Unit = publishers foreach { publisher =>
     log.info(s"Shutting down $publisher")
     runProtected(publisher.shutdown)
-  }
-}
-
-trait BreadcrumbRegistration {
-  import scala.reflect.macros.blackbox.Context
-  import scala.language.experimental.macros
-  def withRegistration[T](interestedIn: ChainedID)(block: T): T = macro BreadcrumbRegistration.withRegistrationImpl[T]
-  def withRootRegistration[T](block: T): T = macro BreadcrumbRegistration.withRootRegistrationImpl[T]
-}
-
-object BreadcrumbRegistration extends BreadcrumbRegistration {
-  import scala.reflect.macros.blackbox.Context
-  import scala.language.experimental.macros
-
-  def withRegistrationImpl[T: c.WeakTypeTag](c: Context)(interestedIn: c.Expr[ChainedID])(
-      block: c.Expr[T]): c.Expr[T] = {
-    import c.universe._
-    val reg = c.internal.reificationSupport.freshTermName("reg")
-    val ret = q"""{
-       val $reg = _root_.optimus.breadcrumbs.Breadcrumbs.registerInterest($interestedIn, _root_.optimus.platform.EvaluationContext.scenarioStack.getTrackingNodeID)
-       ${reg}.deregister($block)
-    }"""
-    c.Expr[T](ret)
-  }
-
-  def withRootRegistrationImpl[T: c.WeakTypeTag](c: Context)(block: c.Expr[T]): c.Expr[T] = {
-    import c.universe._
-    val reg = c.internal.reificationSupport.freshTermName("reg")
-    val ret = q"""{
-       val $reg = _root_.optimus.breadcrumbs.Breadcrumbs.registerInterest(_root_.optimus.platform.EvaluationContext.scenarioStack.getTrackingNodeID)
-       ${reg}.deregister($block)
-    }"""
-    c.Expr[T](ret)
   }
 }

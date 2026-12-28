@@ -11,20 +11,16 @@
  */
 package optimus.collection
 
-import scala.annotation.compileTimeOnly
 import scala.collection.AbstractSeq
 import scala.collection.IterableFactoryDefaults
 import scala.collection.SeqFactory
 import scala.collection.immutable
 import scala.reflect.ClassTag
 
-object OSeq extends SeqFactory.Delegate(OptimusSeq) {
+object OSeq extends OSeqFactory {
   def emptySeq[T: ClassTag]: OSeq[T] = {
     getCompanion[T]().emptyOS[Nothing]
   }
-
-  @compileTimeOnly("Use OSeq.emptySeq[T] instead, as of Scala 2.13 OSeq.empty cannot accept a ClassTag")
-  override def empty[A]: OptimusSeq[A] = throw new UnsupportedOperationException()
 
   // optimised apply methods to avoid array copying
   def apply[T: ClassTag](): OSeq[T] = {

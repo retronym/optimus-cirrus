@@ -22,7 +22,10 @@ trait PivotRowFactory {
  * Implement PivotRowFactory to get rid of inner class ctor issue which requires the instance of outer class when we use
  * reflection to create instance.
  */
-abstract class PivotRow(val map: Map[String, Any]) extends MapBasedDynamicObject(map) with PivotRowFactory {
+abstract class PivotRow(val map: Map[String, Any])
+    extends MapBasedDynamicObject(map)
+    with PivotRowFactory
+    with PivotRowFields {
   override def toString = "PivotRow[data:" + this.data.toString + "]"
   override def pivotRowClass: Class[_] = this.getClass()
 }

@@ -18,7 +18,6 @@ import optimus.exceptions.RTList.ExceptionOps
 import optimus.graph._
 import optimus.platform.PluginHelpers.{toNode, toNodeFactory, wrapped}
 import optimus.platform.annotations._
-import optimus.platform.internal.PartialFunctionMacro
 
 import scala.util.Failure
 import scala.util.Success
@@ -371,7 +370,7 @@ private[optimus /*platform*/ ] object ContainsRTException {
  * Node analog of Try, for exception flow control using combinators. Unlike Try, NodeTry makes it difficult to handle
  * non-RT exceptions. Unlike NodeResult, it has full combinators.
  */
-sealed trait NodeTry[+T] {
+sealed trait NodeTry[+T] extends NodeTryMacros[T] {
 
   @nodeSync
   @nodeSyncLift
@@ -399,20 +398,6 @@ sealed trait NodeTry[+T] {
   def flatMap$queued[U](f: T => Node[NodeTry[U]]): Node[NodeTry[U]]
   def flatMap$queued[U](f: T => NodeTry[U]): NodeFuture[NodeTry[U]] = flatMap$queued(toNodeFactory(f(_)))
   def flatMap$withNode[U](f: T => Node[NodeTry[U]]): NodeTry[U]
-  /*
-    1. If recovery partial function is defined and succeeds, complete with its result.
-    2. If recovery partial function is not defined, complete with original exception.
-    3. If recovery partial function has exception, complete with new exception.
-   */
-  def apply[U >: T](pf: PartialFunction[Throwable, U]): U =
-    macro PartialFunctionMacro.recoverAndGetTransform[T, U]
-  def getOrRecover[U >: T](pf: PartialFunction[Throwable, U]): U =
-    macro PartialFunctionMacro.recoverAndGetTransform[T, U]
-
-  def recover[U >: T](pf: PartialFunction[Throwable, U]): NodeTry[U] =
-    macro PartialFunctionMacro.recoverTransform[T, U]
-  def recoverWith[U >: T](pf: PartialFunction[Throwable, NodeTry[U]]): NodeTry[U] =
-    macro PartialFunctionMacro.recoverWithTransform[T, U]
 }
 
 @parallelizable

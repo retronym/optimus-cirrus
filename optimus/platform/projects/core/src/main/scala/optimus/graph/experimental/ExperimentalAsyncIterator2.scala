@@ -71,7 +71,7 @@ trait ExperimentalAsyncIterator2[A] {
       private val preLaunched = new LinkedBlockingQueue[NO[A]]()
       private var barrier: BarrierNode = _
 
-      private class BarrierNode extends CompletableNodeM[Unit] {
+      private[experimental] class BarrierNode extends CompletableNodeM[Unit] {
         override def run(ec: OGSchedulerContext): Unit = {
           val done = ai.synchronized(ai.barrier eq null)
           if (done) {

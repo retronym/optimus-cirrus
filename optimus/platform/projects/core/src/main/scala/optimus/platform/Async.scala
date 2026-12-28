@@ -17,7 +17,6 @@ import optimus.graph._
 import optimus.platform.PluginHelpers.toNodeFactory
 import optimus.platform.PluginHelpers.toNodeFQ
 import optimus.platform.annotations._
-import optimus.platform.internal.PartialFunctionMacro
 import optimus.scalacompat.collection._
 import optimus.scalacompat.collection.BuildFrom
 import optimus.utils.CollectionUtils._
@@ -168,11 +167,7 @@ object AsyncInternals {
 
 }
 
-final class OptAsync[A](val c: Option[A]) {
-
-  def collect[B](pf: PartialFunction[A, B]): Option[B] =
-    macro optimus.platform.internal.PartialFunctionMacro.collectTransformOpt[A, B]
-
+final class OptAsync[A](val c: Option[A]) extends OptAsyncMacros[A] {
   @nodeSync
   @nodeSyncLift
   @scenarioIndependentTransparent
@@ -209,7 +204,8 @@ private[optimus] abstract class AsyncBase[A, CC <: Iterable[A]](
     val workMarker: ProgressMarker,
     val maxConcurrency: Int,
     runtimeCheck: Boolean)
-    extends AsyncReduce[A, CC] {
+    extends AsyncReduce[A, CC]
+    with AsyncBaseMacros[A, CC] {
 
   import AsyncBase._
 
@@ -624,11 +620,6 @@ private[optimus] abstract class AsyncBase[A, CC <: Iterable[A]](
     // cast required while we have 2.12/2.13 cross building
     optimus.scalacompat.collection.newBuilderFor(c).asInstanceOf[Builder[A, CC]]
   }
-
-  def collect[B, That](pf: PartialFunction[A, B])(implicit cbf: BuildFrom[CC, B, That]): That =
-    macro PartialFunctionMacro.collectTransform[CC, A, B, That]
-  def collectFirst[B](pf: PartialFunction[A, B]): Option[B] =
-    macro PartialFunctionMacro.collectFirstTransform[CC, A, B]
 
   @nodeSync
   @nodeSyncLift

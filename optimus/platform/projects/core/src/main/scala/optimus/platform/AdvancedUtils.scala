@@ -54,7 +54,6 @@ import optimus.platform.throttle.Throttle
 import optimus.platform.throttle.ThrottleLimiter
 import optimus.ui.ScenarioReference
 import optimus.ui.ScenarioReferencePropertyHelper.currentSnapshotScenarioProp
-import optimus.utils.AdvancedUtilsMacros
 import optimus.utils.SystemFinalization
 
 import java.io.File
@@ -73,7 +72,7 @@ import scala.jdk.CollectionConverters._
 import scala.reflect.ClassTag
 import scala.util.Try
 @loom
-object AdvancedUtils {
+object AdvancedUtils extends AdvancedUtilsInlined {
 
   def createUuidOffGraphForTesting: String = {
     EvaluationContext.verifyOffGraph(ignoreNonCaching = true)
@@ -1263,11 +1262,6 @@ object AdvancedUtils {
   }
 
   /**
-   * Returns result and the time it took to execute. Async friendly
-   */
-  final def timed[T](f: T): (Long, T) = macro AdvancedUtilsMacros.timedImpl
-
-  /**
    * The only goal of this function is to introduce dependency between calling nanoTime() and consuming (sinking) result
    * Macro expands inline the code you see in Impl. Timing something is effectively measuring the side effect of
    * executing something (our reordering doesn't expect that) And it will reorder so that endTime = ... would move
@@ -1276,36 +1270,6 @@ object AdvancedUtils {
    */
   final def timedValueSink[T](startTime: Long, computedValue: T): (Long, T) =
     (OGTrace.nanoTime() - startTime, computedValue)
-
-  /**
-   * Returns result and logs the time it took to execute with default thresholds.
-   *
-   * WARNING: This method may not work correctly if the provided function `f` is not exception-safe.
-   * If an exception occurs during execution of `f`, the timing measurement may be incomplete or inaccurate.
-   *
-   * @param log The logger to use for output
-   * @param action A description of the action being timed (will be used in log message)
-   * @param f The function to time
-   * @return The result of executing function f
-   */
-  def traceLatency[T](log: Logger, action: => String)(f: => T): T =
-    macro AdvancedUtilsMacros.traceLatencyWithDefaultingArgsImpl
-
-  /**
-   * Returns result and logs the time it took to execute with appropriate log level based on thresholds.
-   *
-   * WARNING: This method may not work correctly if the provided function `f` is not exception-safe.
-   * If an exception occurs during execution of `f`, the timing measurement may be incomplete or inaccurate.
-   *
-   * @param log The logger to use for output
-   * @param action A description of the action being timed (will be used in log message)
-   * @param infoThreshold Duration threshold above which to log at INFO level
-   * @param warnThreshold Duration threshold above which to log at WARN level
-   * @param f The function to time
-   * @return The result of executing function f
-   */
-  def traceLatency[T](log: Logger, action: => String, infoThreshold: Duration, warnThreshold: Duration)(f: => T): T =
-    macro AdvancedUtilsMacros.traceLatencyWithDurationImpl
 
   def doLog(log: Logger, durationInNanos: Long, action: => String, infoThreshold: Long, warnThreshold: Long): Unit = {
     if (durationInNanos < infoThreshold) {

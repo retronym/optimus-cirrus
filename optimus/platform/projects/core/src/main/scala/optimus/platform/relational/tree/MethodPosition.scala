@@ -11,10 +11,6 @@
  */
 package optimus.platform.relational.tree
 
-import optimus.utils.MacroUtils.relativeSourcePath
-
-import scala.reflect.macros.whitebox.Context
-
 final case class MethodPosition(posInfo: String) {
   def orElse(pos: MethodPosition): MethodPosition = if (posInfo.isEmpty) pos else this
   def lineNum: Int = fileNameLineAndColumn._2
@@ -46,18 +42,6 @@ final case class MethodPosition(posInfo: String) {
 /**
  * MethodPosition represents position information of a method, such as the file path, line and column number.
  */
-object MethodPosition {
-  implicit def position: MethodPosition = macro positionImpl
-
-  def positionImpl(c: Context): c.Expr[MethodPosition] = {
-    import c.universe._
-    val pos = c.macroApplication.pos.focus
-    val posInfo = "" + pos + ",column=" + c.macroApplication.pos.column
-    val sourcePath = pos.source.file.canonicalPath
-    val relativePosInfo = posInfo.replace(sourcePath, relativeSourcePath(c)(pos))
-    val posExpr = c.Expr[String](Literal(Constant(relativePosInfo)))
-    c.universe.reify { new MethodPosition(posExpr.splice) }
-  }
-
+object MethodPosition extends MethodPositionMacros {
   val unknown = new MethodPosition("")
 }

@@ -24,13 +24,12 @@ import org.objectweb.asm._
 import optimus.platform.relational.RelationalUnsupportedException
 import optimus.platform.relational.tree.ProxyFinalModifier
 import optimus.platform.relational.tree.TypeInfo
+import optimus.platform.util.ReflectUtils
 import optimus.platform.util.ScalaCompilerUtils
 
 import scala.collection.mutable
-import scala.reflect.internal
 import scala.reflect.runtime.currentMirror
 import scala.reflect.runtime.universe.{Type => _, _}
-import scala.tools.reflect.ToolBoxError
 
 final class ASMProxyGenerator(mainType: TypeInfo[_], extType: TypeInfo[_]) extends ASMGeneratorUtils with ASMConstants {
   import ASMProxyGenerator._
@@ -53,7 +52,6 @@ final class ASMProxyGenerator(mainType: TypeInfo[_], extType: TypeInfo[_]) exten
     val result = new mutable.ListBuffer[Method]
     val identities = new mutable.HashMap[String, Method]
     val cm = currentMirror
-    val jcm = cm.asInstanceOf[{ def methodToJava(meth: internal.Symbols#MethodSymbol): Method }]
     val symbols = interfaces.flatMap(i => cm.classSymbol(i).baseClasses.filter(s => s.asClass.isTrait)).distinct
     symbols.foreach { clsSym =>
       clsSym.asType.toType.decls.filter(!_.isConstructor).foreach { memSym =>
@@ -63,7 +61,7 @@ final class ASMProxyGenerator(mainType: TypeInfo[_], extType: TypeInfo[_]) exten
           if (!memSym.isFinal || !memSym.annotations.exists(_.tree.tpe =:= ProxyFinalModifierType))
             throw new RelationalUnsupportedException(
               s"$memSym of ${clsSym.fullName} must be marked as '@ProxyFinalModifier final'!")
-          val meth = jcm.methodToJava(memSym.asInstanceOf[internal.Symbols#MethodSymbol])
+          val meth = ReflectUtils.methodToJava(cm, clsSym.asClass, memSym.asMethod)
           identities.put(methodIdentity(meth), meth).foreach { m =>
             throw new RelationalUnsupportedException(
               s"Duplicate '@ProxyFinalModifier final def ${m.getName}' on ${meth.getDeclaringClass} and ${m.getDeclaringClass}")
@@ -182,7 +180,7 @@ final class ASMProxyGenerator(mainType: TypeInfo[_], extType: TypeInfo[_]) exten
   private def defineGetters(cw: ClassWriter): Unit = {
     val (hasError, fields) = ScalaCompilerUtils.rightMasksLeft(extType, mainType)
     if (hasError) // to be compatible with ScalaToolboxProxyFactory
-      throw new ToolBoxError(
+      throw ScalaCompilerUtils.compilationError(
         s"Cannot proxy left: $mainType and right: $extType. Concrete right type visible constructor parameters (${fields
             .mkString(",")}) mask left defs/vals")
 

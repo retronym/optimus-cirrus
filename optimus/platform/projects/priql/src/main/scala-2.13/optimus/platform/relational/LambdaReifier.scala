@@ -12,8 +12,11 @@
 package optimus.platform.relational
 
 import optimus.platform.GroupQuery
+import optimus.platform.GroupQueryMacroMethods
 import optimus.platform.JoinQuery
+import optimus.platform.JoinQueryMacroMethods
 import optimus.platform.Query
+import optimus.platform.QueryMacroMethods
 import optimus.platform.relational.tree.BinaryExpressionType.BinaryExpressionType
 import optimus.platform.relational.tree._
 
@@ -42,9 +45,7 @@ class LambdaReifier[C <: Context](val c: C) extends AbstractLambdaReifier {
   }
 
   override protected def canTranslateToMethodElement(s: Symbol): Boolean = {
-    import Constants._
-    val owner = s.owner
-    (owner eq QuerySym) || (owner eq GroupQuerySym) || (owner eq JoinQuerySym)
+    Constants.QuerySyms.contains(s.owner)
   }
 
   override protected def checkMethod(s: Symbol, encodedName: String): Unit = {
@@ -59,9 +60,15 @@ class LambdaReifier[C <: Context](val c: C) extends AbstractLambdaReifier {
   }
 
   protected object Constants {
-    val QuerySym = typeOf[Query[_]].typeSymbol
-    val GroupQuerySym = typeOf[GroupQuery[_, _]].typeSymbol
-    val JoinQuerySym = typeOf[JoinQuery[_, _]].typeSymbol
+    // The macros of a query are declared in its parent, because each compiler has its own definitions of them
+    val QuerySyms = Set(
+      typeOf[Query[_]],
+      typeOf[QueryMacroMethods[_]],
+      typeOf[GroupQuery[_, _]],
+      typeOf[GroupQueryMacroMethods[_, _]],
+      typeOf[JoinQuery[_, _]],
+      typeOf[JoinQueryMacroMethods[_, _]]
+    ).map(_.typeSymbol)
 
     val unsupportedQueryOps = Set(
       "aggregateBy",

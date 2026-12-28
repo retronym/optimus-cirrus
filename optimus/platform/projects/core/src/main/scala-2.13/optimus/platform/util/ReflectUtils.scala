@@ -14,6 +14,7 @@ package optimus.platform.util
 import optimus.core.utils.RuntimeMirror
 import optimus.platform.annotations.parallelizable
 
+import java.lang.reflect.Method
 import scala.reflect.api
 import scala.reflect.api._
 import scala.reflect.runtime.universe
@@ -66,6 +67,20 @@ object ReflectUtils {
         }
 
     }
+  }
+
+  /** the type that an alias, a singleton type or an annotated type stands for */
+  def underlyingType(tpe: Type): Type = {
+    import scala.reflect.internal.{Types => ITypes}
+    val internalType = tpe.asInstanceOf[ITypes#Type].underlying
+    internalType.asInstanceOf[Type]
+  }
+
+  def methodToJava(mirror: universe.Mirror, owner: ClassSymbol, method: MethodSymbol): Method = {
+    import scala.reflect.internal.Symbols
+    mirror
+      .asInstanceOf[{ def methodToJava(meth: Symbols#MethodSymbol): Method }]
+      .methodToJava(method.asInstanceOf[Symbols#MethodSymbol])
   }
 
   def getValues[T: WeakTypeTag]: Set[T] = {

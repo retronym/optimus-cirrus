@@ -12,6 +12,7 @@
 package optimus.platform.pickling
 
 import optimus.core.utils.RuntimeMirror
+import optimus.platform.util.ReflectUtils
 
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
@@ -71,11 +72,7 @@ private[pickling] object PicklingReflectionUtils {
       }
   }
 
-  def getUnderlyingType(tpe: Type): Type = {
-    import scala.reflect.internal.{Types => ITypes}
-    val internalType = tpe.asInstanceOf[ITypes#Type].underlying
-    internalType.asInstanceOf[Type]
-  }
+  def getUnderlyingType(tpe: Type): Type = ReflectUtils.underlyingType(tpe)
 
   def getTypeArgs(tpe: Type): List[Type] = tpe.dealias.typeArgs
 
