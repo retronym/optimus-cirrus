@@ -109,8 +109,6 @@ object OptimusPhases {
     optimus_dal_refchecks -> "check dal-specific requirements",
     superaccessors -> ""
   )
-  // TODO (OPTIMUS-24229): Remove is212 branches after upgrade to Scala 2.13.x is fully complete
-  private val is212 = scala.util.Properties.releaseVersion.getOrElse("").contains("2.12.")
   private val List(
     _EMBEDDABLE,
     _ENTITY_INFO,
@@ -127,39 +125,23 @@ object OptimusPhases {
     val optimus_generatenodemethods_described =
       optimus_generatenodemethods -> "generate $queued/$newNode methods for nodes"
     val optimus_nodelift_described = optimus_nodelift -> "transform arguments to @nodeLift parameters"
-    if (is212) {
-      phaseBlock(
-        pickler -> "",
-        optimus_embeddable_described,
-        optimus_entityinfo_described,
-        optimus_location_tag_described,
-        optimus_autoasync_described,
-        patmat -> ""
-      ) ++ phaseBlock(
-        patmat -> "",
-        optimus_generatenodemethods_described,
-        optimus_nodelift_described,
-        refchecks -> ""
-      )
-    } else {
-      phaseBlock(
-        pickler -> "",
-        optimus_embeddable_described,
-        optimus_entityinfo_described,
-        optimus_location_tag_described,
-        optimus_autoasync_described,
-        optimus_generatenodemethods_described,
-        optimus_nodelift_described,
-        refchecks -> ""
-      )
-    }
+    phaseBlock(
+      pickler -> "",
+      optimus_embeddable_described,
+      optimus_entityinfo_described,
+      optimus_location_tag_described,
+      optimus_autoasync_described,
+      optimus_generatenodemethods_described,
+      optimus_nodelift_described,
+      refchecks -> ""
+    )
   }
 
   private val _ASYNC_GRAPH =
     OptimusPhaseInfo(
       optimus_asyncgraph,
       "create node classes and state machines",
-      if (is212) refchecks else patmat,
+      patmat,
       explicitouter)
   private val List(_OPTIMUS_CONSTRUCTORS, _POSITION) =
     phaseBlock(

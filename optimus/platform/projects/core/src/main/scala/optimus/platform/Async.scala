@@ -220,23 +220,12 @@ private[optimus] abstract class AsyncBase[A, CC <: Iterable[A]](
       log.warn(msg)
       log.debug("Stack", new Exception(msg))
     }
-    // We have to leave this apparently undefined to avoid an unused import error. This method
-    // is recognized stringly in the staging plugin.
-    if (scalaVersionRange("2.13:"): @staged) {
-      import scala.collection.LinearSeq
-      c.asInstanceOf[Iterable[_]] match {
-        case s @ (_: LazyList[_] | _: Stream[_]) =>
-          if (s.asInstanceOf[LinearSeq[_]].isDefinedAt(streamWarnElements))
-            streamWarn()
-        case _ =>
-      }
-    } else { // LazyList doesn't exist in 2.12
-      c match {
-        case s: Stream[_] =>
-          if (s.isDefinedAt(streamWarnElements))
-            streamWarn()
-        case _ =>
-      }
+    import scala.collection.LinearSeq
+    c.asInstanceOf[Iterable[_]] match {
+      case s @ (_: LazyList[_] | _: Stream[_]) =>
+        if (s.asInstanceOf[LinearSeq[_]].isDefinedAt(streamWarnElements))
+          streamWarn()
+      case _ =>
     }
   }
 

@@ -15,7 +15,6 @@ import scala.tools.nsc._
 import scala.tools.nsc.transform._
 import optimus.tools.scalacplugins.entity.reporter.OptimusErrors
 import optimus.tools.scalacplugins.entity.reporter.OptimusNonErrorMessages
-import optimus.tools.scalacplugins.entity.staged.scalaVersionRange
 
 import scala.collection.mutable.ListBuffer
 import scala.reflect.internal.Flags

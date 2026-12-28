@@ -19,7 +19,6 @@ import optimus.graph.Settings
 import org.objectweb.asm.Opcodes._
 import org.objectweb.asm._
 import optimus.platform.relational.tree.TypeInfo
-import optimus.scalacompat.isAtLeastScala2_13
 
 /**
  * Generate DynamicObject using a proxy.
@@ -139,7 +138,7 @@ final class ASMDynamicObjectGenerator(shapeType: TypeInfo[_]) extends ASMGenerat
       INVOKESTATIC,
       Predef,
       "wrapRefArray",
-      if (isAtLeastScala2_13) s"([L$Object;)L$ArraySeq$$ofRef;" else s"([L$Object;)L$WrappedArray;",
+      s"([L$Object;)L$ArraySeq$$ofRef;",
       false
     ) // end Predef.wrapRefArray
     mv.visitMethodInsn(INVOKESTATIC, ASMGeneratorUtilsCls, "zipWithIndex", s"(L$Sequence;)L$ImmutableMap;", true)

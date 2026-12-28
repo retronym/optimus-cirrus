@@ -371,27 +371,14 @@ trait PluginUtils extends TreeDSL with OptimusNames with TreeDuplicator with Opt
     def unapply(sym: Symbol): Option[A]
   }
 
-  // 2.12.x vs 2.13.x compiler API compatibility
-  import staged.scalaVersionRange
 
   object NamedArgTree {
     def apply(lhs: Tree, rhs: Tree): Tree =
-      if (scalaVersionRange("2.13:"): @staged) {
-        global.NamedArg(lhs, rhs)
-      } else {
-        global.AssignOrNamedArg(lhs, rhs)
-      }
+      global.NamedArg(lhs, rhs)
     def unapply(tree: Tree): Option[(Tree, Tree)] = {
-      if (scalaVersionRange("2.13:"): @staged) {
-        tree match {
-          case t: global.NamedArg => global.NamedArg.unapply(t)
-          case _                  => None
-        }
-      } else {
-        tree match {
-          case t: global.AssignOrNamedArg => global.AssignOrNamedArg.unapply(t)
-          case _                          => None
-        }
+      tree match {
+        case t: global.NamedArg => global.NamedArg.unapply(t)
+        case _                  => None
       }
     }
   }

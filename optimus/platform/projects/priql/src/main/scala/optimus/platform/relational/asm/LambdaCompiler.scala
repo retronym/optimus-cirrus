@@ -23,7 +23,6 @@ import optimus.platform.relational.asm.ASMGeneratorUtils.Loader
 import optimus.platform.relational.data.translation.ElementReplacer
 import optimus.platform.relational.inmemory.MultiRelationElementRemover
 import optimus.platform.relational.tree._
-import optimus.scalacompat.isAtLeastScala2_13
 
 class LambdaCompiler protected (protected val t: AnalyzedTree, l: LambdaElement)
     extends ASMGeneratorUtils
@@ -777,13 +776,11 @@ class LambdaCompiler protected (protected val t: AnalyzedTree, l: LambdaElement)
                 }
                 if (cls.isPrimitive) {
                   val descriptor =
-                    if (isAtLeastScala2_13) s"([$clsDesc)L$ArraySeq$$of${cls.getName.capitalize};"
-                    else s"([$clsDesc)L$WrappedArray;"
+                    s"([$clsDesc)L$ArraySeq$$of${cls.getName.capitalize};"
                   mv.visitMethodInsn(INVOKESTATIC, Predef, s"wrap${cls.getName.capitalize}Array", descriptor, false)
                 } else {
                   val descriptor =
-                    if (isAtLeastScala2_13) s"([L$Object;)L$ArraySeq$$ofRef;"
-                    else s"([L$Object;)L$WrappedArray;"
+                    s"([L$Object;)L$ArraySeq$$ofRef;"
                   mv.visitMethodInsn(INVOKESTATIC, Predef, "wrapRefArray", descriptor, false)
                 }
               } else {

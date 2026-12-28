@@ -15,7 +15,6 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import optimus.tools.scalacplugins.entity.provider.PluginProvider
 import optimus.tools.scalacplugins.entity.provider.PropertyInfoProvider
-import optimus.tools.scalacplugins.entity.staged.scalaVersionRange
 
 import scala.tools.nsc.plugins.Plugin
 import scala.collection.mutable
@@ -153,22 +152,6 @@ class EntityPlugin(val global: Global) extends Plugin {
       new OptimusExportInfoComponent(this, OptimusPhases.EXPORTINFO) ::
       Nil
   )
-
-  // We reflectively update the compiler phase order to move the pickling phase earlier
-  // This is only until we upgrade to a version of scalac that contains the actual change in the compiler
-  // TODO (OPTIMUS-24229): Remove reflective re-ordering after upgrade to Scala 2.13.x is fully complete
-  if (scalaVersionRange("2.13:"): @staged) {
-    // don't mess with the built in phase ordering
-  } else {
-    def setRunsAfter(phase: AnyRef, runsAfter: String): Unit = {
-      val runsAfterField = phase.getClass.getDeclaredField("runsAfter")
-      runsAfterField.setAccessible(true)
-      runsAfterField.set(phase, List(runsAfter))
-    }
-    setRunsAfter(global.superAccessors, "typer")
-    setRunsAfter(global.patmat, "pickler")
-    setRunsAfter(global.uncurry, "refchecks")
-  }
 
   // The Global.forScaladoc is deprecated in 2.11, we check the global type in 2.11
   private lazy val isForScalaDoc = global.isInstanceOf[scala.tools.nsc.doc.ScaladocGlobal]

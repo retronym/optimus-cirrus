@@ -15,7 +15,6 @@ import optimus.entityplugin.config.StaticConfig
 import optimus.entityplugin.pretyper._
 import optimus.tools.scalacplugins.entity.reporter.OptimusErrors
 import optimus.tools.scalacplugins.entity.reporter.OptimusNonErrorMessages
-import optimus.tools.scalacplugins.entity.staged.scalaVersionRange
 
 import scala.annotation.tailrec
 import scala.collection.mutable
@@ -1387,11 +1386,10 @@ class AdjustASTComponent(val plugin: EntityPlugin, val phaseInfo: OptimusPhaseIn
 
     private object AddNowarnAttachment
     private var defStack: List[MemberDef] = Nil
-    private val is213 = if (scalaVersionRange("2.13:"): @staged) true else false
 
     // Note that this is going to be a recursive descent, so we're going to see a number of calls to this function.
     private def transformSafe(tree: Tree): Tree = tree match {
-      case dt: MemberDef if is213 && !defStack.headOption.contains(dt) =>
+      case dt: MemberDef if !defStack.headOption.contains(dt) =>
         // When encountering a call to --> (UI event binding), mark the enclosing method @nowarn("msg=Auto-application")
         // The following pattern is common:
         //   @handle def openWebView(arg: Int)(): HandlerResult = { ... }
@@ -1429,7 +1427,7 @@ class AdjustASTComponent(val plugin: EntityPlugin, val phaseInfo: OptimusPhaseIn
           }
         }
 
-      case Application(Select(_, fun), _, _) if is213 && fun.decoded == "-->" =>
+      case Application(Select(_, fun), _, _) if fun.decoded == "-->" =>
         defStack.head.updateAttachment(AddNowarnAttachment)
         super.transform(tree)
 

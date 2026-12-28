@@ -11,7 +11,6 @@
  */
 package optimus.tools.scalacplugins.entity
 
-import optimus.scalacompat.isScala2_12
 
 import java.util.concurrent.ConcurrentHashMap
 import scala.tools.nsc._
@@ -20,7 +19,6 @@ import scala.tools.nsc.plugins._
 object AnnotatingComponent {
   val lazyReason =
     "lazy collections may cause code to get executed outside of the optimus scope that is expected: http://codetree-docs/optimus/docs/QualityAssurance/ReviewRules.html#Lazy-Collections"
-  val streamFunctions: Seq[String] = Seq("cons", "empty", "iterate", "from", "continually", "fill", "tabulate", "range")
 }
 
 /**
@@ -66,31 +64,13 @@ class AnnotatingComponent(
   private val view = "view"
   private val mapValuesReasonSuffix =
     ". Please import optimus.scalacompat.collection._ and use mapValuesNow / filterKeysNow instead."
-  private val toStream = "toStream"
-  private val streamPrefix = "scala.collection.immutable.Stream."
-  private val lazyListPrefix = "scala.collection.immutable.LazyList."
 
   private val discourageds = Seq[(String, List[String])](
-    // 2.12
-    "scala.collection.TraversableLike.view" -> List(view, AnnotatingComponent.lazyReason),
-    "scala.collection.IterableLike.view" -> List(view, AnnotatingComponent.lazyReason),
-    "scala.collection.SeqLike.view" -> List(view, AnnotatingComponent.lazyReason),
-    "scala.collection.GenTraversableOnce.toStream" -> List(toStream, AnnotatingComponent.lazyReason),
-    "scala.collection.IterableLike.toStream" -> List(toStream, AnnotatingComponent.lazyReason),
-    "scala.collection.TraversableLike.toStream" -> List(toStream, AnnotatingComponent.lazyReason),
-    // 2.13
     "scala.collection.IterableOps.view" -> List(view, AnnotatingComponent.lazyReason),
     "scala.collection.SeqOps.view" -> List(view, AnnotatingComponent.lazyReason),
     "scala.collection.IndexedSeqOps.view" -> List(view, AnnotatingComponent.lazyReason),
     "scala.collection.MapOps.view" -> List(view, AnnotatingComponent.lazyReason)
   )
-
-  private val discouragedStream =
-    AnnotatingComponent.streamFunctions
-      .flatMap(s =>
-        List(
-          streamPrefix + s -> List(s, AnnotatingComponent.lazyReason),
-          lazyListPrefix + s -> List(s, AnnotatingComponent.lazyReason)))
 
   private val deprecations = Seq[(String, List[String])](
     // "org.something.Deprecated" -> useInstead("org.something.ToUseInstead")
@@ -143,9 +123,6 @@ class AnnotatingComponent(
   private lazy val constAnno = rootMirror.getClassIfDefined("scala.annotation.ConstantAnnotation")
   private lazy val discouragedAnno = rootMirror.getClassIfDefined("optimus.platform.annotations.discouraged")
 
-  private lazy val genTraversableFactory =
-    rootMirror.getClassIfDefined("scala.collection.generic.GenTraversableFactory")
-
   // Add an attachment to the `deprecated` symbol to ensure synthetic annotations are added only once.
   // The symbol table is re-used for multiple global.Run instances which call `newPhase`.
   private def completed: Boolean = deprecatedAnno.hasAttachment[AnnotatingComponent.type]
@@ -173,11 +150,6 @@ class AnnotatingComponent(
         add(deprecatings, deprecatingAnno)
         add(newDeprecatings, deprecatingNewAnno)
         add(discourageds, discouragedAnno)
-        // 2.13: handled in PostTyperCodingStandardsComponent. Some methods (LazyList.range) are inherited and
-        // not defined in the LazyList companion itself. If we annotate them, the warning is issued also for other
-        // collections, like List.range
-        if (isScala2_12)
-          add(discouragedStream, discouragedAnno, _.owner != genTraversableFactory)
 
         // workaround for https://github.com/scala/bug/issues/12856
         pluginData.forceLoad.foreach(fqn => rootMirror.getClassIfDefined(fqn).andAlso(_.initialize))

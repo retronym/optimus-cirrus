@@ -17,10 +17,8 @@ trait StagingPluginDefinitions {
   val global: Global
   import global._
   import definitions._
-  import rootMirror.{getClassIfDefined, getRequiredClass, requiredClass, requiredModule}
+  import rootMirror.getClassIfDefined
 
-  lazy val GenTraversableOnceClass = getClassIfDefined("scala.collection.GenTraversableOnce")
-  lazy val GenTraversableOnce_to = getMemberIfDefined(GenTraversableOnceClass, TermName("to"))
   lazy val CollectionSeqClass = getClassIfDefined("scala.collection.Seq")
   lazy val IterableOnceOpsClass = getClassIfDefined("scala.collection.IterableOnceOps")
   lazy val CanBuildFromClass = getClassIfDefined("scala.collection.generic.CanBuildFrom")
@@ -30,31 +28,9 @@ trait StagingPluginDefinitions {
   lazy val LazyListClass = getClassIfDefined("scala.collection.immutable.LazyList")
   lazy val LazyListModuleClass = LazyListClass.companionModule.moduleClass
   lazy val SortedSetClass = symbolOf[collection.immutable.SortedSet[Any]]
-  lazy val ParallelizableClass = getClassIfDefined("scala.collection.Parallelizable")
-  lazy val Parallelizable_par = getMemberIfDefined(ParallelizableClass, TermName("par"))
-  lazy val AsyncBaseClass = getClassIfDefined("optimus.platform.AsyncBase")
 
   lazy val Predef_augmentString = getMemberIfDefined(definitions.PredefModule, TermName("augmentString"))
   lazy val Predef_wrapString = getMemberIfDefined(definitions.PredefModule, TermName("wrapString"))
-  def isAtLeastScala2_13 = IterableOnceOpsClass != NoSymbol
-  def isScala2_12 = !isAtLeastScala2_13
-
-  lazy val IntToFloat = IntClass.tpe.member(TermName("toFloat"))
-  lazy val IntToDouble = IntClass.tpe.member(TermName("toDouble"))
-  lazy val LongToFloat = LongClass.tpe.member(TermName("toFloat"))
-  lazy val LongToDouble = LongClass.tpe.member(TermName("toDouble"))
-
-  lazy val IntegralToFloating: Set[Symbol] = Set(IntToFloat, IntToDouble, LongToFloat, LongToDouble)
-
-  lazy val Predef_fallbackStringCBF =
-    definitions.getMemberIfDefined(PredefModule, TermName("fallbackStringCanBuildFrom"))
-
-  lazy val ValAccessorAnnotation = getClassIfDefined("optimus.platform.annotations.valAccessor")
-  lazy val CollectionMapClass = requiredClass[scala.collection.Map[Any, Any]]
-  lazy val TraversableLike_++ =
-    if (isAtLeastScala2_13) NoSymbol
-    else
-      definitions.getDecl(getRequiredClass("scala.collection.TraversableLike"), TermName("++").encodedName)
 
   private def oneArg(s: Symbol) = s.paramss match {
     case List(List(_)) => true
@@ -63,36 +39,6 @@ trait StagingPluginDefinitions {
   lazy val OptimusDoubleBuilderClass = getClassIfDefined("optimus.collection.OptimusDoubleBuilder")
   lazy val GrowablePlusEquals =
     getClassIfDefined("scala.collection.mutable.Growable").info.member(TermName("+=").encode).filter(oneArg)
-
-  def isValAccessor(sym: Symbol) = ValAccessorAnnotation.exists && sym.hasAnnotation(ValAccessorAnnotation)
-
-  lazy val nullaryIn213: Set[Symbol] = {
-    val numericOps = definitions.getMemberClass(requiredClass[scala.math.Numeric[_]], TypeName("Ops"))
-    Set(nme.UNARY_-.toString, "abs", "signum", "toInt", "toLong", "toFloat", "toDouble").map(n =>
-      getMemberMethod(numericOps, TermName(n)): Symbol)
-  } + getMemberMethod(requiredClass[scala.math.ScalaNumericConversions], TermName("underlying")) ++ {
-    val numConv = requiredClass[scala.math.ScalaNumericAnyConversions]
-    Set("isWhole", "underlying", "byteValue", "shortValue", "intValue", "longValue", "floatValue", "doubleValue").map(
-      n => getMemberMethod(numConv, TermName(n)))
-  } ++ {
-    val bd = requiredClass[scala.math.BigDecimal]
-    Set("toBigInt", "toBigIntExact").map(n => getMemberMethod(bd, TermName(n)))
-  } +
-    getMemberMethod(requiredClass[scala.concurrent.duration.Duration], TermName("isFinite")) +
-    getMemberMethod(requiredModule[scala.collection.mutable.ArrayBuilder.type], TermName("make"))
-
-  lazy val nullaryIn213Names = nullaryIn213.map(_.name)
-
-  def isNullaryIn213(sym: Symbol) =
-    nullaryIn213Names(sym.name) && nullaryIn213.exists(m => sym.overrideChain.contains(m))
-
-  lazy val allowAutoApplication = Set(
-    definitions.Any_##,
-    definitions.Any_toString,
-    definitions.Any_hashCode
-  ) ++ nullaryIn213
-
-  lazy val allowAutoApplicationNames = allowAutoApplication.map(_.name)
 
   // Extractor for Apply and TypeApply. Applied.unapply matches any tree, not just applications
   object Application {

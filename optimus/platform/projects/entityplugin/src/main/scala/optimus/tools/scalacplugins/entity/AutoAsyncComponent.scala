@@ -129,11 +129,6 @@ class AutoAsyncComponent(val plugin: EntityPlugin, val phaseInfo: OptimusPhaseIn
       "scala.collection.JavaConverters",
       "scala.jdk.CollectionConverters",
 
-      // 2.12 collections
-      "scala.collection.IterableView",
-      "scala.collection.TraversableOnce",
-      "scala.collection.generic.FilterMonadic",
-
       // core aliases
       "scala.Int",
       "scala.Long",
@@ -678,7 +673,7 @@ class AutoAsyncComponent(val plugin: EntityPlugin, val phaseInfo: OptimusPhaseIn
         implicitArgs: List[Tree],
         asyncWrapper: Name): Tree = {
       val untypedTree =
-        if ((origCombinator == nme.map || origCombinator == nme.flatMap) && isAtLeastScala2_13) {
+        if (origCombinator == nme.map || origCombinator == nme.flatMap) {
           // For Scala 2.13, we construct the BuildFrom based on the evidence arguments that are directly passed to
           // overloaded combinators.
           CombinatorOverload.buildFromFor(
