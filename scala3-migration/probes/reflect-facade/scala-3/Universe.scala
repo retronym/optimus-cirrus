@@ -166,7 +166,7 @@ object universe:
     // private[p] is not private, only not public.
     def isPrivate: Boolean = sym match { case t: ts.TermOrTypeSymbol => isScalaField || t.visibility == Visibility.Private || t.visibility == Visibility.PrivateThis; case _ => false }
     def isProtected: Boolean = sym match { case t: ts.TermOrTypeSymbol => t.visibility == Visibility.Protected || t.visibility == Visibility.ProtectedThis || t.visibility.isInstanceOf[Visibility.ScopedProtected]; case _ => false }
-    def isAbstract = false
+    def isAbstract: Boolean = sym match { case t: ts.TermSymbol => t.isAbstractMember; case _ => false }
     def isJavaEnum = false
     def isFinal: Boolean = sym match { case t: ts.TermOrTypeSymbol => t.isFinalMember; case _ => false }
     def typeSignature: Type

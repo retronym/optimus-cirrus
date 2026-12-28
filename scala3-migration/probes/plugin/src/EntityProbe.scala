@@ -292,7 +292,8 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
         val ds = ci.decls.cloneScope
         for m <- nodes; suffix <- Suffixes do
           var flags = (m.flags & (AccessFlags | Deferred | Artifact)) | Method | Synthetic
-          if m.is(Override) && m.allOverriddenSymbols.exists(isDirect) then flags |= Override
+          // Also when m implements an abstract method without saying `override`. The counterparts of a @nodeSync method are written by hand.
+          if m.allOverriddenSymbols.exists(o => isDirect(o) || o.owner.info.decl(nameFor(m, suffix)).exists) then flags |= Override
           val q = newSymbol(sym, nameFor(m, suffix), flags, nodeInfo(m.info, suffix), m.privateWithin, m.coord)
           if m.name != m.targetName && !isAccessor(m) then
             q.addAnnotation(Annotation(defn.TargetNameAnnot, Literal(Constant(m.targetName.toString + suffix)), m.span))

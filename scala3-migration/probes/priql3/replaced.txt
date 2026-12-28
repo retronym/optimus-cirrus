@@ -1,0 +1,8 @@
+# drive scalac at run time: compiling and evaluating source text. ScalaCompilerUtils keeps its other helpers, see split.py
+scala/optimus/platform/util/ScalaToolboxManager.scala
+# Scala 2 macro implementations, with Scala 3 versions in scala-3/
+scala/optimus/platform/relational/LambdaReifier.scala
+scala/optimus/platform/relational/MacrosHelper.scala
+scala/optimus/platform/relational/QueryMacros.scala
+# not ported yet
+scala/optimus/platform/relational/pivot/PivotTableMacros.scala

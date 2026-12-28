@@ -112,6 +112,7 @@ object SummonMacro {
                 case tl if hkArity(tl) > 0 =>
                   val c = tl.dealias match { case TypeLambda(_, _, r) => r; case o => o }
                   '{ TypeInfo.javaTypeInfo(${ classOfT(c) }.asInstanceOf[Class[Any]]).copy(typeParams = List.fill(${ Expr(hkArity(tl)) })(TypeInfo.noInfo)) }
+                case TypeBounds(_, hi) => get(hi)
                 case a => get(a)
               }
             case _ => Nil
