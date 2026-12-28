@@ -4,32 +4,42 @@ The expensive part of moving to 2.13 was code that compiled and behaved differen
 
 Hash codes and hash iteration order did **not** change between 2.13.18 and 3.9.0 in any of the cases in `probes/behaviour`.
 
+`probes/lints` has a working compiler plugin with 11 new lints, numbered below. Counts are for nine modules here: `scala_compat`, `collections`, `core_macro`, `spray_json`, `utils`, `breadcrumbs`, `instrumentation`, `core` and `priql`. Stock 2.13.18 already reports most code that won't compile; the gaps are mostly code that behaves differently. The rewrites with a quick fix ran on an example file: 2.13 output was unchanged and Scala 3 printed the same. They have not been applied to the repo.
+
+The lints that moved the code from 2.12 to 2.13, `Scala213MigrationMessages` and `PostTyperCodingStandardsComponent`, are the pattern to follow.
+
 A new lint should start as a warning with a count per module, become an error for new code, and then for all code.
 
 ## Compiles, behaves differently
 
 | Construct | What goes wrong | Found on 2.13 by | Fix |
 |---|---|---|---|
-| Mixed numeric types in `if`, `match`, `List(i, d)` | 2.13 converts `1` to `1.0`; Scala 3 keeps `Int`, and overloads can change | `-Wnumeric-widen` | Write `.toDouble` |
-| Contravariant implicits | A different instance is chosen | `-Xsource:3-cross` adopts the new rule | Pass the instance explicitly, or remove one |
-| `Serializable` without `@SerialVersionUID` | The computed ID differs, so the two builds can't read each other's data | New lint | Add the annotation with today's value |
-| Lambda, lazy val and bitmap names; order of `getDeclaredFields` and `getDeclaredMethods` | Generated names and field order differ | New lint | Look up by name, or sort |
+| Mixed numeric types in `if`, `match`, `List(i, d)` | 2.13 converts `1` to `1.0`; Scala 3 keeps `Int`, and overloads can change | New 20401: 1 hit. `-Wnumeric-widen` also finds it, among 129 warnings | Quick fix: `.toDouble` |
+| Contravariant implicits | A different instance is chosen | `-Xsource:3-cross` adopts the new rule. A dump of resolved implicits under both rules found no difference here in about 297,000 references | Pass the instance explicitly, or remove one |
+| `Serializable` without `@SerialVersionUID` | The computed ID differs, so the two builds can't read each other's data | New 20403: 1,160 hits. It can't tell which are ever serialized | Tool adds the ID that 2.13 computes |
+| Lambda, lazy val and bitmap names; order of `getDeclaredFields` and `getDeclaredMethods` | Generated names and field order differ | New 20405 (38 hits) for member lists; new 20406 (2 hits) for names in string literals | Look up by name, or sort |
 | Reflection from a runtime `Class`: `classSymbol`, `reflectModule`, `knownDirectSubclasses` | On Scala 3 classes: wrong constructor, different member order, no annotations or sealed children | Breadcrumb from `RuntimeMirror`, plus a lint | Descriptor in the companion, `MODULE$`, or Java reflection |
 | Case objects and `Enumeration` values written by Jackson | Case objects fail; `Enumeration` fails before a newer Jackson | Golden JSON files | Upgrade Jackson; give case objects a serializer |
-| Method names taken from stack traces | Lambda names differ | New lint | Use an explicit label |
+| Method names taken from stack traces | Lambda names differ | New 20411: 16 hits, mostly for display, so advisory only | Use an explicit label |
 | Type names that are stored or sent | Names built from reflection differ for nested types and objects | New lint, plus golden files | One shared name function |
-| `for ((a: T, b) <- xs)` with a pattern that can fail | Error, or `MatchError` in one migration mode, where 2.13 skips | New lint | Filter explicitly |
-| Override of a node with no result type | The type, and the node's property info, come from the parent | `-Xsource:3-cross` | Write the type |
+| `for ((a: T, b) <- xs)` with a pattern that can fail | Error, or `MatchError` in one migration mode, where 2.13 skips | New 20402: 0 hits | Quick fix: write `case` in the generator, which both compilers accept |
+| Override of a node with no result type | The type, and the node's property info, come from the parent | `-Xsource:3-cross` | Quick fix writes the type; 121 hits |
 | Query lambda that is not reified | The filter silently runs on the client | Alarm 101002, shown with `-P:staging:debug:true` | Rewrite the query |
 
 ## Does not compile, or fails at startup
 
 | Construct | What goes wrong | Found on 2.13 by | Fix |
 |---|---|---|---|
-| `scala.reflect.runtime`, `TypeTag`, ToolBox | Crashes on the Scala 3.8+ library | New lint, banning new uses | Compile-time type descriptor, `ClassTag` or Java reflection |
-| New macro definitions | Scala 2 macros can't be compiled by Scala 3 | New lint, with an allowlist | Provide both versions |
-| `new { val p = 1 }` with members used later | The inferred type loses the members | New lint | Named class or explicit refinement |
-| Case class companion passed as a function | It no longer extends `FunctionN` | `-Xsource:3-cross` | `Foo.apply` |
-| `Any` as a type constructor argument | Kind error | To check | `type AnyConstr[X] = Any` |
-| `x _` on a by-name parameter | Error | `-Xsource:3-cross` | `() => x` |
-| `given` and `enum` as identifiers | Now keywords | To check | Backticks or an alias |
+| `scala.reflect.runtime`, `TypeTag`, ToolBox | Crashes on the Scala 3.8+ library | New 20404: 178 hits in 23 files | Compile-time type descriptor, `ClassTag` or Java reflection |
+| New macro definitions | Scala 2 macros can't be compiled by Scala 3 | New 20410: 120 definitions | Provide both versions |
+| `new { val p = 1 }` with members used later | The inferred type loses the members | `-Xsource:3`: 1 hit | Named class or explicit refinement |
+| Case class companion passed as a function | It no longer extends `FunctionN` | `-Xsource:3-cross`: 2 hits | `Foo.apply` |
+| `Any` as a type constructor argument | Kind error | New 20407: 0 hits left | `type AnyConstr[X] = Any` |
+| `x _` on a by-name parameter | Error | `-Xsource:3`: 106 hits, all in `core` | Quick fix: `() => x` |
+| `given` and `enum` as identifiers | Now keywords | `-Xsource:3`: 8 hits | Quick fix: backticks, or an alias |
+| `{ _: R =>` as a self type | Error | New 20408: 1 hit | Quick fix: `this: R =>` |
+| `forSome` | Error | New 20409: 2 hits | Wildcard types |
+| `val (a: T, b) = x` where the pattern can fail | Error | `-Xlint:valpattern`: 69 in `priql` | Match explicitly |
+| Implicit found through a package prefix | Not found | `-Xsource:3`: 3 hits | Import it |
+
+`-Xlint` as a whole gives a false error in `priql`; use `-Xlint:-missing-interpolator,_`.

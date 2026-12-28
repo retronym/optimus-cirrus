@@ -7,7 +7,7 @@
  {
   "phase": "1. Lints and common subset on 2.13",
   "status": "Started",
-  "outcome": "Problem constructs are linted and rewritten, and modules are clean under -Xsource:3-cross"
+  "outcome": "11 lints are prototyped. Problem constructs are rewritten, and modules are clean under -Xsource:3-cross"
  },
  {
   "phase": "2. Replace runtime reflection",
@@ -26,8 +26,8 @@
  },
  {
   "phase": "5. Entity plugin, loom only",
-  "status": "Probes passed",
-  "outcome": "SimpleCalcs.scala compiles and runs on Scala 3"
+  "status": "First target met",
+  "outcome": "SimpleCalcs.scala runs on Scala 3. Nested, stored and object entities are next"
  },
  {
   "phase": "6. Modules, bottom up",

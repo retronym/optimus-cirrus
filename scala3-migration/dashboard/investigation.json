@@ -3,15 +3,15 @@
   "id": "plugin",
   "question": "Can a plugin reshape entities on released Scala 3?",
   "tried": "A small standard plugin on 3.3.7, 3.9.0 and 3.10.1",
-  "found": "Yes. Every case passes except private nodes called through inline methods",
+  "found": "Yes. Every case passes, and private nodes called through inline methods now work",
   "so": "Port the plugin on the stock compiler",
   "status": "Answered"
  },
  {
   "id": "loom",
   "question": "Can nodes run without the async transform?",
-  "tried": "Scala 3 nodes under the real agent and core",
-  "found": "Yes. All 14 results match 2.13, with three small agent changes for names and duplicates",
+  "tried": "SimpleCalcs.scala, unchanged, under the real agent and 2.13 core",
+  "found": "Yes. All 25 results match 2.13, including tweaks",
   "so": "Loom-only, decided",
   "status": "Answered"
  },

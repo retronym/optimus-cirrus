@@ -19,19 +19,22 @@ The repo has done this once already for 2.12 to 2.13: `scala-2.12/` and `scala-2
 It covers parameters, defaults, overloads, type parameters, access modifiers, overrides, trait super calls, user-written companions, separate compilation, the API that Zinc sees, and the interactive compiler. Things to know:
 
 - dotc drops `@node` from `val` getters, where the agent looks for it, so the plugin has to restore it.
-- A private node called from an `inline` method across compilation runs is not recognised yet. Inline accessors need the same treatment as super accessors.
+- A private node called through an `inline` method works, but such calls run one after another until the agent handles inline accessor names.
+- `probes/simplecalcs` compiles `SimpleCalcs.scala` unchanged on 3.9.0 and runs it under the real agent, on `core` built by 2.13. All 25 results match 2.13, including tweaks. 2.13 code can't yet tweak a Scala 3 entity's properties, because the property infos are private fields there; the plugin would have to make them public.
 - The interactive compiler fails if a plugin schedules against a phase it lacks, so the plugin offers only its first phase there.
 - Phases before typer work but are undocumented. We want a test or agreement upstream.
 
-Not shown: the real `Entity` hierarchy, F-bounded entities, and real Zinc or Metals.
+Not shown: stored entities, F-bounded entities, and real Zinc or Metals.
 
 ### Loom nodes compiled by Scala 3 run
 
 `probes/loom` runs the same nodes compiled by 2.13 with the real plugin, and by Scala 3 with hand-written metadata, under the real agent and a 2.13-built `core`. All 14 results match. Nodes are cached, run concurrently, and are reordered by the loom compiler in both.
 
-The agent needs three small changes for node identity and names (`probes/loom/agent.patch`): skip the forwarders Scala 3 adds for inherited trait nodes, which otherwise create a second node; follow boxing bridges to the lambda they wrap; accept both lambda naming schemes.
+The agent on this branch has the changes this needs: skip the forwarders Scala 3 adds for inherited trait nodes, which otherwise create a second node; follow boxing bridges to the lambda they wrap; accept both lambda naming schemes; and handle function types that aren't serializable.
 
-Not shown: tweaks, `@async`, stored values, virtual threads, lambda serialization, and non-serializable function types, which Scala 3 compiles to a call the agent does not intercept.
+`run-gaps.sh` adds tweaks, `@async`, lambda serialization and virtual threads, all the same as 2.13. It also showed that by-name tweaks and tweak handlers failed in loom mode on 2.13 too; both are fixed here.
+
+Not shown: stored values, serialization between processes, `core` built by Scala 3, and the site's own virtual thread helper script, which this repo lacks.
 
 ### The tools need work before a monorepo depends on them
 
@@ -137,7 +140,7 @@ Checking stops at pickling, so later phases may add errors, and nothing here mea
 - `{ x: T => ... }` needs parentheses, `do ... while` is gone. Both are mechanical.
 - Implicit definitions need result types, or they can fail to resolve in the same file (most of `spray_json`).
 - Calls that omit `()` stop compiling when an overload takes a parameter (`JsValue.toString`).
-- `val (a: T, b) = pair` and `for ((a: T, b) <- xs)` are errors when the pattern can fail. Under `-source:3.4-migration` the loop compiles and throws `MatchError`, where 2.13 skips the element. Write `case` in the generator only after 2.13 is gone; until then filter explicitly.
+- `val (a: T, b) = pair` and `for ((a: T, b) <- xs)` are errors when the pattern can fail. Under `-source:3.4-migration` the loop compiles and throws `MatchError`, where 2.13 skips the element. Writing `case` in the generator keeps the skipping and works on both compilers.
 - `new { val p = 1 }` loses its members from the inferred type, which affects `map(x => new { ... })` in queries. An explicit refinement type works.
 - An override without a result type takes the parent's type, not the type of its body. For a node, that also changes its property info. `-Xsource:3-cross` gives 2.13 the same rule.
 - Private type parameter names can clash with inherited ones, and wildcard-import precedence differs (`@loom` in `CoreAPI`).
@@ -212,12 +215,12 @@ PriQL:
 
 ### 5. Entity plugin for Scala 3, loom only: STARTED (probes)
 
-First target: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweakable nodes, driven by a small `main`.
+DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweakable nodes, driven by a small `main`.
 
 - API, before typer: `Entity` parent, companion, `apply`, property infos, `@node` function types.
 - Code, after pickler: `$queued` and `$newNode` stubs, `@nodeLift` arguments and tweaks, val accessors, entity info.
 - Late: `@loom` metadata from final names.
-- Apply the agent changes.
+- Next: nested entities, `@entity object`, tweak handlers and entity metadata files, which the probe rejects or leaves out.
 - Then stored entities, events and embeddables, then `AutoAsync`, which is large but only needed for parallelism.
 - Reject `@loomOff` with an error.
 - Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.

@@ -166,8 +166,9 @@
       <li>The probe covers parameters, overloads, type parameters, traits, companions, separate compilation and the interactive compiler. It passes on 3.3.7, 3.9.0 and 3.10.1.</li>
       <li>It relies on running a plugin phase before typer. The compiler allows this, but it is undocumented, so we want a test upstream.</li>
       <li>In loom mode the agent supplies node behaviour when classes load. In the loom run, Scala 3 nodes were cached and ran concurrently, as on 2.13.</li>
-      <li>That run used hand-written metadata. The next step joins the two probes on SimpleCalcs.scala, a real example entity.</li>
-      <li>Tweaks, stored values, virtual threads and real Zinc or Metals are untested.</li>
+      <li>SimpleCalcs.scala, a real example entity, compiles unchanged on Scala 3. It gives the same 25 results as 2.13 under the real agent, including tweaks.</li>
+      <li>2.13 code can't yet tweak the properties of a Scala 3 entity.</li>
+      <li>Stored entities, nested entities, core built by Scala 3, and real Zinc or Metals are untested.</li>
     </ul>
   </section>
 

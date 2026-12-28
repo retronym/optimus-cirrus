@@ -1,0 +1,4 @@
+<plugin>
+  <name>s3lint</name>
+  <classname>optimus.tools.scalacplugins.entity.Scala3LintPlugin</classname>
+</plugin>

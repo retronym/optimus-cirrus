@@ -1,0 +1,57 @@
+package ex
+// Every line that must be reported ends in the lint's number. Any other report, or a missing one, fails run.sh.
+import scala.language.experimental.macros
+import scala.reflect.macros.blackbox
+
+object NumericLub {
+  def cond(c: Boolean, i: Int, d: Double) = { val x = if (c) i else d; x } // 20401
+  def cases(n: Int, i: Int, l: Long) = n match { case 0 => i; case _ => l } // 20401
+  def elems(i: Int, d: Double) = List(i, d) // 20401
+  def infix(c: Boolean, i: Int, d: Double) = { val x = if (c) i + 1 else d; x } // 20401
+  def block(c: Boolean, i: Int, d: Double) = { val x = if (c) { println(); i } else d; x } // 20401
+  def expected(c: Boolean, i: Int, d: Double): Double = if (c) i else d
+  def expectedList(i: Int, d: Double): List[Double] = List(i, d)
+  def expectedArg(c: Boolean, i: Int, d: Double) = math.abs(if (c) i.toDouble else d)
+  def param(i: Int) = math.sqrt(i)
+  def arith(i: Int, d: Double) = i + d
+  def literal(c: Boolean, d: Double) = { val x = if (c) 0 else d; x }
+  def explicitly(c: Boolean, i: Int, d: Double) = { val x = if (c) i.toDouble else d; x }
+}
+object RefutableGenerator {
+  def typed(xs: List[(Any, Int)]) = for ((a: Int, b) <- xs) yield a + b // 20402
+  def literal(xs: List[(Int, Int)]) = for ((a, 1) <- xs) yield a // 20402
+  def extractor(xs: List[Option[Int]]) = for (Some(a) <- xs) yield a // 20402
+  def tuple(xs: List[(Int, Int)]) = for ((a, b) <- xs) yield a + b
+  def sure(xs: List[Some[Int]]) = for (Some(a) <- xs) yield a
+  def marked(xs: List[Option[Int]]) = for (case Some(a) <- xs) yield a
+}
+class Plain(val a: Int) extends Serializable // 20403
+case class Row(a: Int) // 20403
+class Oops extends RuntimeException // 20403
+@SerialVersionUID(1L) case class Fixed(a: Int)
+class NotSerial(val a: Int)
+object Modules extends Serializable
+object Reflect {
+  def tag[T: scala.reflect.runtime.universe.TypeTag](t: T) = t.toString // 20404
+  def classTag[T: scala.reflect.ClassTag](t: T) = implicitly[scala.reflect.ClassTag[T]].runtimeClass
+  def fields(c: Class[_]) = c.getDeclaredFields.map(_.getName) // 20405
+  def name(c: Class[_]) = c.getName
+  def isLambda(n: String) = n.contains("$anonfun$") // 20406
+  def frame(t: Throwable) = t.getStackTrace.head.getMethodName // 20411
+  def line(t: Throwable) = t.getStackTrace.head.getLineNumber
+}
+object Types {
+  type Bad[+A, +R] = collection.IterableOps[A, Any, R] // 20407
+  type AnyK[X] = Any
+  type Good[+A, +R] = collection.IterableOps[A, AnyK, R]
+  def some(x: List[T] forSome { type T <: AnyRef }) = x.size // 20409
+  def wild(x: List[_ <: AnyRef]) = x.size
+}
+trait Req { def r = 1 }
+trait Wild { _: Req => def x = r } // 20408
+trait This { this: Req => def x = r }
+trait Named { self: Req => def x = self.r }
+object Macros {
+  def m: Int = macro impl // 20410
+  def impl(c: blackbox.Context): c.Tree = { import c.universe._; q"1" }
+}
