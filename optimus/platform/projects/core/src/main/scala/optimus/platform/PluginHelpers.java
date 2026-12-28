@@ -345,8 +345,7 @@ public class PluginHelpers {
   }
 
   public static <V> Object mkCompute(Function0<V> compute) {
-    if (compute instanceof TrivialNode) return new AlreadyCompletedNode<>(compute.apply());
-    return compute;
+    return toNode(compute);
   }
 
   public static <V, R> Function1<V, Node<R>> toNodeFactory(Function1<V, R> f) {

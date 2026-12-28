@@ -18,6 +18,11 @@ public class Trace {
     nodes.put(body, (n == null ? "none" : n.getClass().getSuperclass().getSimpleName()) + " generated=" + generated);
   }
 
+  /** For cases where the scheduler decides which thread, and so which stack, runs a body. */
+  public static void reportCounts() {
+    new TreeMap<>(runs).forEach((k, v) -> System.out.println("  " + k + ": runs=" + v + " node=" + nodes.get(k).replaceAll(" .*", "")));
+  }
+
   public static void report() {
     new TreeMap<>(runs).forEach((k, v) -> System.out.println("  " + k + ": runs=" + v + " node=" + nodes.get(k)));
   }

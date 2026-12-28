@@ -42,6 +42,10 @@ public class NameMangler {
     return methodName.contains(ANON);
   }
 
+  static boolean isAnonymousLambda(String methodName) {
+    return methodName.matches("\\$anonfun\\$(adapted\\$)?\\d+");
+  }
+
   /** The part of a lambda's name that identifies it to users: foo$1 for both compilers. */
   public static String stripLambdaMarker(String methodName) {
     return methodName.startsWith(ANON)

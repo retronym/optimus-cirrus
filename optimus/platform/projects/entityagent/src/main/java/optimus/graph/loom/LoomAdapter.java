@@ -107,6 +107,7 @@ public class LoomAdapter implements Opcodes {
     InvokeDynamicInsnNode indy;
     int lineNumber;
     int localID; // class local ID
+    String enclosingMethod;
 
     public Handle getTarget() {
       return (Handle) indy.bsmArgs[1];
@@ -333,11 +334,12 @@ public class LoomAdapter implements Opcodes {
       } else if (instr instanceof InvokeDynamicInsnNode) {
         trivial = false;
         var indy = (InvokeDynamicInsnNode) instr;
-        if (bsmScalaFunc.equals(indy.bsm)) {
+        if (bsmScalaFunc.equals(indy.bsm) || bsmPlainFunc.equals(indy.bsm)) {
           indy.bsm = bsmScalaFuncR;
           var replaced = new ReplacedBSM();
           replaced.indy = indy;
           replaced.lineNumber = lineNumber;
+          replaced.enclosingMethod = method.name;
           replaced.localID = replacedBSM.size();
           lastBSM = isLocalCall(replaced); // [INNER_NAME]
           replacedBSM.add(replaced);
@@ -444,7 +446,11 @@ public class LoomAdapter implements Opcodes {
       var indy = patch.indy;
       var methodTarget = patch.getTarget();
       var en = nameTranslate.get(unadapted(methodTarget.getName()));
-      var cleanMethodName = enrichedName(methodTarget.getName(), en); // [INNER_NAME]
+      // Scala 3 names a lambda assigned to a local val $anonfun$1, without the enclosing method
+      var cleanMethodName =
+          en == null && isAnonymousLambda(methodTarget.getName())
+              ? stripLambdaMarker(patch.enclosingMethod + "$" + unadapted(methodTarget.getName()))
+              : enrichedName(methodTarget.getName(), en); // [INNER_NAME]
       var bsmDesc = DESERIALIZE_BSM_MT.toMethodDescriptorString();
       var handle = dupNamed(indy.bsm, "handleFactory");
       // this needs to match NodeMetaFactory.handleFactory!
