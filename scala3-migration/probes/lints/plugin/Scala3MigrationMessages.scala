@@ -44,4 +44,7 @@ object Scala3MigrationMessages {
   val VALUE_CLASS_COMPARABLE = Msg(
     20412,
     "Scala 3 rejects value class %s because it extends Comparable directly. Extend Ordered, or a trait declared as `trait C[T] extends Any with Comparable[T]`.")
+  val USING_ARGUMENT = Msg(
+    20413,
+    "Scala 3 reads `using` as a keyword at the start of an argument or parameter list. Put it in backquotes.")
 }

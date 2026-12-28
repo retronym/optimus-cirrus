@@ -32,7 +32,7 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
     true
   }
   override val optionsHelp = Some("  -P:s3lint:resolved:<file>   write what each reference resolved to")
-  val components: List[PluginComponent] = List(Component)
+  val components: List[PluginComponent] = List(SyntaxComponent, Component)
 
   /** The operands whose numeric type was changed to match the others. */
   private case class Widened(operands: List[Tree])
@@ -78,6 +78,35 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
     private def dropRepeated(t: Type) = if (isScalaRepeatedParamType(t)) t.typeArgs.head else t
   }
   private def inferred(t: Tree) = t match { case tt: TypeTree => tt.original == null; case _ => false }
+
+  /** Finds what the typer discards, such as the names of annotation arguments. */
+  private object SyntaxComponent extends PluginComponent {
+    val global: Scala3LintPlugin.this.global.type = Scala3LintPlugin.this.global
+    val runsAfter = List("parser")
+    override val runsBefore = List("namer")
+    val phaseName = "scala3-lint-syntax"
+    def newPhase(prev: Phase): Phase = new StdPhase(prev) {
+      def apply(unit: CompilationUnit): Unit = if (!unit.isJava) new Traverser {
+        override def traverse(t: Tree): Unit = {
+          t match {
+            case Apply(_, NamedArg(Ident(TermName("using")), _) :: _) => report(t.asInstanceOf[Apply].args.head.pos.start)
+            case d: DefDef => d.vparamss.foreach(_.headOption.foreach(p => if (p.name == TermName("using")) report(p.pos.point)))
+            case _ =>
+          }
+          super.traverse(t)
+        }
+        // A name that already has backquotes is fine.
+        private def report(at: Int): Unit = if (unit.source.content.slice(at, at + 5).mkString == "using")
+          runReporting.warning(
+            Position.offset(unit.source, at),
+            Scala3MigrationMessages.USING_ARGUMENT(),
+            WarningCategory.Scala3Migration,
+            NoSymbol,
+            List(CodeAction("add backquotes", None, List(
+              TextEdit(Position.offset(unit.source, at), "`"), TextEdit(Position.offset(unit.source, at + 5), "`")))))
+      }.traverse(unit.body)
+    }
+  }
 
   private object Component extends PluginComponent {
     val global: Scala3LintPlugin.this.global.type = Scala3LintPlugin.this.global

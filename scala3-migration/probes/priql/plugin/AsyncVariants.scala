@@ -21,6 +21,10 @@ class AsyncVariantsPhase extends PluginPhase:
   private def isAsync(s: Symbol)(using Context) = s.exists && s.is(Flags.Method) &&
     List("optimus.platform.node", "optimus.platform.async").exists(n => { val c = getClassIfDefined(n); c.exists && s.hasAnnotation(c) })
 
+  /** @alwaysAutoAsyncArgs: only the node version has a body, so it is used for every closure. */
+  private def isAlways(s: Symbol)(using Context) = s.exists && s.is(Flags.Method) &&
+    { val c = getClassIfDefined("optimus.platform.annotations.alwaysAutoAsyncArgs"); c.exists && s.hasAnnotation(c) }
+
   private def typeArity(s: Symbol)(using Context) = s.info match { case p: PolyType => p.paramNames.size; case _ => 0 }
   // AutoAsync also makes collection and Option methods async when their closures are. This probe only reproduces the effect on the caller.
   private def isCollectionOp(s: Symbol)(using Context) = s.exists && (s.owner == defn.OptionClass || s.owner.fullName.toString.startsWith("scala.collection."))
@@ -41,12 +45,12 @@ class AsyncVariantsPhase extends PluginPhase:
   private def asyncClosure(t: Tree)(using Context) = stripInlined(t) match { case closureDef(d) => callsNode(d.rhs); case _ => false }
 
   override def transformApply(t: Apply)(using Context): Tree = t.fun match
-    case fun if t.args.exists(asyncClosure) =>
+    case fun if t.args.exists(asyncClosure) || isAlways(fun.symbol) =>
       val (sel, targs) = fun match { case TypeApply(s, ts) => (s, ts); case s => (s, Nil) }
       sel match
         case Select(qual, n) if sel.symbol.exists && !t.tpe.widen.isInstanceOf[MethodType] =>
           val m = sel.symbol; val decls = m.owner.info.decls.toList
-          def params(s: Symbol) = s.info.appliedTo(targs.map(_.tpe)).paramInfoss
+          def params(s: Symbol) = qual.tpe.widen.memberInfo(s).appliedTo(targs.map(_.tpe)).paramInfoss
           def nodeFunction(p: Type, c: Type) = defn.isFunctionType(p) && {
             val k = c.typeSymbol.fullName.toString
             k == s"optimus.platform.NodeFunction${p.argInfos.size - 1}" && p.argInfos.corresponds(c.argInfos)(_ =:= _) }

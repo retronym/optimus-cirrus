@@ -42,6 +42,14 @@ object Flat { val early = Flat().cost }
   @node private def secret: Int = 1
 }
 @entity class Most extends Extra { @node(tweak = true) override def fee: Int = 300 }
+@entity class Pair[A](val a: A, val b: Int) {
+  def this(a: A) = this(a, 7)
+  @node def sum: Int = b + 1
+  @node def through[R](f: A => R @node): R = f(a)
+}
+object Pair { def apply(s: String, t: String): String = s + t }
+@entity class Hidden private (val n: Int) { @node def n2: Int = n * 2 }
+object Hidden { def make(i: Int): Hidden = Hidden(i) }
 object Meet {
   private val latch = new java.util.concurrent.CountDownLatch(2)
   def arrive(tag: String): Boolean = { latch.countDown(); latch.await(2, java.util.concurrent.TimeUnit.SECONDS) }
@@ -73,6 +81,9 @@ object Main {
     show("node called while the companion starts")(Flat.early)
     for (f <- fees) show("info of " + f)(f.$info.properties.map(p => (p.name, p.entityInfo.toString, p.getClass.getSimpleName)).toList.mkString(" "))
     show("linked")(List[NodeTaskInfo](Flat.info.propertyMetadata("fee"), Extra.fee, Extra.text, Extra.plain, Most.fee).map(i => Option(i.matchOn()).map(_.map(_.toString).toList)))
+    show("creation methods")((Pair("x", 1).sum, Pair("y").sum, Pair("p", "q"), Pair.uniqueInstance("z").b, Hidden.make(4).n2))
+    show("generic entity equality")((Pair("x", 1) == Pair("x", 1), Pair("x", 1) == Pair("x", 2), (Pair("x", 1): Any) == Hidden.make(1)))
+    show("node function parameter")(Pair(3, 1).through(asNode((i: Int) => Settings.base(i))))
     show("identity")((Settings == Settings, (Settings: Any) == Market, Settings.toString))
     show("node names")(List(NodeOf(Settings), NodeOf(Market)))
   }

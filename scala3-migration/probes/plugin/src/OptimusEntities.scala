@@ -74,9 +74,9 @@ class OptimusEntities(nodes: Nodes):
           applyOverloaded(helpers, "hashOf".toTermName, acc :: value(self, s) :: Nil, Nil, defn.IntType))
         val eq = DefDef(member("argsEquals").asTerm, { paramss =>
           val other = paramss.head.head
-          other.select(defn.Any_isInstanceOf).appliedToType(cls.typeRef).select(defn.Boolean_&&).appliedTo {
-            val that = newSymbol(member("argsEquals"), "k$".toTermName, Synthetic, cls.typeRef)
-            Block(ValDef(that, other.select(defn.Any_asInstanceOf).appliedToType(cls.typeRef)) :: Nil,
+          other.select(defn.Any_isInstanceOf).appliedToType(if cls.typeParams.isEmpty then cls.typeRef else cls.typeRef.appliedTo(cls.typeParams.map(_ => TypeBounds.empty))).select(defn.Boolean_&&).appliedTo {
+            val that = newSymbol(member("argsEquals"), "k$".toTermName, Synthetic, cls.appliedRef)
+            Block(ValDef(that, other.select(defn.Any_asInstanceOf).appliedToType(cls.appliedRef)) :: Nil,
               as.map(s => value(self, s).equal(value(ref(that), s))).reduceLeft((a, b) => a.select(defn.Boolean_&&).appliedTo(b)))
           }
         })
@@ -168,5 +168,9 @@ class OptimusEntities(nodes: Nodes):
   private def hasAnnot(s: Symbol, n: String)(using Context) = s.annotations.exists(_.symbol.fullName.toString == s"optimus.platform.annotations.$n")
   private def replaceMethod(fun: Tree, to: Symbol)(using Context): Tree = fun match
     case TypeApply(f, targs) => cpy.TypeApply(fun)(replaceMethod(f, to), targs)
-    case Select(q, _) => q.select(to).withSpan(fun.span)
-    case id: Ident => desugarIdent(id) match { case Select(q, _) => q.select(to).withSpan(fun.span) }
+    case Select(q, _) => holder(q, to).select(to).withSpan(fun.span)
+    case id: Ident => desugarIdent(id) match { case Select(q, _) => holder(q, to).select(to).withSpan(fun.span) }
+  /** `import optimus.platform._` names the package, but the method is in its package object. */
+  private def holder(q: Tree, member: Symbol)(using Context): Tree =
+    if !q.symbol.is(Package) then q
+    else q.tpe.decls.toList.find(s => s.isPackageObject && s.isTerm && s.moduleClass.derivesFrom(member.owner)).fold(q)(q.select(_))

@@ -68,6 +68,12 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
   private def hasAnnot(md: MemberDef, n: String)(using Context) = annot(md, n).isDefined
 
   private object Adjust extends UntypedTreeMap:
+    /** T => R @node is the type NodeFunction1[T, R]. */
+    override def transform(tree: Tree)(using Context): Tree = super.transform(tree) match
+      case f @ Function(ps, Annotated(r, Apply(Select(New(t: RefTree), _), _))) if f.isType && (api eq OptimusApi) && t.name.toString == "node" =>
+        given SourceFile = ctx.source
+        AppliedTypeTree(path(s"optimus.platform.NodeFunction${ps.size}", f.span.focus), ps :+ r).withSpan(f.span)
+      case other => other
     override def transformStats(trees: List[Tree], owner: Symbol)(using Context): List[Tree] =
       val out = super.transformStats(trees, owner).map {
         case md: ModuleDef if (api eq OptimusApi) && hasAnnot(md, api.entity) => entityObject(md)
@@ -128,12 +134,15 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val self = if tps0.isEmpty then Ident(cd.name) else AppliedTypeTree(Ident(cd.name), tps0.map(bound))
     val infos = propertyNodes(t.constr.paramss.flatten ++ t.body).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, ""))
     // A forwarder for the constructor, with its default arguments, as @entity classes have today.
-    val applyDef =
-      if defined("apply") || cd.mods.is(Case) || cd.mods.is(Abstract) || cd.mods.is(Trait) || t.constr.mods.is(Private) then Nil
+    // One for each constructor, beside any that the user wrote.
+    val ctors = t.constr :: t.body.collect { case d: DefDef if d.name == nme.CONSTRUCTOR => d }
+    def applyDefs(constr: DefDef): List[Tree] =
+      if (api ne OptimusApi) && (defined("apply") || (constr ne t.constr) || constr.mods.is(Private)) then Nil
       else
         val sp = cd.nameSpan.focus
         // A class declared without a parameter list is still created with ().
-        val clauses = if t.constr.paramss.exists { case (_: TypeDef) :: _ => false; case _ => true } then t.constr.paramss else t.constr.paramss :+ Nil
+        val own = constr.paramss.filter { case (_: TypeDef) :: _ => false; case _ => true }
+        val clauses = List(tparams(t)).filter(_.nonEmpty) ++ (if own.isEmpty then List(Nil) else own)
         def paramss = clauses.map(_.map {
           case v: ValDef  => cpy.ValDef(v)().withMods(Modifiers(v.mods.flags & (GivenOrImplicit | Erased) | Param))
           case p: TypeDef => cpy.TypeDef(p)().withMods(Modifiers(Param))
@@ -148,7 +157,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           if vs.exists(_.mods.is(Given)) then a.setApplyKind(ApplyKind.Using) else a)
         // Not Synthetic: IntelliJ hides synthetic methods that it reads from TASTy, and users call these.
         def factory(name: String, rhs: Tree, annots: String*) =
-          DefDef(name.toTermName, paramss, TypeTree(), rhs).withSpan(sp).withMods(Modifiers().withAnnotations(
+          DefDef(name.toTermName, paramss, if api eq OptimusApi then tp else TypeTree(), rhs).withSpan(sp).withMods(Modifiers(constr.mods.flags & AccessFlags, constr.mods.privateWithin, Nil).withAnnotations(
             annots.toList.map(a => Apply(Select(New(path(a, sp)), nme.CONSTRUCTOR), Nil).withSpan(sp))))
         if api ne OptimusApi then factory("apply", create) :: Nil
         else
@@ -157,7 +166,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
             ValDef(tmp, TypeTree(), create) :: Apply(Select(Ident(tmp), "mkUnique".toTermName), Nil) :: Nil, Ident(tmp))
           val auto = "optimus.platform.annotations.autoGenCreation"
           factory("apply", create, auto) :: factory("uniqueInstance", unique, auto, "optimus.platform.impure") :: Nil
-    infos ++ applyDef
+    infos ++ (if cd.mods.is(Case) || cd.mods.is(Abstract) || cd.mods.is(Trait) then Nil else ctors.flatMap(applyDefs))
 
   // Substituted syntactically: with block-local aliases the alias symbols leak into the inferred type of the val.
   private def bound(p: TypeDef)(using Context): Tree = p.rhs match
@@ -306,7 +315,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
 
   def transformInfo(tp: Type, sym: Symbol)(using Context): Type = tp match
     // Forcing annotations of the standard library from here is cyclic, and it has no nodes.
-    case ci: ClassInfo if !sym.is(JavaDefined) && !sym.is(Package) && !sym.enclosingPackageClass.fullName.toString.startsWith("scala") =>
+    case ci: ClassInfo if !sym.is(JavaDefined) && !sym.is(Package) && (sym.isDefinedInCurrentRun || !sym.enclosingPackageClass.fullName.toString.startsWith("scala")) =>
       val nodes = ci.decls.toList.filter(isNode)
       if optimus && optimusEntities.applies(sym) then optimusEntities.transformInfo(addNodes(ci, sym, nodes), sym)
       else addNodes(ci, sym, nodes)
@@ -332,8 +341,9 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
       val m = d.symbol
       atPhase(self.next) {
         Suffixes.map { suffix =>
-          val q = counterpart(m, suffix).asTerm
-          assert(q.exists, i"no $suffix for $m")
+          val q0 = counterpart(m, suffix)
+          assert(q0.exists, i"no $suffix for $m: ${m.info} in ${m.owner}, among ${m.owner.info.decl(nameFor(m, suffix)).alternatives.map(_.symbol.info.show)}")
+          val q = q0.asTerm
           if isInlineAccessor(m) then DefDef(q, forwardToNode(m, suffix)).withSpan(d.span.focus)
           else if q.is(Deferred) || isAccessor(m) then DefDef(q, EmptyTree).withSpan(d.span.focus)
           else DefDef(q, paramss =>

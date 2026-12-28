@@ -35,6 +35,10 @@ class DirectComparable(val a: String) extends AnyVal with Comparable[String] { d
 trait UniversalComparable[T] extends Any with Comparable[T]
 class ViaTrait(val a: String) extends AnyVal with UniversalComparable[String] { def compareTo(b: String) = a.compareTo(b) }
 class ViaOrdered(val a: String) extends AnyVal with Ordered[String] { def compare(b: String) = a.compareTo(b) }
+class json(using: Class[_] = null, as: Int = 0) extends scala.annotation.StaticAnnotation // 20413
+@json(using = classOf[String]) class UsingFirst // 20413
+@json(`using` = classOf[String]) class UsingQuoted
+@json(as = 1, using = classOf[String]) class UsingSecond
 object Reflect {
   def tag[T: scala.reflect.runtime.universe.TypeTag](t: T) = t.toString // 20404
   def classTag[T: scala.reflect.ClassTag](t: T) = implicitly[scala.reflect.ClassTag[T]].runtimeClass
