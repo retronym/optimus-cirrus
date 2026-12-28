@@ -39,6 +39,7 @@ optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/base/RefHolder.sca
 optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/base/RegisteredIndexConfig.scala
 optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/base/UriSchemeChecker.scala
 optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/cli/ZkPaths.scala
+optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/config/KafkaConfiguration.scala
 optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/metrics/DataStorage.scala
 optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/notification/NotificationMessageType.java
 optimus/platform/projects/dal_core/src/main/scala/optimus/dsi/partitioning/PartitionBrokerLookup.scala
@@ -151,6 +152,7 @@ optimus/platform/projects/debugger/src/test/scala/CompatTests.scala
 optimus/platform/projects/examples_platform/src/main/scala/optimus/examples/platform/BitemporalOperations.scala
 optimus/platform/projects/examples_platform/src/main/scala/optimus/examples/platform/entities/Currency.scala
 optimus/platform/projects/examples_platform/src/main/scala/optimus/examples/platform/entities/DateTime.scala
+optimus/platform/projects/examples_platform/src/main/scala/optimus/examples/platform/entities/HolidayCalendar.scala
 optimus/platform/projects/examples_platform/src/main/scala/optimus/examples/platform/entities/SimpleCalcs.scala
 optimus/platform/projects/examples_platform/src/main/scala/optimus/examples/platform03/relational/IPosition.java
 optimus/platform/projects/examples_platform/src/main/scala/optimus/examples/platform03/relational/PositionImpl.java

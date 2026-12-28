@@ -68,7 +68,7 @@ object SummonMacro {
 
     def ctorParams(t: TypeRepr): Expr[List[(String, Class[?])]] = {
       val cls = t.classSymbol
-      val ps = cls.toList.map(_.primaryConstructor).filterNot(_.isNoSymbol).flatMap { c =>
+      val ps = cls.toList.map(_.primaryConstructor).filterNot(c => c.isNoSymbol || c.flags.is(Flags.JavaDefined) && c.flags.is(Flags.Private)).flatMap { c =>
         c.paramSymss.filterNot(_.exists(_.isType)).flatten.map { p =>
           val raw = p.tree match { case v: ValDef => v.tpt.tpe }
           (p.name, raw)
@@ -108,11 +108,12 @@ object SummonMacro {
           '{ TypeInfo.intersect(${ any(get(l)) }, ${ any(get(reapply(r, t))) }) }
         case _ =>
           val targs: List[Expr[TypeInfo[?]]] = t match {
+            // 2.13 leaves out the arguments of a type that has wildcards
+            case AppliedType(_, args) if args.exists { case TypeBounds(_, _) => true; case _ => false } => Nil
             case AppliedType(_, args) => args.map {
                 case tl if hkArity(tl) > 0 =>
                   val c = tl.dealias match { case TypeLambda(_, _, r) => r; case o => o }
                   '{ TypeInfo.javaTypeInfo(${ classOfT(c) }.asInstanceOf[Class[Any]]).copy(typeParams = List.fill(${ Expr(hkArity(tl)) })(TypeInfo.noInfo)) }
-                case TypeBounds(_, hi) => get(hi)
                 case a => get(a)
               }
             case _ => Nil

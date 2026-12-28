@@ -1,6 +1,6 @@
 # run.sh: real code from the dal, platform and profiler modules (files.txt), compiled by 2.13 and by Scala 3 through every phase. Then looks for references that would
 # fail when run, and runs main/, which drives ScenarioMap from UI handlers, on both. The list is every file outside core and priql that 2.13 can compile against the
-# public export, except those that define macros, need @stored, or need a missing Java library or a file outside the list. stand-in.scala replaces the platform module package object.
+# public export, except those that define macros, or need a missing Java library or a file outside the list. stand-in.scala replaces the platform module package object.
 # Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. Exits 0 if the results match. About 35 seconds.
 H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; R=$(git -C $H rev-parse --show-toplevel); O=${REF_WORK:-$S}/corpus/out213; Q=$S/priql3; C=$S/core3; W=$S/platform3; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin
 mkdir -p $W/{a,c,src}; find $W/{a,c,src} -type f -delete; L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp)
@@ -12,7 +12,7 @@ Y="-nowarn -Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq"; 
 two() { $J/java -Xss16m -Xmx4g -cp $L2 scala.tools.nsc.Main $Y -language:_ -Xplugin:$P -P:entity:enableStaging:true -P:entity:loom:true -cp $Q/out213:$D$L2 -d $W/a @$W/files > $W/a.log 2>&1; r=$?; echo "2.13: exit $r, $(grep -c ': error:' $W/a.log) errors"; }
 three() { $J/java -Xss16m -Xmx6g -cp $L3 dotty.tools.dotc.Main -color:never $Y -Xplugin:$Q/plug -Xplugin:$W/plug -P:entityprobe:optimus -P:entityprobe:loom -source:3.0-migration -Ycheck:all -language:implicitConversions,higherKinds,existentials,postfixOps,reflectiveCalls -classpath $D3 -d $W/c @$W/files3 > $W/c.log 2>&1; r=$?; echo "Scala 3: exit $r, $(grep -cE '^-- .*Error: ' $W/c.log) errors"; }
 mkdir -p $W/src3; find $W/src3 -type f -delete; cp -R $W/src/. $W/src3/; grep -rl 'scala\.reflect\.runtime' $W/src3 | xargs sed -i 's/scala\.reflect\.runtime/optimus.reflect/g'; sed "s|^$W/src/|$W/src3/|" $W/files > $W/files3
-# This file breaks an Optimus rule on main too, which stops 2.13 before it writes any class.
+# dal_core is normally built without the entity plugin, which rejects this class and one more, StreamsConfig, that files.txt leaves out.
 sed -i 's/^final case class PathHashRepr/@embeddable &/; s/@embeddable final case class PathHashRepr/@optimus.platform.embeddable final case class PathHashRepr/' $W/src/optimus/platform/projects/dal_core/src/main/scala/optimus/platform/dsi/versioning/SlotMetadata.scala
 mkdir -p $W/plug; $J/java -cp $L3 dotty.tools.dotc.Main -nowarn -classpath $L3 -d $W/plug $H/../priql/plugin/AsyncVariants.scala; cp $H/../priql/plugin/res/plugin.properties $W/plug/
 two & three & wait

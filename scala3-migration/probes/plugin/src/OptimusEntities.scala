@@ -6,7 +6,8 @@ import core.*, Contexts.*, Names.*, StdNames.*, Symbols.*, Types.*, Flags.*, Dec
 import Annotations.*, NameOps.*
 
 /** The members that Optimus core expects of an entity and its companion, beyond the nodes themselves. They are added after
- *  pickling, as on 2.13. Covers entity classes that are top-level or in an object, and entity objects, if they are not @stored; anything else is reported as an error. */
+ *  pickling, as on 2.13. Covers entity classes that are top-level or in an object, and entity objects. The vals of a @stored entity are
+ *  described, but keys and indexes are not covered. */
 class OptimusEntities(nodes: Nodes):
   import tpd.*, nodes.*
 
@@ -55,7 +56,8 @@ class OptimusEntities(nodes: Nodes):
       if !cls.isStatic then report.error("entityprobe supports only entities that are top-level or in an object", t.srcPos)
       if cls.is(ModuleClass) && isEntity(cls.companionClass) then report.error("entityprobe does not support an entity object with an entity class of the same name", t.srcPos)
       if cls.is(ModuleClass) && cls.info.decls.exists(isStoredNode) then report.error("entityprobe does not support node vals in entity objects", t.srcPos)
-      if cls.annotations.exists(_.symbol.fullName.toString == "optimus.platform.stored") then report.error("entityprobe does not support @stored", t.srcPos)
+      for d <- cls.info.decls.toList if List("key", "indexed").exists(n => d.annotations.exists(_.symbol.fullName.toString == s"optimus.platform.$n")) do
+        report.error("entityprobe does not support keys and indexes", d.srcPos)
       val span = t.span.focus
       val self = This(cls)
       def member(n: String) = cls.info.decl(n.toTermName).symbol
@@ -102,9 +104,11 @@ class OptimusEntities(nodes: Nodes):
   /** The nodes of an entity and its parents, without those that are overridden. */
   private def allNodes(cls: ClassSymbol)(using Context): List[Symbol] =
     cls.baseClasses.filter(isEntity).foldLeft((List.empty[Symbol], Set.empty[Symbol])) { case ((found, overridden), c) =>
-      val own = c.info.decls.toList.reverse.filter(s => isDirect(s) && !overridden(s) && (c == cls || !s.is(Private)))
+      val own = c.info.decls.toList.reverse.filter(s => (isDirect(s) || isPropertyVal(s)) && !overridden(s) && (c == cls || !s.is(Private)))
       (found ++ own, overridden ++ own.flatMap(_.allOverriddenSymbols))
     }._1
+
+  private def isPropertyVal(s: Symbol)(using Context) = s.isTerm && !s.isOneOf(Method | Lazy | Mutable) && !s.isAllOf(PrivateLocal) && !isInfo(s) && !isEntityObject(s.owner)
 
   /** info.matchOn = the infos of the nodes it overrides. Without this, a tweak of the property in the parent would miss the subclass. */
   private def links(holder: ClassSymbol)(using Context): List[Tree] =
@@ -127,7 +131,7 @@ class OptimusEntities(nodes: Nodes):
     val propType = propertyInfo.typeRef.appliedTo(TypeBounds.empty)
     val parents = cls.info.parents.map(_.classSymbol).filter(isEntity)
     val common = List(
-      clsOf(cls.typeRef), Literal(Constant(false)),
+      clsOf(cls.typeRef), Literal(Constant(isStored(cls))),
       list(allNodes(cls).flatMap(infoOf).map(infoRef(_, companion)), propType),
       list(parents.map(p => ref(p.companionModule).select("info".toTermName)), classEntityInfo.typeRef))
     if isEntityObject(companion) then New(moduleEntityInfo.typeRef, common)
@@ -174,3 +178,33 @@ class OptimusEntities(nodes: Nodes):
   private def holder(q: Tree, member: Symbol)(using Context): Tree =
     if !q.symbol.is(Package) then q
     else q.tpe.decls.toList.find(s => s.isPackageObject && s.isTerm && s.moduleClass.derivesFrom(member.owner)).fold(q)(q.select(_))
+
+/** The files in which the entity plugin lists the entities and embeddables of a module. Core uses them to find the subtypes of a type.
+ *  This overwrites them, so it is only right for a full compile. */
+class MetadataFiles(nodes: Nodes):
+  import nodes.*
+  private case class Entry(name: String, json: String)
+  private val files = collection.mutable.Map[String, collection.mutable.Set[Entry]]()
+
+  def add(cls: ClassSymbol)(using Context): Unit =
+    val embeddable = isEmbeddable(cls)
+    if isEntity(cls) || embeddable then
+      def entry(parents: List[Symbol]) =
+        val flags = List("isTrait" -> cls.is(Trait), "isObject" -> cls.is(ModuleClass), "isAbstract" -> cls.isOneOf(Trait | Abstract), "isStorable" -> isStored(cls)).filter(_._2)
+        def str(s: String) = "\"" + s + "\""
+        Entry(binary(cls), (List("fullClassName" -> str(binary(cls)), "packageName" -> str(cls.enclosingPackageClass.fullName.toString))
+          ++ flags.map((n, _) => n -> "true") ++ Option.when(parents.nonEmpty)("parentNames" -> parents.map(p => str(binary(p))).mkString("[", ", ", "]")))
+          .map((k, v) => s"  ${str(k)}: $v").mkString("{\n", ",\n", "\n}"))
+      val parents = cls.info.parents.map(_.classSymbol)
+      def put(file: String, e: Entry) = files.getOrElseUpdate(file, collection.mutable.Set()) += e
+      put(if embeddable then "embeddable" else "entity", entry(parents))
+      if isEntity(cls) && isStored(cls) then put("stored", entry(parents.filter(isStored)))
+
+  def write()(using Context): Unit =
+    for (file, entries) <- files do
+      val out = ctx.settings.outputDir.value.fileNamed(file + ".json").output
+      try out.write(entries.toList.sortBy(_.name).map(_.json).mkString("[", ", ", "]").getBytes("UTF-8")) finally out.close()
+
+  private def binary(s: Symbol)(using Context) =
+    val pkg = s.enclosingPackageClass
+    (if pkg.isEmptyPackage then "" else pkg.fullName.mangledString + ".") + s.asClass.flatName.mangledString

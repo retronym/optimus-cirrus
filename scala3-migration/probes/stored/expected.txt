@@ -1,0 +1,8 @@
+query-types.txt < inferredAnonymous = AnyRef { def label:java.lang.String; def total:int } structural=label()Ljava/lang/String;,total()I
+query-types.txt < inferredCommonParent = java.io.Serializable with optimus.platform.names.corpus.Tree with scala.Product interfaces=java.io.Serializable,optimus.platform.names.corpus.Tree,scala.Product
+query-types.txt > inferredAnonymous = java.lang.Object class=java.lang.Object
+query-types.txt > inferredCommonParent = optimus.platform.names.corpus.Tree interfaces=optimus.platform.names.corpus.Tree
+typeinfo.txt < inferredAnonymous = AnyRef { def label:java.lang.String; def total:int }
+typeinfo.txt < inferredCommonParent = java.io.Serializable with optimus.platform.names.corpus.Tree with scala.Product
+typeinfo.txt > inferredAnonymous = java.lang.Object
+typeinfo.txt > inferredCommonParent = optimus.platform.names.corpus.Tree

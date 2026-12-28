@@ -78,7 +78,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
       val out = super.transformStats(trees, owner).map {
         case md: ModuleDef if (api eq OptimusApi) && hasAnnot(md, api.entity) => entityObject(md)
         case other => other
-      }
+      } match { case ts => if api eq OptimusApi then embeddables(ts) else ts }
       val entities = out.collect { case cd: TypeDef if cd.rhs.isInstanceOf[Template] && hasAnnot(cd, api.entity) => cd.name.toString -> cd }.toMap
       if entities.isEmpty then out
       else
@@ -87,7 +87,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           case cd @ TypeDef(cname, t: Template) if entities.contains(cname.toString) =>
             given SourceFile = ctx.source
             val sp = cd.nameSpan.focus
-            val cd1 = cpy.TypeDef(cd)(rhs = cpy.Template(t)(parents = t.parents :+ path(api.entityBase, sp))).withMods(cd.mods)
+            val cd1 = cpy.TypeDef(cd)(rhs = cpy.Template(t)(parents = t.parents :+ path(api.entityBase, sp))).withMods(if api eq OptimusApi then metadata(cd, "Entity") else cd.mods)
             if modules(cname.toString) then cd1 :: Nil
             else ModuleDef(cname.toTermName,
               Template(emptyConstructor, companionBase(cd, sp) :: Nil, Nil, EmptyValDef, companionMembers(cd, Set.empty))).withSpan(sp) :: cd1 :: Nil
@@ -101,6 +101,42 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           case other => other :: Nil
         }
 
+  /** @embeddable types extend Embeddable, and their companions a base class that knows their name or their subtypes. */
+  private def embeddables(trees: List[Tree])(using Context): List[Tree] =
+    given SourceFile = ctx.source
+    val embeddable = "optimus.platform.embeddable"
+    val classes = trees.collect { case cd @ TypeDef(n, _: Template) if hasAnnot(cd, embeddable) => n.toString -> cd }.toMap
+    val modules = trees.collect { case m: ModuleDef => m.name.toString }.toSet
+    def base(cd: TypeDef, sp: util.Spans.Span) = path(s"optimus.platform.storable.Embeddable${if cd.mods.is(Trait) then "Trait" else ""}CompanionBase", sp)
+    def extend(t: Template, p: Tree) = untpd.cpy.Template(t)(parents = t.parents :+ p)
+    if classes.isEmpty && !trees.exists { case m: ModuleDef => hasAnnot(m, embeddable); case _ => false } then trees
+    else trees.flatMap {
+      case cd @ TypeDef(n, t: Template) if classes.contains(n.toString) =>
+        val sp = cd.nameSpan.focus
+        val cd1 = untpd.cpy.TypeDef(cd)(rhs = extend(t, path("optimus.platform.storable.Embeddable", sp))).withMods(metadata(cd, "Embeddable"))
+        if modules(n.toString) then cd1 :: Nil
+        else ModuleDef(n.toTermName, Template(emptyConstructor, base(cd, sp) :: Nil, Nil, EmptyValDef, Nil)).withSpan(sp)
+          .withMods(Modifiers(cd.mods.flags & AccessFlags, cd.mods.privateWithin, Nil)) :: cd1 :: Nil
+      case md: ModuleDef =>
+        val sp = md.nameSpan.focus
+        val p = if hasAnnot(md, embeddable) then Some(path("optimus.platform.storable.Embeddable", sp)) else classes.get(md.name.toString).map(base(_, sp))
+        p.fold(md)(p => untpd.cpy.ModuleDef(md)(md.name, extend(md.impl, p)).withMods(if hasAnnot(md, embeddable) then metadata(md, "Embeddable") else md.mods)) :: Nil
+      case other => other :: Nil
+    }
+
+  /** The Java annotation that core reads by reflection, for example to tell stored entities from others. */
+  private def metadata(md: MemberDef, kind: String)(using Context): Modifiers =
+    given SourceFile = ctx.source
+    val sp = md.nameSpan.focus
+    val args = List("isStorable" -> isStoredClass(md), "isTrait" -> md.mods.is(Trait), "isObject" -> md.isInstanceOf[ModuleDef])
+      .collect { case (n, true) => NamedArg(n.toTermName, Literal(Constant(true))) }
+    md.mods.withAddedAnnotation(Apply(Select(New(path(s"optimus.platform.annotations.internal.${kind}MetaDataAnnotation", sp)), nme.CONSTRUCTOR), args).withSpan(sp))
+  private def isStoredClass(md: MemberDef)(using Context) = hasAnnot(md, "optimus.platform.stored")
+
+  /** The vals of a stored entity that are not nodes have property infos too. Other entities have none for these. */
+  private def propertyVals(stats: List[Tree])(using Context): List[ValDef] = stats.collect {
+    case d: ValDef if (api eq OptimusApi) && !hasAnnot(d, api.node) && !d.mods.isOneOf(Lazy | Mutable) && !d.mods.isAllOf(PrivateLocal) => d }
+
   /** An entity object holds its own property infos. They are called foo_info, since the object also has the node foo, and come
    *  first, so that code in the body can call nodes. */
   private def entityObject(md: ModuleDef)(using Context): Tree =
@@ -108,7 +144,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val sp = md.nameSpan.focus
     val infos = propertyNodes(md.impl.body).map(info(Nil, SingletonTypeTree(Ident(md.name)).withSpan(sp), _, "_info"))
     untpd.cpy.ModuleDef(md)(md.name, untpd.cpy.Template(md.impl)(
-      parents = md.impl.parents :+ path(api.entityBase, sp), body = infos ++ md.impl.body)).withMods(md.mods)
+      parents = md.impl.parents :+ path(api.entityBase, sp), body = infos ++ md.impl.body)).withMods(metadata(md, "Entity"))
 
   /** Overloaded nodes have no property info. */
   private def propertyNodes(stats: List[Tree])(using Context): List[ValOrDefDef] =
@@ -132,7 +168,9 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val t = cd.rhs.asInstanceOf[Template]
     val tps0 = tparams(t)
     val self = if tps0.isEmpty then Ident(cd.name) else AppliedTypeTree(Ident(cd.name), tps0.map(bound))
-    val infos = propertyNodes(t.constr.paramss.flatten ++ t.body).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, ""))
+    val members = t.constr.paramss.flatten ++ t.body
+    val infos = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "")) ++
+      (if isStoredClass(cd) then propertyVals(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "")) else Nil)
     // A forwarder for the constructor, with its default arguments, as @entity classes have today.
     // One for each constructor, beside any that the user wrote.
     val ctors = t.constr :: t.body.collect { case d: DefDef if d.name == nme.CONSTRUCTOR => d }
@@ -205,16 +243,18 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val name = Literal(Constant(d.name.toString))
     val mk = if api ne OptimusApi then Apply(Select(Select(opt(sp), s"PropertyInfo${arity.sum}".toTermName), "mk".toTermName), name :: fn :: Nil)
       else
+        val isNode = hasAnnot(d, api.node)
         val tweak = annot(d, api.node).exists { case Apply(_, args) => args.exists { case NamedArg(n, Literal(Constant(true))) => n.toString == "tweak"; case _ => false }; case _ => false }
         val flags = (if tweak then OptimusFlags.Tweakable else 0L) | (if d.isInstanceOf[ValDef] then OptimusFlags.DontCache else 0L)
           | (if d.rhs.isEmpty && !d.mods.is(ParamAccessor) then OptimusFlags.IsAbstract else 0L)
+          | (if isNode then 0L else OptimusFlags.NotNode) | (if !isNode && !hasAnnot(d, "scala.transient") then OptimusFlags.Stored else 0L)
         val sig = Select(List("optimus", "graph", "PropertyInfoTypes").foldLeft(Ident(nme.ROOTPKG): Tree)((q, s) => Select(q, s.toTermName)),
-          s"${if tweak then "twk" else "info"}${arity.sum}".toTermName)
+          s"${if tweak then "twk" else if isNode then "info" else "val"}${arity.sum}".toTermName)
         Apply(sig, name :: Literal(Constant(flags)) :: fn :: Nil)
     ValDef((d.name.toString + suffix).toTermName, TypeTree(), mk).withSpan(sp).withMods(Modifiers(d.mods.flags & AccessFlags, d.mods.privateWithin, Nil))
 
 /** Bits of NodeTaskInfo. */
-object OptimusFlags { val Tweakable = 1L << 1; val DontCache = 1L << 8; val IsAbstract = 1L << 9 }
+object OptimusFlags { val NotNode = 1L; val Stored = 1L << 2; val Tweakable = 1L << 1; val DontCache = 1L << 8; val IsAbstract = 1L << 9 }
 
 /** Which methods are nodes, and what their synthesized counterparts look like. */
 class Nodes(val api: ApiNames):
@@ -223,6 +263,8 @@ class Nodes(val api: ApiNames):
   def nodeAnnot(using Context) = getClassIfDefined(api.node)
   def entityAnnot(using Context) = getClassIfDefined(api.entity)
   def isEntity(s: Symbol)(using Context) = s.isClass && entityAnnot.exists && s.hasAnnotation(entityAnnot)
+  def isStored(s: Symbol)(using Context) = s.isClass && s.annotations.exists(_.symbol.fullName.toString == "optimus.platform.stored")
+  def isEmbeddable(s: Symbol)(using Context) = s.isClass && s.annotations.exists(_.symbol.fullName.toString == "optimus.platform.embeddable")
   /** A node val with a value, whose field the agent expects to be called foo$impl. */
   def isStoredNode(s: Symbol)(using Context) = isDirect(s) && !s.isOneOf(Method | Deferred | Lazy)
   def isDirect(s: Symbol)(using Context): Boolean =
@@ -301,6 +343,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
   self =>
   import tpd.*, nodes.*
   private val optimusEntities = new OptimusEntities(nodes)
+  private val metadataFiles = new MetadataFiles(nodes)
   override def changesParents = nodes.optimus
   val phaseName = "optimus_generatenodemethods"
   override val runsAfter = Set("postInlining")
@@ -335,6 +378,11 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
           ds.enter(q)
         ci.derivedClassInfo(decls = ds).asInstanceOf[ClassInfo]
 
+  override def runOn(units: List[CompilationUnit])(using Context): List[CompilationUnit] =
+    val out = super.runOn(units)
+    if optimus then metadataFiles.write()
+    out
+
   override def transformTemplate(t: Template)(using Context): Tree =
     val cls = ctx.owner.enclosingClass.asClass
     val extra = t.body.collect { case d: ValOrDefDef if isNode(d.symbol) =>
@@ -356,6 +404,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
         }
       }
     }
+    if optimus then metadataFiles.add(cls)
     val t1 = if extra.isEmpty then t else cpy.Template(t)(body = t.body ++ extra.flatten)
     if optimus && optimusEntities.applies(cls) then atPhase(self.next)(optimusEntities.transformTemplate(t1, cls)) else t1
 
