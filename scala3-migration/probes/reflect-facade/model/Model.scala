@@ -47,3 +47,17 @@ object Types {
   class IntBox extends Box[Int](1)
 }
 class `a-b`(val `x-y`: Int)
+class Info[+A](val name: String) { def size: Int = 0 }
+trait Fun[F[_]]
+class Props[T](val t: T, val prim: Int) {
+  val wild: Box2[_ <: Named] = null; val wildAny: List[_] = Nil; val two: Map[_ <: Named, _] = null; val nestedWild: List[Option[_]] = Nil
+  val arr: Array[Money] = null; val arrArr: Array[Array[Int]] = null; val prims: (Double, Boolean) = null; val any: Any = null; val unit: Unit = ()
+  val refined: Named { def extra: Int } = null; val both: Named with Shape = null; val single: Color.type = Color; val self: this.type = this
+  val en: Color.Value = Color.Red; val alias: Types.Alias = None; val jl: java.util.List[_ <: Number] = null; val ts: List[T] = Nil
+  def poly[A](a: A): List[A] = Nil; def none(): Int = 1; def over(i: Int): Int = i; def over(s: String): String = s; def +(o: Int): Int = o
+}
+class Box2[A](val a: A)
+object Props { val over_info: Info[Money] = new Info("over"); val plain = new Info[List[Int]]("plain"); def plain(i: Int): Int = i; def plain(s: String): Int = 1 }
+class Outer { class Inner(val i: Int) { def this() = this(1) }; val inner = new Inner(2) }
+class Meter(val d: Double) extends AnyVal { def twice: Meter = new Meter(d * 2) }
+class Metered(val m: Meter, val n: Int) { def add(o: Meter): Meter = new Meter(m.d + o.d) }

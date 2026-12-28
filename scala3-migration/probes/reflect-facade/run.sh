@@ -10,9 +10,9 @@ for f in $R/optimus/platform/projects/platform/src/main/scala/optimus/platform/u
 two() { $J -Xss8m -cp $L2 scala.tools.nsc.Main -nowarn -usejavacp -language:_ "$@"; }
 three() { $J -Xss8m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -usejavacp "$@"; }
 ( two -cp $A:$L2 -d $W/2 $H/scala-2.13/*.scala $H/common/*.scala; two -cp $W/2:$A:$L2 -d $W/m2 $H/model/*.scala
-  two -cp $W/m2:$W/2:$A:$L2 -d $W/s2 $W/src/*.scala $H/test/*.scala; $J -cp $W/s2:$W/m2:$W/2:$A:$L2 optimus.t.Dump > $W/2.txt 2> $W/2.err; $J -cp $W/s2:$W/m2:$W/2:$A:$L2 optimus.t.Ops > $W/ops2.txt ) &
+  two -cp $W/m2:$W/2:$A:$L2 -d $W/s2 $W/src/*.scala $H/test/*.scala $H/test-2.13/*.scala; $J -cp $W/s2:$W/m2:$W/2:$A:$L2 optimus.t.Dump > $W/2.txt 2> $W/2.err; $J -cp $W/s2:$W/m2:$W/2:$A:$L2 optimus.t.Ops > $W/ops2.txt ) &
 ( three -classpath $TQ:$L3 -d $W/f3 $H/scala-3/*.scala && three -classpath $W/f3:$TQ:$A:$L3 -d $W/3 $H/common/*.scala && three -classpath $W/3:$W/f3:$A:$L3 -d $W/m3 $H/model/*.scala &&
-  three -classpath $W/m3:$W/3:$W/f3:$TQ:$A:$L3 -d $W/s3 $W/src/*.scala $H/test/*.scala && $J -cp $W/s3:$W/m3:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Dump > $W/3.txt 2> $W/3.err && $J -cp $W/s3:$W/m3:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Ops > $W/ops3.txt ) &
+  three -classpath $W/m3:$W/3:$W/f3:$TQ:$A:$L3 -d $W/s3 $W/src/*.scala $H/test/*.scala $H/test-3/*.scala && $J -cp $W/s3:$W/m3:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Dump > $W/3.txt 2> $W/3.err && $J -cp $W/s3:$W/m3:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Ops > $W/ops3.txt ) &
 wait; for r in 2 3; do [ -s $W/$r.txt ] || { echo "run $r produced nothing"; tail -5 $W/$r.err 2>/dev/null; exit 1; }; done
 $J -cp $W/s3:$W/m2:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Dump > $W/32.txt 2> $W/32.err
 echo "work dir $W"; echo "== changes to the schema code: $(grep -rhc 'optimus.reflect' $W/src | paste -sd+ | bc) import lines"

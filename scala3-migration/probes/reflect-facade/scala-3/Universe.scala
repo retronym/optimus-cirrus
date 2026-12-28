@@ -1,33 +1,53 @@
 package optimus.reflect
 
 import tastyquery.{Symbols as ts, Types as tt, Trees as tr, Names as tn, Contexts as tc, Constants as tk}
-import tastyquery.Modifiers.TermSymbolKind
+import tastyquery.Modifiers.{TermSymbolKind, Visibility}
 import java.lang.reflect.{InvocationTargetException, Modifier}
 import java.nio.file.{FileSystems, Files, Path, Paths}
 import java.util.concurrent.ConcurrentHashMap
 import scala.reflect.NameTransformer
 
-case class ScalaReflectionException(msg: String) extends Exception(msg)
-
+type JavaUniverse = universe.type
 def currentMirror: universe.Mirror = universe.defaultMirror
 
 /** The part of scala.reflect.runtime.universe that Optimus uses, over TASTy, Scala 2 pickles and Java reflection. */
 object universe:
   // ---- mirrors
+  type JavaMirror = Mirror
   final class Mirror private[reflect] (val classLoader: ClassLoader):
     given ctx: tc.Context = Mirror.contextOf(classLoader)
-    def classSymbol(c: Class[?]): ClassSymbol = new ClassSymbol(Binary.symbolOf(c), this)
+    def classSymbol(c: Class[?]): ClassSymbol = Binary.symbolOf(c) match
+      case Some(s) => new ClassSymbol(s, this)
+      case None if Binary.unsigned(c) => new BytecodeClass(c, this)
+      case None => throw ScalaReflectionException(s"no symbol for $c")
     def staticClass(name: String): ClassSymbol = new ClassSymbol(found(s"class $name")(ctx.findStaticClass(name)), this)
     def staticModule(name: String): ModuleSymbol = staticModuleClass(name).module.asModule
     private def staticModuleClass(name: String) = new ClassSymbol(found(s"object $name")(ctx.findStaticModuleClass(name)), this)
     private def found[A](what: String)(a: => A): A =
       try a catch case e: tastyquery.Exceptions.MemberNotFoundException => throw ScalaReflectionException(s"$what not found.")
-    def runtimeClass(t: Type): Class[?] = t.arrayElement match
-      case Some(e) => java.lang.reflect.Array.newInstance(runtimeClass(e), 0).getClass
-      case None => runtimeClass(t.erasure.typeSymbol.asClass)
-    def runtimeClass(c: ClassSymbol): Class[?] = Binary.load(c.cls, classLoader)
+    def runtimeClass(t: Type): Class[?] = t match
+      case e: ExistentialType => runtimeClass(e.underlying)
+      case r: TypeRef => r.sym match
+        case c: ClassSymbol if c.cls == ctx.defn.ArrayClass && r.typeArgs.nonEmpty => java.lang.reflect.Array.newInstance(runtimeClass(r.typeArgs.head), 0).getClass
+        case c: ClassSymbol => runtimeClass(c)
+        case a: TypeMemberSymbol if r.dealias.proper.exists(_.isInstanceOf[tt.NothingType]) => throw new ClassNotFoundException("scala.Nothing")
+        case a: TypeMemberSymbol if a.isAliasType => runtimeClass(r.dealias)
+        case _ => noClass(t)
+      case s: SingleType => s.sym match
+        case o: ModuleSymbol => runtimeClass(o.moduleClass.asClass)
+        case _ => noClass(t)
+      case _ => noClass(t)
+    private def noClass(t: Type) = throw new NoClassDefFoundError(s"no Java class corresponding to $t found")
+    def runtimeClass(c: ClassSymbol): Class[?] = c match
+      case b: BytecodeClass => b.binary
+      case _ => Binary.load(c.cls, classLoader)
     def reflectModule(m: ModuleSymbol): ModuleMirror = new ModuleMirror(m, this)
     def reflect(a: Any): InstanceMirror = new InstanceMirror(a, this)
+    def reflectClass(c: ClassSymbol): ClassMirror = new ClassMirror(c, this)
+    def constructorToJava(m: MethodSymbol): java.lang.reflect.Constructor[?] =
+      val c = runtimeClass(m.owner.asClass)
+      val outer = if c.getDeclaringClass != null && !Modifier.isStatic(c.getModifiers) then 1 else 0
+      Overload.pick(m, this, c.getDeclaredConstructors.toList)(_.getParameterTypes.toList.drop(outer)).getOrElse(throw ScalaReflectionException(s"no constructor $m in $c"))
   object Mirror:
     private val contexts = new ConcurrentHashMap[List[Path], tc.Context]
     private def paths(cl: ClassLoader): List[Path] = cl match
@@ -53,22 +73,46 @@ object universe:
   final class InstanceMirror(instance: Any, mirror: Mirror):
     def symbol: ClassSymbol = mirror.classSymbol(instance.getClass)
     def reflectField(f: TermSymbol): FieldMirror = new FieldMirror(instance, f)
-    def reflectMethod(m: MethodSymbol): MethodMirror = new MethodMirror(instance, m)
+    def reflectMethod(m: MethodSymbol): MethodMirror = new InstanceMethodMirror(instance, m)
+  final class ClassMirror(val symbol: ClassSymbol, mirror: Mirror):
+    def reflectConstructor(m: MethodSymbol): MethodMirror = new ConstructorMirror(m, mirror.constructorToJava(m))
+  sealed abstract class MethodMirror:
+    def symbol: MethodSymbol
+    def apply(args: Any*): Any
+  private object Overload:
+    /** The candidate with m's erased parameters. By-name parameters erase differently, so a lone candidate of the right length will do. */
+    def pick[E](m: MethodSymbol, mirror: Mirror, cs: List[E])(params: E => List[Class[?]]): Option[E] =
+      val own = m.paramLists.flatten
+      lazy val erased = own.map(p => mirror.runtimeClass(p.typeSignature.erasure))
+      cs.filter(params(_).length == own.length) match
+        case List(c) => Some(c)
+        case cs => cs.find(params(_) == erased)
+  /** Values of a value class cross the reflective API boxed, but are stored and passed as the value inside. */
+  private object ValueClass:
+    private def of(t: Type) = t.typeSymbol match { case c: ClassSymbol if c.isDerivedValueClass => Some(t.mirror.runtimeClass(c)); case _ => None }
+    def box(t: Type, v: Any): Any = of(t).fold(v)(c => { val k = c.getDeclaredConstructors.head; k.setAccessible(true); k.newInstance(v.asInstanceOf[AnyRef]) })
+    def unbox(t: Type, v: Any): AnyRef = of(t).fold(v)(c => { val f = c.getDeclaredFields.head; f.setAccessible(true); f.get(v) }).asInstanceOf[AnyRef]
+    def args(m: MethodSymbol, as: Seq[Any]): Seq[AnyRef] =
+      val ps = m.paramLists.flatten
+      if ps.length == as.length then ps.zip(as).map((p, a) => unbox(p.typeSignature, a)) else as.map(_.asInstanceOf[AnyRef])
+  final class ConstructorMirror(val symbol: MethodSymbol, c: java.lang.reflect.Constructor[?]) extends MethodMirror:
+    def apply(args: Any*): Any = { c.setAccessible(true); c.newInstance(ValueClass.args(symbol, args)*) }
   private def classes(c: Class[?]): Iterator[Class[?]] = Iterator.iterate[Class[?]](c)(_.getSuperclass).takeWhile(_ != null)
   final class FieldMirror(instance: Any, f: TermSymbol):
     private lazy val field =
       val n = NameTransformer.encode(f.name.toString.trim)
       classes(instance.getClass).flatMap(_.getDeclaredFields.find(_.getName == n)).nextOption()
         .getOrElse(throw ScalaReflectionException(s"Scala field ${f.name} isn't represented as a Java field"))
-    def get: Any = { field.setAccessible(true); field.get(instance) }
-  final class MethodMirror(instance: Any, m: MethodSymbol):
+    def get: Any = { field.setAccessible(true); ValueClass.box(f.typeSignature, field.get(instance)) }
+  final class InstanceMethodMirror(instance: Any, m: MethodSymbol) extends MethodMirror:
+    def symbol = m
     def apply(args: Any*): Any =
       val n = m.name.encodedName.toString
-      val found = (classes(instance.getClass).flatMap(_.getDeclaredMethods) ++ instance.getClass.getMethods.iterator)
-        .find(x => x.getName == n && x.getParameterCount == args.length && !x.isBridge)
-        .getOrElse(throw ScalaReflectionException(s"no method $n"))
+      val named = (classes(instance.getClass).flatMap(_.getDeclaredMethods) ++ instance.getClass.getMethods.iterator).filter(x => x.getName == n && !x.isBridge).toList
+      // An override in a subclass comes first and has the same parameters.
+      val found = Overload.pick(m, m.mirror, named.distinctBy(_.getParameterTypes.toList))(_.getParameterTypes.toList).getOrElse(throw ScalaReflectionException(s"no method $n"))
       found.setAccessible(true)
-      found.invoke(instance, args.map(_.asInstanceOf[AnyRef])*)
+      ValueClass.box(m.returnType, found.invoke(instance, ValueClass.args(m, args)*))
 
   // ---- names
   sealed class Name(raw: String):
@@ -76,11 +120,18 @@ object universe:
     def encodedName: Name = Name(NameTransformer.encode(raw))
     override def toString: String = raw
     override def hashCode: Int = raw.hashCode
-    override def equals(o: Any): Boolean = o match { case n: Name => n.toString == raw; case _ => false }
-  final class TermName(raw: String) extends Name(raw)
-  object TermName { def apply(s: String) = new TermName(s) }
-  final class TypeName(raw: String) extends Name(raw)
-  object TypeName { def apply(s: String) = new TypeName(s) }
+    override def equals(o: Any): Boolean = o match { case n: Name => n.toString == raw && n.getClass == getClass; case _ => false }
+  final class TermName(raw: String) extends Name(raw):
+    override def decodedName: TermName = new TermName(NameTransformer.decode(raw))
+    override def encodedName: TermName = new TermName(encoded(raw))
+  object TermName { def apply(s: String) = new TermName(s); def unapply(n: TermName): Some[String] = Some(n.toString) }
+  final class TypeName(raw: String) extends Name(raw):
+    override def decodedName: TypeName = new TypeName(NameTransformer.decode(raw))
+    override def encodedName: TypeName = new TypeName(encoded(raw))
+  object TypeName { def apply(s: String) = new TypeName(s); def unapply(n: TypeName): Some[String] = Some(n.toString) }
+  object termNames { val CONSTRUCTOR: TermName = TermName("<init>"); val EMPTY: TermName = TermName("") }
+  // Scala 2 keeps names encoded, TASTy keeps them as written.
+  private def encoded(n: String): String = if n.startsWith("<") && n.endsWith(">") then n else NameTransformer.encode(n)
 
   // ---- symbols. A Scala val is one TASTy symbol, but a getter and a field here, as in scala-reflect.
   private[reflect] enum Role { case Plain, Getter, Field }
@@ -94,18 +145,27 @@ object universe:
     def asClass: ClassSymbol = cast(classOf[ClassSymbol], "a class")
     def asMethod: MethodSymbol = cast(classOf[MethodSymbol], "a method")
     def asModule: ModuleSymbol = cast(classOf[ModuleSymbol], "a module")
+    def isOverloaded = false
+    def alternatives: List[Symbol] = List(this)
+    def isImplicit = sym match { case t: ts.TermSymbol => t.isImplicit || t.isGivenOrUsing; case _ => false }
+    def isSynthetic = sym match { case t: ts.TermOrTypeSymbol => t.isSynthetic; case _ => false }
+    def infoIn(site: Type): Type = typeSignatureIn(site)
     private def cast[A](c: Class[A], what: String): A = if c.isInstance(this) then c.cast(this) else throw ScalaReflectionException(s"$this is not $what")
     def owner: Symbol = if sym.owner == null then NoSymbol else wrap(sym.owner, mirror)
     def fullName: String =
       def go(s: ts.Symbol): List[String] = s match
         case null => Nil
         case p: ts.PackageSymbol => if p.isRootPackage || isEmptyPkg(p) then Nil else p.fullName.toString.split('.').toList
+        case c: ts.ClassSymbol if c.isModuleClass && c.owner.isPackage && (plainName(c) == "package" || plainName(c).endsWith("$package")) => go(c.owner)
         case s: ts.TermSymbol if s.isMethod => go(s.owner) // a parameter is named after its class, as in scala-reflect
         case s => go(s.owner) :+ plainName(s)
-      (go(sym.owner) :+ name.toString.trim).map(NameTransformer.encode).mkString(".")
+      (go(sym.owner) :+ name.toString.trim).map(encoded).mkString(".")
     def isStatic: Boolean = staticOwner(sym.owner)
-    def isPublic: Boolean = sym match { case t: ts.TermOrTypeSymbol => t.isPublic && role != Role.Field; case _ => true }
-    def isPrivate: Boolean = !isPublic
+    private def isScalaField = role == Role.Field && !Members.isJava(sym.asTerm)
+    def isPublic: Boolean = sym match { case t: ts.TermOrTypeSymbol => t.isPublic && !isScalaField; case _ => true }
+    // private[p] is not private, only not public.
+    def isPrivate: Boolean = sym match { case t: ts.TermOrTypeSymbol => isScalaField || t.visibility == Visibility.Private || t.visibility == Visibility.PrivateThis; case _ => false }
+    def isProtected: Boolean = sym match { case t: ts.TermOrTypeSymbol => t.visibility == Visibility.Protected || t.visibility == Visibility.ProtectedThis || t.visibility.isInstanceOf[Visibility.ScopedProtected]; case _ => false }
     def isAbstract = false
     def isJavaEnum = false
     def isFinal: Boolean = sym match { case t: ts.TermOrTypeSymbol => t.isFinalMember; case _ => false }
@@ -125,17 +185,37 @@ object universe:
   sealed abstract class TypeSymbol(s: ts.TypeSymbol, m: Mirror) extends Symbol(s, m, Role.Plain):
     override def isType = true
     def toType: Type
+    def isAliasType = false
+    def isAbstractType = false
+    def isExistential = false
+    def typeParams: List[Symbol] = Nil
   final class TypeMemberSymbol(s: ts.TypeSymbolWithBounds, m: Mirror) extends TypeSymbol(s, m):
-    def name = TypeName(plainName(s))
-    override def isAbstract = !s.declaredBounds.isInstanceOf[tt.TypeAlias]
-    def typeSignature = new TypeBounds(s.declaredBounds, m)
+    def name = TypeName(encoded(plainName(s)))
+    override def isAliasType = s.declaredBounds.isInstanceOf[tt.TypeAlias]
+    override def isAbstractType = !isAliasType
+    override def isAbstract = isAbstractType
+    def typeSignature = s.declaredBounds match { case tt.TypeAlias(a) => Type(a, m); case b => new TypeBounds(b, m) }
     def toType = Type(s.localRef, m)
-  final class ClassSymbol(private[reflect] val cls: ts.ClassSymbol, m: Mirror) extends TypeSymbol(cls, m):
-    def name = TypeName(plainName(cls))
+  /** The symbol behind a wildcard or a type parameter without a tag. It has bounds but no declaration. */
+  final class BoundSymbol(n: String, bounds: tt.TypeBounds, private[reflect] val id: AnyRef, m: Mirror, override val isExistential: Boolean) extends TypeSymbol(null, m):
+    def name = TypeName(n)
+    override def fullName = n
+    override def isAbstract = true
+    override def isAbstractType = true
+    override def owner = NoSymbol
+    override def isStatic = false
+    def typeSignature = new TypeBounds(bounds, m)
+    def toType: Type = new BoundRef(this, bounds, m)
+    override def equals(o: Any) = o match { case b: BoundSymbol => b.id eq id; case _ => false }
+    override def hashCode = System.identityHashCode(id)
+  sealed class ClassSymbol(private[reflect] val cls: ts.ClassSymbol, m: Mirror) extends TypeSymbol(cls, m):
+    def name = TypeName(encoded(plainName(cls)))
+    override def typeParams = cls.typeParams.map(wrap(_, m))
     override def isClass = true
     override def isModuleClass = cls.isModuleClass
     def isTrait = cls.isTrait
     def isCaseClass = cls.isCaseClass
+    def isDerivedValueClass = !cls.isTrait && cls != ctx.defn.AnyValClass && cls.parentClasses.contains(ctx.defn.AnyValClass) && !Binary.isPrimitive(cls)
     def isSealed = cls.openLevel == tastyquery.Modifiers.OpenLevel.Sealed
     override def isAbstract = cls.isAbstractClass || cls.isTrait
     override def isJavaEnum = cls.sourceLanguage == tastyquery.SourceLanguage.Java && cls.parentClasses.exists(_.name.toString == "Enum")
@@ -144,7 +224,7 @@ object universe:
     override def companion: Symbol =
       cls.companionClass.fold(NoSymbol)(c => if c.isModuleClass then new ClassSymbol(c, m).module else new ClassSymbol(c, m))
     def toType: Type = Type(if cls.typeParams.isEmpty then cls.localRef else cls.appliedRefInsideThis, m)
-    def typeSignature: Type = new ClassInfoType(cls, m)
+    def typeSignature: Type = { val i = new ClassInfoType(cls, m); if cls.typeParams.isEmpty then i else new PolyType(typeParams, i) }
     def selfType: Type = Type(cls.selfType, m)
     // Pickles do not say which constructor is primary: it is the one whose parameters are the class's parameter fields.
     def primaryConstructor: Symbol =
@@ -160,6 +240,28 @@ object universe:
       case o => wrap(o, m)
     }.toSet
 
+  /** The nameless class that scala-reflect gives a refinement or an intersection. */
+  final class RefinementClass(private[reflect] val refined: RefinedType, c: ts.ClassSymbol, m: Mirror) extends ClassSymbol(c, m):
+    override def name = TypeName("<refinement>")
+    override def fullName = "<refinement>"
+    override def owner = NoSymbol
+    override def isTrait = false
+    override def isCaseClass = false
+    override def isSealed = false
+    override def isFinal = false
+    override def isAbstract = false
+    override def isModuleClass = false
+    override def isJavaEnum = false
+    override def isStatic = false
+    override def companion = NoSymbol
+    override def annotations = Nil
+    override def typeParams = Nil
+    override def typeSignature = refined
+    override def toType = refined
+    override def baseClasses = this :: refined.parents.foldLeft(List.empty[Symbol])((acc, p) => p.baseClasses.filterNot(acc.contains) ++ acc)
+    override def equals(o: Any) = o match { case r: RefinementClass => r.refined == refined; case _ => false }
+    override def hashCode = refined.hashCode
+
   sealed class TermSymbol(private[reflect] val term: ts.TermSymbol, m: Mirror, r: Role) extends Symbol(term, m, r):
     override def isTerm = true
     def isVal = role == Role.Field && term.kind == TermSymbolKind.Val
@@ -168,23 +270,96 @@ object universe:
     def isParamWithDefault: Boolean = term.isParamWithDefault || term.name.isInstanceOf[tn.DefaultGetterName]
     def isGetter = role == Role.Getter
     // scala-reflect ends a field's name with a space when it also has a getter.
-    def name: Name = TermName(plainName(term) + (if role == Role.Field && Members.hasGetter(term) then " " else ""))
-    def typeSignature: Type = if term.isMethod then new MethodSignature(term, m) else Type(term.declaredType, m)
-    override def typeSignatureIn(site: Type): Type = site.prefix.fold(typeSignature)(p => Type(term.typeAsSeenFrom(p), m))
+    def name: Name = TermName(encoded(plainName(term)) + (if role == Role.Field && Members.hasGetter(term) then " " else ""))
+    def isParamAccessor = term.isParamAccessor
+    def typeSignature: Type = signature(term.declaredType, None)
+    override def typeSignatureIn(site: Type): Type = site.prefix.fold(typeSignature)(p => signature(term.typeAsSeenFrom(p), Some(site)))
+    private def signature(t: tt.TypeOrMethodic, site: Option[Type]): Type =
+      if role == Role.Getter then NullaryMethodType(Type(t, m))
+      else if !term.isMethod then Type(t, m)
+      else (t, term.paramSymss) match
+        // A constructor has its own copy of the class's type parameters.
+        case (p: tt.PolyType, Right(_) :: rest) if term.name == tn.nme.Constructor =>
+          val c = term.owner.asClass
+          val args = site.flatMap(_.proper).flatMap(_.baseType(c)).collect { case a: tt.AppliedType => a.args }.getOrElse(c.typeParams.map(_.localRef))
+          methodic(p.instantiate(args), rest, m)
+        case (t, clauses) => methodic(t, clauses, m)
     override def overrides: List[Symbol] = term.allOverriddenSymbols.collect { case t: ts.TermSymbol => Members.sameRole(t, m, role) }.flatten.toList
-  final class MethodSymbol(t: ts.TermSymbol, m: Mirror, r: Role) extends TermSymbol(t, m, r):
+  /** A class that neither TASTy nor a pickle describes: anonymous, local, or made by the compiler, such as Tuple2$mcII$sp.
+    * Its place in the hierarchy is known, but not its members. */
+  final class BytecodeClass(private[reflect] val binary: Class[?], m: Mirror) extends ClassSymbol(BytecodeClass.parents(binary, m).head.cls, m):
+    private lazy val parents = BytecodeClass.parents(binary, m)
+    override def name = TypeName(binary.getName.substring(binary.getName.lastIndexOf('.') + 1))
+    override def fullName = binary.getName
+    override def owner = NoSymbol
+    override def isTrait = binary.isInterface
+    override def isCaseClass = false
+    override def isSealed = false
+    override def isDerivedValueClass = false
+    override def isFinal = Modifier.isFinal(binary.getModifiers)
+    override def isAbstract = Modifier.isAbstract(binary.getModifiers)
+    override def isModuleClass = false
+    override def isJavaEnum = false
+    override def isStatic = false
+    override def isPublic = Modifier.isPublic(binary.getModifiers)
+    override def companion = NoSymbol
+    override def annotations = Nil
+    override def typeParams = Nil
+    override def knownDirectSubclasses = Set.empty
+    override def primaryConstructor = NoSymbol
+    override def toType: Type = new BytecodeType(this, parents.map(_.toType.proper.get).reduce(tt.AndType(_, _)), m)
+    override def typeSignature = toType
+    override def baseClasses = this :: parents.foldLeft(List.empty[Symbol])((acc, p) => p.baseClasses.filterNot(acc.contains) ++ acc)
+    override def equals(o: Any) = o match { case b: BytecodeClass => b.binary == binary; case _ => false }
+    override def hashCode = binary.hashCode
+  private object BytecodeClass:
+    def parents(c: Class[?], m: Mirror): List[ClassSymbol] =
+      (Option(c.getSuperclass).getOrElse(classOf[Object]) :: c.getInterfaces.toList).map(m.classSymbol)
+
+  /** Several members with one name, as `decl` and `member` return them. */
+  final class OverloadedSymbol(override val alternatives: List[TermSymbol], m: Mirror) extends TermSymbol(alternatives.head.term, m, alternatives.head.role):
+    override def isOverloaded = true
+    override def isGetter = false
+    override def asMethod = throw ScalaReflectionException(s"value $name encapsulates multiple overloaded alternatives and cannot be treated as a method. Consider invoking `<offending symbol>.asTerm.alternatives` and manually picking the required method")
+    override def typeSignature = NoType
+    override def equals(o: Any) = o match { case s: OverloadedSymbol => s.alternatives == alternatives; case _ => false }
+  final class ParamSymbol(p: ts.TermSymbol, n: String, t: Type, m: Mirror) extends TermSymbol(p, m, Role.Plain):
+    override def name = TermName(encoded(n))
+    override def typeSignature = t
+    override def typeSignatureIn(site: Type) = t
+    override def fullName = if p == null then n else super.fullName
+    override def owner = if p == null then NoSymbol else super.owner
+    override def equals(o: Any) = if p == null then o.asInstanceOf[AnyRef] eq this else super.equals(o)
+  /** A member that exists only in a refinement. */
+  final class RefinementMember(r: tt.TermRefinement, m: Mirror) extends MethodSymbol(null, m, Role.Plain):
+    override def name = TermName(encoded(r.refinedName.toString))
+    override def fullName = "<refinement>." + name
+    override def owner = NoSymbol
+    override def isStatic = false
+    override def isAbstract = true
+    override def isConstructor = false
+    override def isCaseAccessor = false
+    override def isParamAccessor = false
+    override def isLazy = false
+    override def isParamWithDefault = false
+    override def overrides = Nil
+    override def typeSignature = methodic(r.refinedType, Nil, m)
+    override def typeSignatureIn(site: Type) = typeSignature
+    override def equals(o: Any) = o.asInstanceOf[AnyRef] eq this
+  sealed class MethodSymbol(t: ts.TermSymbol, m: Mirror, r: Role) extends TermSymbol(t, m, r):
     override def isMethod = true
     override def isConstructor = t.name == tn.nme.Constructor
     def isPrimaryConstructor = isConstructor && owner.asClass.primaryConstructor == this
     def isCaseAccessor = t.isCaseClassAccessor
-    def paramLists: List[List[Symbol]] =
-      if role == Role.Getter then Nil else t.paramSymss.collect { case Left(ps) => ps.map(new TermSymbol(_, m, Role.Plain)) }
+    def paramLists: List[List[Symbol]] = typeSignature.paramLists
+    def typeParams: List[Symbol] = typeSignature match { case p: PolyType => p.typeParams; case _ => Nil }
     def returnType: Type = typeSignature.finalResultType
   final class ModuleSymbol(t: ts.TermSymbol, m: Mirror) extends TermSymbol(t, m, Role.Plain):
     override def isModule = true
     def moduleClass: Symbol = t.moduleClass.fold(NoSymbol)(new ClassSymbol(_, m))
     override def companion: Symbol = moduleClass.companion
-    override def typeSignature: Type = moduleClass.typeSignature
+    override def typeSignature: Type = moduleClass.asClass.toType
+    override def typeSignatureIn(site: Type): Type = typeSignature
 
   private def isEmptyPkg(p: ts.PackageSymbol) = p.name.toString == "<empty>"
   private def staticOwner(s: ts.Symbol): Boolean = s match
@@ -210,14 +385,14 @@ object universe:
     case t: ts.TermSymbol => Members.views(t, m).head
     case p: ts.PackageSymbol => new PackageSymbol(p, m)
   final class PackageSymbol(p: ts.PackageSymbol, m: Mirror) extends Symbol(p, m, Role.Plain):
-    def name = TermName(p.name.toString); def typeSignature = NoType
+    def name = TermName(encoded(p.name.toString)); def typeSignature = NoType
     override def owner: Symbol = if p.isRootPackage then NoSymbol else new PackageSymbol(p.owner.nn, m)
 
   private object Members:
     private def inClass(t: ts.TermSymbol) = t.owner.isClass
     def isJava(t: ts.TermSymbol) = t.sourceLanguage == tastyquery.SourceLanguage.Java
-    def hasGetter(t: ts.TermSymbol): Boolean = inClass(t) && !t.isMethod && !isJava(t) && !privateThis(t)
-    // Private members get no getter only when they are parameters that never became a member.
+    // private[this] needs no getter, except where the value is computed on demand or stored in another class.
+    def hasGetter(t: ts.TermSymbol): Boolean = inClass(t) && !t.isMethod && !isJava(t) && (!privateThis(t) || t.kind == TermSymbolKind.LazyVal || t.owner.asClass.isTrait)
     def privateThis(t: ts.TermSymbol): Boolean = t.visibility == tastyquery.Modifiers.Visibility.PrivateThis
     def hasField(t: ts.TermSymbol)(using tc.Context): Boolean =
       !t.isMethod && t.kind != TermSymbolKind.LazyVal && !t.isAbstractMember && !t.owner.asClass.isTrait
@@ -236,9 +411,10 @@ object universe:
   private def declared(c: ts.ClassSymbol, m: Mirror): List[Symbol] =
     given tc.Context = m.ctx
     inOrder(c).flatMap {
-      case t: ts.TermSymbol if c.isTrait && t.name == tn.nme.Constructor => Nil
+      case t: ts.TermSymbol if c.isTrait && !Members.isJava(t) && t.name == tn.nme.Constructor => Nil
       case t: ts.TermSymbol => Members.views(t, m)
       case p: ts.ClassTypeParamSymbol => Nil
+      case o: ts.ClassSymbol if o.isModuleClass => Nil // its module stands for it
       case s => List(wrap(s, m))
     }
   private def allMembers(c: ts.ClassSymbol, m: Mirror): List[Symbol] =
@@ -260,98 +436,317 @@ object universe:
     protected given ctx: tc.Context = mirror.ctx
     private[reflect] def proper: Option[tt.Type] = tpe match { case t: tt.Type => Some(t); case _ => None }
     private[reflect] def prefix: Option[tt.Prefix] = proper
-    private def map(f: tt.Type => tt.Type): Type = proper.fold(this)(t => Type(f(t), mirror))
-    def dealias: Type = map(_.dealias)
-    def widen: Type = map { case s: tt.SingletonType => s.underlying; case t => t }
+    /** This type as an argument of another. */
+    private[reflect] def asArg: tt.TypeOrWildcard = proper.getOrElse(throw ScalaReflectionException(s"$this is not a type argument"))
+    /** Applies f to every part of this type, innermost first. */
+    def map(f: Type => Type): Type = f(mapOver(f))
+    private[reflect] def mapOver(f: Type => Type): Type =
+      def in(t: tt.Type): tt.Type = Type(t, mirror).map(f).proper.getOrElse(t)
+      def bounds(b: tt.TypeBounds): tt.TypeBounds = b match
+        case tt.TypeAlias(a) => tt.TypeAlias(in(a))
+        case b => tt.AbstractTypeBounds(in(b.low), in(b.high))
+      def head(t: tt.Type): tt.Type = t match
+        case r: tt.TypeRef => (r.prefix, r.optSymbol) match
+          case (p: tt.Type, Some(s)) => tt.TypeRef(in(p), s)
+          case _ => r
+        case t => t
+      proper.fold(this) {
+        case a: tt.AppliedType => Type(head(a.tycon).appliedTo(a.args.map { case w: tt.WildcardTypeArg => tt.WildcardTypeArg(bounds(w.bounds)); case t: tt.Type => in(t) }), mirror)
+        case a: tt.AndType => Type(tt.AndType(in(a.first), in(a.second)), mirror)
+        case r: tt.TypeRefinement => Type(tt.TypeRefinement(in(r.parent), r.refinedName, bounds(r.refinedBounds)), mirror)
+        case r: tt.TermRefinement => Type(tt.TermRefinement(in(r.parent), r.isStable, r.refinedName, r.refinedType match { case t: tt.Type => in(t); case o => o }), mirror)
+        case t => Type(head(t), mirror)
+      }
+    private def mapped(f: tt.Type => tt.Type): Type = proper.fold(this)(t => Type(f(t), mirror))
+    def exists(p: Type => Boolean): Boolean = { var r = false; map { t => r ||= p(t); t }; r }
+    def contains(s: Symbol): Boolean = exists(_.typeSymbol == s)
+    def dealias: Type = mapped(_.dealias)
+    def widen: Type = mapped { case s: tt.SingletonType => s.underlying; case t => t }
+    def asSeenFrom(pre: Type, owner: Symbol): Type = pre.prefix.fold(this)(p => mapped(_.asSeenFrom(p, owner.sym)))
+    /** As in scala.reflect.internal: a value's type, or the type under a wildcard's quantifier. Any other type is its own. */
+    def underlying: Type = this
+    def typeConstructor: Type = proper match { case Some(a: tt.AppliedType) => Type(a.tycon, mirror); case _ => this }
+    def typeParams: List[Symbol] = proper match { case Some(r: tt.TypeRef) => cls.fold(Nil)(_.typeParams.map(wrap(_, mirror))); case _ => Nil }
+    def takesTypeArgs: Boolean = typeParams.nonEmpty
     def <:<(o: Type): Boolean = (proper, o.proper) match
       case (Some(a), Some(b)) => a.isSubType(b)
       case _ => false
     def =:=(o: Type): Boolean = (proper, o.proper) match
       case (Some(a), Some(b)) => a.isSameType(b)
       case _ => false
+    // scala-reflect shares equal types, and code uses them as map keys.
+    private[reflect] lazy val key: Any = Key.of(tpe)
+    override def equals(o: Any): Boolean = o match { case t: Type => (t eq this) || t.getClass == getClass && t.key == key; case _ => false }
+    override def hashCode: Int = key.hashCode
     def typeSymbol: Symbol = proper.fold(NoSymbol)(t => symOf(t))
     private def symOf(t: tt.Type): Symbol = t.dealias match
       case _: tt.NothingType => ctx.defn.SyntacticNothingType.optSymbol.fold(NoSymbol)(wrap(_, mirror))
       case r: tt.TypeRef => r.optSymbol.fold(NoSymbol)(wrap(_, mirror))
       case a: tt.AppliedType => symOf(a.tycon)
+      case r: (tt.AndType | tt.RefinedOrRecType) => new RefinedType(r, mirror).typeSymbol
       case p: tt.TypeProxy => symOf(p.underlying)
       case x => classOfType(x).fold(NoSymbol)(new ClassSymbol(_, mirror))
     def termSymbol: Symbol = proper match
       case Some(r: tt.TermRef) => r.optSymbol.fold(NoSymbol)(wrap(_, mirror))
       case _ => NoSymbol
     def typeArgs: List[Type] = proper match
-      case Some(a: tt.AppliedType) => a.args.map(arg)
+      case Some(a: tt.AppliedType) => argsOf(a)
       case _ => Nil
-    private def arg(a: tt.TypeOrWildcard): Type = a match
-      case w: tt.WildcardTypeArg => new TypeBounds(w.bounds, mirror)
-      case t: tt.Type => Type(t, mirror)
-    def finalResultType: Type =
-      def go(t: tt.TypeOrMethodic): tt.TypeOrMethodic = t match
-        case m: tt.MethodType => go(m.resultType)
-        case p: tt.PolyType => go(p.resultType)
-        case o => o
-      Type(go(tpe), mirror)
-    def resultType: Type = finalResultType
-    def paramLists: List[List[Symbol]] = tpe match
-      case m: tt.MethodType =>
-        m.paramNames.map(n => new ParamSymbol(n.toString, mirror)) :: Type(m.resultType, mirror).paramLists
-      case p: tt.PolyType => Type(p.resultType, mirror).paramLists
-      case _ => Nil
+    private[reflect] def argsOf(a: tt.AppliedType): List[Type] = a.args.zipWithIndex.map {
+      case (w: tt.WildcardTypeArg, i) => new BoundSymbol("_$" + (i + 1), w.bounds, w, mirror, true).toType
+      case (t: tt.Type, _) => Type(t, mirror)
+    }
+    def finalResultType: Type = this
+    def resultType: Type = this
+    def paramLists: List[List[Symbol]] = Nil
     private[reflect] def cls: Option[ts.ClassSymbol] = proper.flatMap(classOfType)
-    def baseClasses: List[Symbol] = cls.fold(Nil)(new ClassSymbol(_, mirror).baseClasses)
+    def baseClasses: List[Symbol] = typeSymbol match
+      case r: RefinementClass => r.baseClasses
+      case n if n != NoSymbol && cls.isEmpty => List(n, definitions.AnyClass) // Nothing
+      case _ => cls.fold(Nil)(new ClassSymbol(_, mirror).baseClasses)
     def baseType(s: Symbol): Type = (proper, s.sym) match
       case (Some(t), c: ts.ClassSymbol) => t.baseType(c).fold(NoType)(Type(_, mirror))
       case _ => NoType
-    def members: List[Symbol] = cls.fold(Nil)(allMembers(_, mirror))
-    def decls: List[Symbol] = cls.fold(Nil)(declared(_, mirror))
-    def member(n: Name): Symbol = members.find(_.name == n).getOrElse(NoSymbol)
-    def decl(n: Name): Symbol = decls.find(_.name == n).getOrElse(NoSymbol)
+    def members: MemberScope = new MemberScope(cls.fold(Nil)(allMembers(_, mirror)), true)
+    def decls: MemberScope = new MemberScope(cls.fold(Nil)(declared(_, mirror)), false)
+    def member(n: Name): Symbol = named(members, n)
+    def decl(n: Name): Symbol = named(decls, n)
+    private def named(ss: MemberScope, n: Name): Symbol = ss.toList.filter(_.name == n) match
+      case Nil => NoSymbol
+      case List(s) => s
+      case many => many.collect { case t: TermSymbol => t } match { case Nil => many.head; case ts => new OverloadedSymbol(ts, mirror) }
     def companion: Type = cls.flatMap(_.companionClass).fold(NoType)(new ClassSymbol(_, mirror).toType)
     private[reflect] def arrayElement: Option[Type] = proper.map(_.dealias) match
       case Some(a: tt.AppliedType) if cls.contains(ctx.defn.ArrayClass) => a.args.head match
         case w: tt.WildcardTypeArg => Some(Type(w.bounds.high, mirror))
         case e: tt.Type => Some(Type(e, mirror))
       case _ => None
-    def erasure: Type = arrayElement.flatMap(_.erasure.proper) match
+    def erasure: Type = typeSymbol match
+      case c: ClassSymbol if c.isDerivedValueClass =>
+        c.cls.declarations.collectFirst { case t: ts.TermSymbol if t.isParamAccessor => new TermSymbol(t, mirror, Role.Field).typeSignatureIn(this).erasure }.getOrElse(boxedErasure)
+      case _ => boxedErasure
+    /** The erasure of a value class inside an array is the class itself. */
+    private def boxedErasure: Type = arrayElement.flatMap(_.boxedErasure.proper) match
       case Some(e) => Type(ctx.defn.ArrayTypeOf(e), mirror)
-      case None => cls.fold(this)(c => Type(c.localRef, mirror))
+      case None => proper.map(t => Type(t.dealias, mirror)) match
+        case Some(r: RefinedType) => r.dominator.erasure
+        case _ if cls.exists(c => c == ctx.defn.AnyClass || c == ctx.defn.AnyValClass) => Type(ctx.defn.ObjectClass.localRef, mirror)
+        case _ if cls.exists(c => c.owner == ctx.defn.scalaPackage && plainName(c) == "Unit") => mirror.staticClass("scala.runtime.BoxedUnit").toType
+        case _ => cls.fold(this)(c => Type(c.localRef, mirror))
     override def toString: String = Show.tpe(tpe)
   object Type:
-    private[reflect] def apply(t: tt.TypeOrMethodic, m: Mirror): Type = t match
-      case r: tt.RepeatedType => new Type(m.ctx.findStaticClass("scala.collection.immutable.Seq").staticRef(using m.ctx).appliedTo(r.elemType)(using m.ctx), m)
-      case b: tt.ByNameType => new Type(b.underlying(using m.ctx), m)
-      case a: tt.AnnotatedType => apply(a.typ, m)
-      case _ => new Type(t, m)
+    private[reflect] def apply(t: tt.TypeOrMethodic, m: Mirror): Type =
+      given tc.Context = m.ctx
+      t match
+        case r: tt.RepeatedType => apply(m.ctx.findStaticClass("scala.collection.immutable.Seq").staticRef.appliedTo(r.elemType), m)
+        case b: tt.ByNameType => apply(b.underlying, m)
+        case a: tt.AnnotatedType => apply(a.typ, m)
+        case f: tt.FlexibleType => apply(f.nonNullableType, m)
+        case a: tt.AppliedType if isAndOr(a.tycon) => apply(a.dealias, m)
+        case a: tt.AppliedType if a.args.exists(_.isInstanceOf[tt.WildcardTypeArg]) => new ExistentialType(a, m)
+        case r: (tt.TypeRef | tt.AppliedType | tt.NothingType) => new TypeRef(r, m)
+        case r: tt.TermRef => new SingleType(r, m)
+        case r: tt.ThisType => new ThisType(r, r.tref.optSymbol.fold(NoSymbol)(wrap(_, m)), m)
+        case c: tt.ConstantType => new ConstantType(c, m)
+        case r: (tt.AndType | tt.RefinedOrRecType) => new RefinedType(r, m)
+        case o: tt.Type => new Type(o, m)
+        case o => methodic(o, Nil, m)
+    // TASTy writes A & B, and Scala 2's A with B, as an application of a type named &.
+    private def isAndOr(t: tt.Type) = t match
+      case r: tt.TypeRef => (r.name.toString == "&" || r.name.toString == "|") && r.prefix.isInstanceOf[tt.PackageRef]
+      case _ => false
+  private object Key:
+    def of(t: Any)(using tc.Context): Any = t match
+      case r: tt.TypeRef => named(r.optSymbol, r.name, r.prefix)
+      case r: tt.TermRef => named(r.optSymbol, r.name, r.prefix)
+      case t: tt.ThisType => ("this", of(t.tref))
+      case a: tt.AppliedType => of(a.tycon) :: a.args.map(of)
+      case a: tt.AndType => ("and", of(a.first), of(a.second))
+      case w: tt.WildcardTypeArg => of(w.bounds)
+      case b: tt.TypeBounds => ("bounds", of(b.low), of(b.high))
+      case r: tt.TypeRefinement => (of(r.parent), r.refinedName, of(r.refinedBounds))
+      case r: tt.TermRefinement => (of(r.parent), r.refinedName, of(r.refinedType))
+      case m: tt.MethodType => (m.paramTypes.map(of), of(m.resultType))
+      case c: tt.ConstantType => ("constant", c.value.value)
+      case _: tt.NothingType => "Nothing"
+      case o => o
+    private def named(s: Option[ts.Symbol], n: tn.Name, p: tt.Prefix)(using tc.Context): Any = s match
+      case Some(s) => if staticOwner(s.owner) then s else (s, of(p))
+      case None => (n, of(p))
+
+  sealed trait Scope extends scala.collection.Iterable[Symbol]
+  final class MemberScope private[reflect] (syms: List[Symbol], inherited: Boolean) extends scala.collection.AbstractIterable[Symbol], Scope:
+    def iterator: Iterator[Symbol] = syms.iterator
+    override def toList: List[Symbol] = syms
+    /** Declaration order within each class. */
+    def sorted: List[Symbol] = if !inherited then syms else
+      val byOwner = syms.groupBy(_.owner)
+      syms.map(_.owner).distinct.flatMap(byOwner(_).reverse)
+
   object NoType extends Type(defaultMirror.ctx.defn.NothingType, defaultMirror)
+  object NoPrefix extends Type(defaultMirror.ctx.defn.NothingType, defaultMirror) { override private[reflect] def proper = None }
+  sealed class TypeRef private[reflect] (t: tt.Type, m: Mirror) extends Type(t, m):
+    private def head = t match { case a: tt.AppliedType => a.tycon; case o => o }
+    def pre: Type = head match
+      case r: tt.TypeRef => prefixType(r.prefix, m)
+      case _ => NoPrefix
+    /** Unlike typeSymbol, this is the alias if the type names one. */
+    def sym: Symbol = head match
+      case r: tt.TypeRef => r.optSymbol.fold(NoSymbol)(wrap(_, m))
+      case _ => typeSymbol
+    def args: List[Type] = typeArgs
+    // The type under a quantifier refers to the quantified symbols, so it stays a TypeRef.
+    override def dealias: Type = (t, t.dealias) match
+      case (a: tt.AppliedType, d: tt.AppliedType) if a.args.exists(_.isInstanceOf[tt.WildcardTypeArg]) => new TypeRef(d, m)
+      case (_, d) => Type(d, m)
+  object TypeRef { def unapply(t: TypeRef): Some[(Type, Symbol, List[Type])] = Some((t.pre, t.sym, t.typeArgs)) }
+  /** A reference to a wildcard, or to a type parameter without a tag. */
+  final class BoundRef private[reflect] (s: BoundSymbol, bounds: tt.TypeBounds, m: Mirror) extends TypeRef(bounds.high, m):
+    override def pre = NoPrefix
+    override def sym = s
+    override def typeSymbol = s
+    override def typeArgs = Nil
+    override def dealias = this
+    override private[reflect] def mapOver(f: Type => Type) = this
+    override private[reflect] def asArg = s.id match { case w: tt.WildcardTypeArg => w; case _ => super.asArg }
+    override private[reflect] lazy val key = s
+    override def toString = s.name.toString
+  final class BytecodeType private[reflect] (c: BytecodeClass, parents: tt.Type, m: Mirror) extends TypeRef(parents, m):
+    private def unknown = throw ScalaReflectionException(s"${c.fullName} has no Scala signature, so its members are not known")
+    override def pre = NoPrefix
+    override def sym = c
+    override def typeSymbol = c
+    override def typeArgs = Nil
+    override def dealias = this
+    override def erasure = this
+    override def members = unknown
+    override def decls = unknown
+    override private[reflect] def mapOver(f: Type => Type) = this
+    override private[reflect] lazy val key = c
+    override def toString = c.fullName
+  private def prefixType(p: tt.Prefix, m: Mirror): Type = p match
+    case t: tt.Type => Type(t, m)
+    case p: tt.PackageRef => new ThisType(m.ctx.defn.NothingType, new PackageSymbol(p.symbol, m), m)
+    case _ => NoPrefix
+  final class SingleType private[reflect] (t: tt.TermRef, m: Mirror) extends Type(t, m):
+    def pre: Type = prefixType(t.prefix, m)
+    def sym: Symbol = termSymbol
+    override def underlying: Type = Type(t.underlying, m)
+  object SingleType { def unapply(t: SingleType): Some[(Type, Symbol)] = Some((t.pre, t.sym)) }
+  final class ThisType private[reflect] (t: tt.Type, val sym: Symbol, m: Mirror) extends Type(t, m):
+    override private[reflect] def proper = if sym.isClass then super.proper else None
+    override private[reflect] lazy val key = sym
+    override def underlying: Type = t match { case t: tt.ThisType => Type(t.underlying, m); case _ => this }
+    override def toString = if sym.isClass then super.toString else sym.fullName
+  object ThisType { def unapply(t: ThisType): Some[Symbol] = Some(t.sym) }
+  final class ConstantType private[reflect] (t: tt.ConstantType, m: Mirror) extends Type(t, m):
+    def value: Constant = Constant(t.value.value)
+    override def underlying: Type = Type(t.underlying, m)
+  object ConstantType { def unapply(t: ConstantType): Some[Constant] = Some(t.value) }
+  /** `C[_]`: its underlying type is C applied to the quantified symbols. */
+  final class ExistentialType private[reflect] (t: tt.AppliedType, m: Mirror) extends Type(t, m):
+    def quantified: List[Symbol] = argsOf(t).collect { case b: BoundRef => b.sym }
+    // The underlying type's arguments are the quantified symbols; these are free of them.
+    override def typeArgs: List[Type] = t.args.map { case w: tt.WildcardTypeArg => Type(w.bounds.high, m); case a: tt.Type => Type(a, m) }
+    override def underlying: Type = new TypeRef(t, m)
+  object ExistentialType { def unapply(t: ExistentialType): Some[(List[Symbol], Type)] = Some((t.quantified, t.underlying)) }
+  final class RefinedType private[reflect] (t: tt.AndType | tt.RefinedOrRecType, m: Mirror) extends Type(t, m):
+    private lazy val parts: (List[tt.Type], List[Symbol]) =
+      def go(t: tt.Type): (List[tt.Type], List[Symbol]) = t match
+        case a: tt.AndType => { val (p, d) = go(a.first); val (q, e) = go(a.second); (p ++ q, d ++ e) }
+        case r: tt.TermRefinement => { val (p, d) = go(r.parent); (p, d :+ new RefinementMember(r, m)) }
+        case r: tt.TypeRefinement => { val (p, d) = go(r.parent); (p, d :+ new BoundSymbol(r.refinedName.toString, r.refinedBounds, r, m, false)) }
+        case r: tt.RecType => go(r.parent)
+        case o => (List(o), Nil)
+      go(t)
+    lazy val parents: List[Type] = parts._1.map(Type(_, m))
+    override def decls: MemberScope = new MemberScope(parts._2, false)
+    override def members: MemberScope = new MemberScope((parts._2 ++ parents.flatMap(_.members.toList)).distinct, true)
+    override def typeSymbol: Symbol = cls.fold(NoSymbol)(new RefinementClass(this, _, m))
+    /** The parent that Scala 2 erases the type to. */
+    private[reflect] def dominator: Type =
+      val cs = parents.map(_.typeSymbol)
+      val own = parents.filter(p => !cs.exists(c => c != p.typeSymbol && c.isClass && c.asClass.baseClasses.contains(p.typeSymbol)))
+      own.find(p => p.typeSymbol.isClass && !p.typeSymbol.asClass.isTrait).getOrElse(own.head)
+  object RefinedType { def unapply(t: RefinedType): Some[(List[Type], MemberScope)] = Some((t.parents, t.decls)) }
   final class TypeBounds private[reflect] (b: tt.TypeBounds, m: Mirror) extends Type(b.high, m):
     def lo: Type = Type(b.low, m); def hi: Type = Type(b.high, m)
-  object TypeRef:
-    def unapply(t: Type): Option[(Type, Symbol, List[Type])] =
-      def go(x: tt.Type): Option[(Type, Symbol)] = x match
-        case r: tt.TypeRef => Some((r.prefix match { case p: tt.Type => Type(p, t.mirror); case _ => NoType }, t.typeSymbol))
-        case a: tt.AppliedType => go(a.tycon)
-        case _ => None
-      t.proper.flatMap(go).map((p, s) => (p, s, t.typeArgs))
-  object RefinedType:
-    def unapply(t: Type): Option[(List[Type], List[Symbol])] = t.proper match
-      case Some(a: tt.AndType) => Some((List(Type(a.first, t.mirror), Type(a.second, t.mirror)), Nil))
-      case Some(r: tt.RefinedType) => Some((List(Type(r.parent, t.mirror)), Nil))
-      case _ => None
+    override private[reflect] def asArg = tt.WildcardTypeArg(b)
+    override private[reflect] lazy val key = Key.of(b)
+  object TypeBounds { def unapply(t: TypeBounds): Some[(Type, Type)] = Some((t.lo, t.hi)) }
+  /** Exists only during type inference, so runtime code can name it but never meets one. */
+  final class BoundedWildcardType private (val bounds: TypeBounds) extends Type(bounds.tpe, bounds.mirror)
+  object BoundedWildcardType { def unapply(t: BoundedWildcardType): Some[TypeBounds] = Some(t.bounds) }
+
   /** The declared shape of a class, as opposed to a reference to it. */
-  sealed trait ClassInfoTypeApi { def parents: List[Type]; def decls: List[Symbol] }
+  sealed trait ClassInfoTypeApi { def parents: List[Type]; def decls: MemberScope }
   final class ClassInfoType(c: ts.ClassSymbol, m: Mirror) extends Type(c.localRef, m), ClassInfoTypeApi:
     override private[reflect] def prefix = Some(c.thisType)
     override private[reflect] def cls = Some(c)
     def parents = c.parents.map(Type(_, m))
-  private[reflect] final class MethodSignature(t: ts.TermSymbol, m: Mirror) extends Type(t.declaredType, m):
-    override def paramLists: List[List[Symbol]] = t.paramSymss.collect { case Left(ps) => ps.map(new TermSymbol(_, m, Role.Plain)) }
-  final class ParamSymbol(n: String, m: Mirror) extends Symbol(null, m, Role.Plain):
-    def name = TermName(n); def typeSignature = NoType; override def fullName = n
+  object ClassInfoType { def unapply(t: ClassInfoType): Some[(List[Type], MemberScope, Symbol)] = Some((t.parents, t.decls, t.typeSymbol)) }
+  final class NullaryMethodType private (override val resultType: Type) extends Type(resultType.tpe, resultType.mirror):
+    override def finalResultType = resultType.finalResultType
+    override def typeSymbol = resultType.typeSymbol
+    override def typeArgs = Nil
+    override private[reflect] def mapOver(f: Type => Type) = NullaryMethodType(resultType.map(f))
+    override def toString = resultType.toString
+  object NullaryMethodType:
+    def apply(t: Type): NullaryMethodType = new NullaryMethodType(t)
+    def unapply(t: NullaryMethodType): Some[Type] = Some(t.resultType)
+  final class MethodType private[reflect] (t: tt.MethodType, val params: List[Symbol], override val resultType: Type) extends Type(t, resultType.mirror):
+    override def paramLists = params :: resultType.paramLists
+    override def finalResultType = resultType.finalResultType
+    override def typeSymbol = resultType.typeSymbol
+    override def toString = params.map(p => s"${p.name}: ${p.typeSignature}").mkString("(", ", ", ")") + resultType
+  object MethodType { def unapply(t: MethodType): Some[(List[Symbol], Type)] = Some((t.params, t.resultType)) }
+  final class PolyType private[reflect] (override val typeParams: List[Symbol], override val resultType: Type) extends Type(resultType.tpe, resultType.mirror):
+    override private[reflect] def prefix = resultType.prefix
+    override private[reflect] def cls = resultType.cls
+    override def paramLists = resultType.paramLists
+    override def finalResultType = resultType.finalResultType
+    override def typeSymbol = resultType.typeSymbol
+    override def typeArgs = Nil
+    override def toString = typeParams.map(_.name).mkString("[", ",", "]") + resultType
+  object PolyType { def unapply(t: PolyType): Some[(List[Symbol], Type)] = Some((t.typeParams, t.resultType)) }
+  /** A method's type, with the method's own symbols for its parameters where it has them. */
+  private[reflect] def methodic(t: tt.TypeOrMethodic, clauses: List[ts.ParamSymbolsClause], m: Mirror, nullary: Boolean = true): Type =
+    given tc.Context = m.ctx
+    t match
+      case t: tt.MethodType =>
+        val (syms, rest) = clauses match { case Left(ps) :: r => (ps, r); case _ => (Nil, Nil) }
+        val ps = t.paramNames.zip(t.paramTypes).zipWithIndex.map { case ((n, p), i) => new ParamSymbol(syms.lift(i).orNull, n.toString, Type(p, m), m) }
+        new MethodType(t, ps, methodic(if syms.isEmpty then t.resultType else t.instantiate(syms.map(_.localRef)), rest, m, false))
+      case t: tt.PolyType => clauses match
+        case Right(tps) :: r => new PolyType(tps.map(wrap(_, m)), methodic(t.instantiate(tps.map(_.localRef)), r, m))
+        case _ => methodic(t.instantiate(t.paramTypeBounds.map(_.high)), Nil, m)
+      case t: tt.Type => if nullary then NullaryMethodType(Type(t, m)) else Type(t, m)
+      case o => new Type(o, m)
+
+  def appliedType(tycon: Type, args: List[Type]): Type = if args.isEmpty then tycon else
+    given tc.Context = tycon.mirror.ctx
+    tycon.typeConstructor.proper match
+      case Some(t) if tycon.typeSymbol != definitions.AnyClass && !t.isInstanceOf[tt.NothingType] => Type(t.appliedTo(args.map(_.asArg)), tycon.mirror)
+      case _ => tycon
+  def appliedType(tycon: Type, args: Type*)(using DummyImplicit): Type = appliedType(tycon, args.toList)
+  def appliedType(sym: Symbol, args: List[Type]): Type = appliedType(sym.asType.toType, args)
+  def appliedType(sym: Symbol, args: Type*): Type = appliedType(sym.asType.toType, args.toList)
   object definitions:
     private def d = defaultMirror.ctx.defn
     lazy val AnyClass: ClassSymbol = new ClassSymbol(d.AnyClass, defaultMirror)
     lazy val AnyRefClass: ClassSymbol = new ClassSymbol(d.ObjectClass, defaultMirror)
     lazy val AnyValClass: ClassSymbol = new ClassSymbol(d.AnyValClass, defaultMirror)
+    def ObjectClass: ClassSymbol = AnyRefClass
+    private def cls(n: String) = defaultMirror.staticClass("scala." + n)
+    lazy val StringClass: ClassSymbol = defaultMirror.staticClass("java.lang.String")
+    lazy val ArrayClass: ClassSymbol = cls("Array"); lazy val OptionClass: ClassSymbol = cls("Option"); lazy val UnitClass: ClassSymbol = cls("Unit")
+    lazy val ObjectTpe: Type = AnyRefClass.toType; lazy val AnyRefTpe: Type = ObjectTpe
+    lazy val AnyTpe: Type = AnyClass.toType; lazy val AnyValTpe: Type = AnyValClass.toType
+    lazy val NothingTpe: Type = Type(d.NothingType, defaultMirror); lazy val NullTpe: Type = cls("Null").toType
+    lazy val UnitTpe: Type = UnitClass.toType; lazy val BooleanTpe: Type = cls("Boolean").toType
+    lazy val ByteTpe: Type = cls("Byte").toType; lazy val ShortTpe: Type = cls("Short").toType; lazy val CharTpe: Type = cls("Char").toType
+    lazy val IntTpe: Type = cls("Int").toType; lazy val LongTpe: Type = cls("Long").toType
+    lazy val FloatTpe: Type = cls("Float").toType; lazy val DoubleTpe: Type = cls("Double").toType
 
   // ---- printing, in scala-reflect's style
   private object Show:
@@ -362,6 +757,8 @@ object universe:
       case a: tt.AppliedType => tpe(a.tycon) + a.args.map { case w: tt.WildcardTypeArg => "_"; case x => tpe(x) }.mkString("[", ",", "]")
       case a: tt.AndType => tpe(a.first) + " with " + tpe(a.second)
       case t: tt.ThisType => tpe(t.tref) + ".this.type"
+      case r: tt.TermRefinement => tpe(r.parent) + "{" + (if r.isStable then "val " else "def ") + r.refinedName + (r.refinedType match { case t: tt.Type => ": " + tpe(t); case m: tt.MethodType => m.paramNames.zip(m.paramTypes).map((n, t) => s"$n: ${tpe(t)}").mkString("(", ", ", ")") + ": " + tpe(m.resultType); case _ => "" }) + "}"
+      case r: tt.TypeRefinement => tpe(r.parent) + "{type " + r.refinedName + "}"
       case _: tt.NothingType => "Nothing"
       case x => String.valueOf(x)
     private def plain(s: String) = s.stripSuffix("$")
@@ -376,7 +773,8 @@ object universe:
   sealed abstract class Tree { def tpe: Type = NoType; def symbol: Symbol = NoSymbol }
   final case class Constant(value: Any)
   final case class Literal(value: Constant) extends Tree { override def toString = value.value match { case s: String => "\"" + s + "\""; case v => String.valueOf(v) } }
-  final case class Ident(name: Name) extends Tree { override def toString = name.toString }
+  final case class Ident(name: Name)(override val symbol: Symbol) extends Tree { override def toString = name.toString }
+  final case class Select(qualifier: Tree, name: Name)(override val symbol: Symbol) extends Tree { override def toString = name.toString }
   final case class Apply(fun: Tree, args: List[Tree])(override val tpe: Type) extends Tree { override def toString = s"new $tpe(${args.mkString(", ")})" }
   final case class NamedArg(lhs: Tree, rhs: Tree) extends Tree { override def toString = s"$lhs = $rhs" }
   final class RefTree(override val symbol: Symbol, text: String) extends Tree { override def toString = text }
@@ -408,24 +806,31 @@ object universe:
           case _ => NoType
         Apply(ref(f, m), args.map(tree(_, m)))(tp)
       case tr.Literal(c) => Literal(Constant(value(c, m)))
-      case tr.NamedArg(n, x) => NamedArg(Ident(TermName(n.toString)), tree(x, m))
+      case tr.NamedArg(n, x) => NamedArg(Ident(TermName(encoded(n.toString)))(NoSymbol), tree(x, m))
       case tr.Block(_, e) => tree(e, m)
       case tr.Typed(e, _) => tree(e, m)
       case o => ref(o, m)
     private def value(c: tk.Constant, m: Mirror): Any = c.value match { case t: tt.Type => Type(t, m); case v => v }
     private def ref(t: tr.TermTree, m: Mirror)(using tc.Context): Tree =
       val s = t match { case r: tr.TermReferenceTree => r.symbolOption(m); case _ => NoSymbol }
-      new RefTree(s, t match { case tr.Ident(n) => n.toString; case tr.Select(_, n) => n.toString; case o => o.getClass.getSimpleName })
+      t match
+        case tr.Ident(n) => Ident(TermName(encoded(n.toString)))(s)
+        case tr.Select(q, n) => Select(tree(q, m), TermName(encoded(n.toString)))(s)
+        case o => new RefTree(s, o.getClass.getSimpleName)
     extension (r: tr.TermReferenceTree) private def symbolOption(m: Mirror)(using tc.Context): Symbol =
       try wrap(r.symbol, m) catch case _: tastyquery.Exceptions.MemberNotFoundException => NoSymbol
 
   // ---- class files
   private object Binary:
-    def symbolOf(c: Class[?])(using ctx: tc.Context): ts.ClassSymbol =
-      if c.isPrimitive then ctx.findTopLevelClass("scala." + (if c == classOf[Unit] then "Unit" else c.getName.capitalize))
-      else if c.isArray then ctx.findTopLevelClass("scala.Array")
-      else
-        candidates(c).headOption.getOrElse(throw ScalaReflectionException(s"no symbol for $c"))
+    def symbolOf(c: Class[?])(using ctx: tc.Context): Option[ts.ClassSymbol] =
+      if c.isPrimitive then Some(ctx.findTopLevelClass("scala." + (if c == classOf[Unit] then "Unit" else c.getName.capitalize)))
+      else if c.isArray then Some(ctx.findTopLevelClass("scala.Array"))
+      else candidates(c).headOption
+    /** Whether no signature is expected for c. Otherwise a missing symbol is an error, not a class to describe from its bytecode. */
+    def unsigned(c: Class[?]): Boolean =
+      c.isAnonymousClass || c.isLocalClass || c.isHidden || (c.getDeclaringClass match
+        case null => c.getName.contains("$") && !c.getDeclaredFields.exists(_.getName == "MODULE$") && !c.getAnnotations.exists(_.annotationType.getName.startsWith("scala.reflect.Scala"))
+        case outer => unsigned(outer))
     // A class nested in an object names the companion class as its outer class, which may exist only in bytecode.
     private def candidates(c: Class[?])(using ctx: tc.Context): List[ts.ClassSymbol] =
       val outer = c.getDeclaringClass
@@ -446,17 +851,41 @@ object universe:
         case _ => throw ScalaReflectionException(s"local class $s")
     private val primitives = List(classOf[Int], classOf[Long], classOf[Double], classOf[Float], classOf[Boolean], classOf[Byte], classOf[Short], classOf[Char], classOf[Unit])
       .map(c => (if c == classOf[Unit] then "scala.Unit" else "scala." + c.getName.capitalize) -> c).toMap
+    def isPrimitive(s: ts.ClassSymbol) = primitives.contains(nameOf(s))
     def load(s: ts.ClassSymbol, cl: ClassLoader): Class[?] =
       val n = nameOf(s)
-      primitives.getOrElse(n, if n == "scala.Any" || n == "scala.AnyVal" || n == "scala.AnyRef" then classOf[Object] else Class.forName(n, false, cl))
+      primitives.getOrElse(n, Class.forName(n, false, cl))
 
   // ---- type tags
-  final class TypeTag[T] private[reflect] (enc: Enc):
-    def in(m: Mirror): Type = Type(enc.resolve(using m.ctx), m)
-    lazy val tpe: Type = in(defaultMirror)
-    def mirror: Mirror = defaultMirror
+  sealed abstract class WeakTypeTag[T]:
+    val mirror: Mirror
+    def tpe: Type
+    def in(m: Mirror): WeakTypeTag[T]
+  object WeakTypeTag:
+    def fromEnc[T](e: Enc): WeakTypeTag[T] = new EncWeakTag[T](e, defaultMirror)
+    inline given materialize[T]: WeakTypeTag[T] = ${ TagMacro.weak[T] }
+  private final class EncWeakTag[T](enc: Enc, val mirror: Mirror) extends WeakTypeTag[T]:
+    lazy val tpe = typeOfEnc(enc, mirror)
+    def in(m: Mirror) = new EncWeakTag[T](enc, m)
+  sealed abstract class TypeTag[T] extends WeakTypeTag[T]:
+    def in(m: Mirror): TypeTag[T]
+  private final class EncTag[T](enc: Enc, val mirror: Mirror) extends TypeTag[T]:
+    lazy val tpe = typeOfEnc(enc, mirror)
+    def in(m: Mirror) = new EncTag[T](enc, m)
+  private final class FixedTag[T](val tpe: Type, val mirror: Mirror) extends TypeTag[T]:
+    def in(m: Mirror) = if m eq mirror then this else throw new IllegalArgumentException(s"Type tag defined in $mirror cannot be migrated to other mirrors.")
   object TypeTag:
-    def fromEnc[T](e: Enc): TypeTag[T] = new TypeTag[T](e)
+    def fromEnc[T](e: Enc): TypeTag[T] = new EncTag[T](e, defaultMirror)
+    /** Stands in for scala-reflect's TypeTag(mirror, TypeCreator). */
+    def fromType[T](tpe: Type, mirror: Mirror): TypeTag[T] = new FixedTag[T](tpe, mirror)
     inline given materialize[T]: TypeTag[T] = ${ TagMacro.impl[T] }
+  private def typeOfEnc(e: Enc, m: Mirror): Type =
+    given tc.Context = m.ctx
+    e match
+      case Enc.Free(n, l, h) => new BoundSymbol(n, tt.AbstractTypeBounds(l.resolve, h.resolve), e, m, false).toType
+      case _ => Type(e.resolve, m)
   def typeTag[T](using t: TypeTag[T]): TypeTag[T] = t
   def typeOf[T](using t: TypeTag[T]): Type = t.tpe
+  def weakTypeTag[T](using t: WeakTypeTag[T]): WeakTypeTag[T] = t
+  def weakTypeOf[T](using t: WeakTypeTag[T]): Type = t.tpe
+  def symbolOf[T](using t: WeakTypeTag[T]): TypeSymbol = t.tpe.typeSymbol.asType

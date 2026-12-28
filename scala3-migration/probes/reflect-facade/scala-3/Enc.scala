@@ -1,6 +1,6 @@
 package optimus.reflect
 
-import tastyquery.{Symbols as ts, Types as tt, Names as tn, Contexts as tc}
+import tastyquery.{Types as tt, Names as tn, Contexts as tc}
 import scala.quoted.*
 
 /** A type captured at compile time. It is looked up in TASTy only when used. */
@@ -10,50 +10,85 @@ enum Enc:
   case TermSel(pre: Enc, name: String)
   case App(tycon: Enc, args: List[Enc])
   case And(a: Enc, b: Enc)
+  case Or(a: Enc, b: Enc)
   case Wild(lo: Enc, hi: Enc)
+  case Lam(names: List[String], bounds: List[Enc], body: Enc)
+  case Param(level: Int, index: Int)
+  case RefineTerm(parent: Enc, name: String, stable: Boolean, info: Enc)
+  case RefineType(parent: Enc, name: String, bounds: Enc)
+  case Meth(names: List[String], params: List[Enc], result: Enc)
+  case Free(name: String, lo: Enc, hi: Enc)
+  case Splice(tag: universe.WeakTypeTag[?])
   case Bottom
 
-  def resolve(using ctx: tc.Context): tt.Type = this match
+  def resolve(using tc.Context): tt.Type = tpe(Nil)
+  private def tpe(env: List[tt.TypeLambda])(using tc.Context): tt.Type = any(env) match
+    case t: tt.Type => t
+    case o => throw new IllegalArgumentException(o.toString)
+  private def any(env: List[tt.TypeLambda])(using ctx: tc.Context): tt.TypeOrMethodic = this match
     case Bottom => ctx.defn.NothingType
-    case App(f, as) => f.resolve.appliedTo(as.map { case Wild(l, h) => tt.WildcardTypeArg(tt.AbstractTypeBounds(l.resolve, h.resolve)); case a => a.resolve })
-    case And(a, b) => tt.AndType(a.resolve, b.resolve)
-    case Sel(p, n, m) => tt.TypeRef(p.prefix, if m then tn.moduleClassName(n) else tn.typeName(n))
-    case TermSel(p, n) => tt.TermRef(p.prefix, tn.termName(n))
-    case w => throw new IllegalArgumentException(w.toString)
-  def prefix(using ctx: tc.Context): tt.NonEmptyPrefix = this match
+    case App(f, as) => f.tpe(env).appliedTo(as.map { case Wild(l, h) => tt.WildcardTypeArg(tt.AbstractTypeBounds(l.tpe(env), h.tpe(env))); case a => a.tpe(env) })
+    case And(a, b) => tt.AndType(a.tpe(env), b.tpe(env))
+    case Or(a, b) => tt.OrType(a.tpe(env), b.tpe(env))
+    case Sel(p, n, m) => tt.TypeRef(p.prefix(env), if m then tn.moduleClassName(n) else tn.typeName(n))
+    case TermSel(p, n) => tt.TermRef(p.prefix(env), tn.termName(n))
+    case Lam(ns, bs, b) => tt.TypeLambda(ns.map(tn.typeName(_)))(l => bs.map(_.bounds(l :: env)), l => b.tpe(l :: env))
+    case Param(l, i) => env(l).paramRefs(i)
+    case RefineTerm(p, n, s, i) => new tt.TermRefinement(p.tpe(env), s, tn.termName(n), i.any(env))
+    case RefineType(p, n, b) => new tt.TypeRefinement(p.tpe(env), tn.typeName(n), b.bounds(env))
+    case Meth(ns, ps, r) => tt.MethodType(ns.map(tn.termName(_)), ps.map(_.tpe(env)), r.any(env))
+    case Free(_, _, h) => h.tpe(env)
+    case Splice(t) => t.tpe.proper.get
+    case Wild(_, _) | Pkg(_) => throw new IllegalArgumentException(toString)
+  private def bounds(env: List[tt.TypeLambda])(using tc.Context): tt.TypeBounds = this match
+    case Wild(l, h) => tt.AbstractTypeBounds(l.tpe(env), h.tpe(env))
+    case a => tt.TypeAlias(a.tpe(env))
+  private def prefix(env: List[tt.TypeLambda])(using ctx: tc.Context): tt.NonEmptyPrefix = this match
     case Pkg(n) => ctx.findPackage(n).packageRef
-    case o => o.resolve
+    case o => o.tpe(env)
 
 object TagMacro:
-  def impl[T: Type](using Quotes): Expr[universe.TypeTag[T]] =
+  def impl[T: Type](using Quotes): Expr[universe.TypeTag[T]] = '{ universe.TypeTag.fromEnc[T](${ encode[T](false) }) }
+  def weak[T: Type](using Quotes): Expr[universe.WeakTypeTag[T]] = '{ universe.WeakTypeTag.fromEnc[T](${ encode[T](true) }) }
+  private def encode[T: Type](isWeak: Boolean)(using Quotes): Expr[Enc] =
     import quotes.reflect.*
-    given ToExpr[Enc] with
-      def apply(e: Enc)(using Quotes): Expr[Enc] = e match
-        case Enc.Pkg(n) => '{ Enc.Pkg(${ Expr(n) }) }
-        case Enc.Sel(p, n, m) => '{ Enc.Sel(${ Expr(p) }, ${ Expr(n) }, ${ Expr(m) }) }
-        case Enc.TermSel(p, n) => '{ Enc.TermSel(${ Expr(p) }, ${ Expr(n) }) }
-        case Enc.App(f, as) => '{ Enc.App(${ Expr(f) }, ${ Expr(as) }) }
-        case Enc.And(a, b) => '{ Enc.And(${ Expr(a) }, ${ Expr(b) }) }
-        case Enc.Wild(l, h) => '{ Enc.Wild(${ Expr(l) }, ${ Expr(h) }) }
-        case Enc.Bottom => '{ Enc.Bottom }
-    def static(s: Symbol): Enc =
-      if s.isPackageDef then Enc.Pkg(s.fullName)
-      else if s.isClassDef && s.flags.is(Flags.Module) then Enc.TermSel(static(s.owner), s.name.stripSuffix("$"))
-      else Enc.Sel(static(s.owner), s.name, false)
-    def pre(t: TypeRepr, s: Symbol): Enc = t match
+    def static(s: Symbol): Expr[Enc] =
+      if s.isPackageDef then '{ Enc.Pkg(${ Expr(s.fullName) }) }
+      else if s.isClassDef && s.flags.is(Flags.Module) then '{ Enc.TermSel(${ static(s.owner) }, ${ Expr(s.name.stripSuffix("$")) }) }
+      else if s.isClassDef then '{ Enc.Sel(${ static(s.owner) }, ${ Expr(s.name) }, false) }
+      else report.errorAndAbort(s"No TypeTag for local type ${s.name}")
+    def pre(t: TypeRepr, s: Symbol, env: List[TypeRepr]): Expr[Enc] = t match
       case NoPrefix() => report.errorAndAbort(s"No TypeTag for local type ${s.name}")
       case ThisType(_) => static(s.owner)
-      case t => enc(t)
-    def enc(t: TypeRepr): Enc = t match
-      case t if t =:= TypeRepr.of[Nothing] => Enc.Bottom
-      case t: TermRef => if t.termSymbol.isPackageDef then Enc.Pkg(t.termSymbol.fullName) else Enc.TermSel(pre(t.qualifier, t.termSymbol), t.name)
-      case t: TypeRef if t.typeSymbol.isPackageDef => Enc.Pkg(t.typeSymbol.fullName)
-      case t: TypeRef if t.typeSymbol.isTypeParam => report.errorAndAbort(s"No TypeTag available for ${t.show}")
-      case t: TypeRef => Enc.Sel(pre(t.qualifier, t.typeSymbol), t.name.stripSuffix("$"), t.typeSymbol.flags.is(Flags.Module))
-      case AppliedType(f, as) => Enc.App(enc(f), as.map(enc))
-      case AndType(a, b) => Enc.And(enc(a), enc(b))
-      case TypeBounds(l, h) => Enc.Wild(enc(l), enc(h))
-      case AnnotatedType(u, _) => enc(u)
-      case t: ConstantType => enc(t.widen)
+      case t => enc(t, env)
+    // A type parameter means nothing at run time without a tag for it.
+    def param(t: TypeRef, env: List[TypeRepr]): Expr[Enc] =
+      val tag = if t =:= TypeRepr.of[T] then None else t.asType match { case '[t0] => Expr.summon[universe.TypeTag[t0]] }
+      tag match
+        case Some(e) => '{ Enc.Splice($e) }
+        case None if isWeak => t.qualifier.memberType(t.typeSymbol) match
+          case TypeBounds(l, h) => '{ Enc.Free(${ Expr(t.name) }, ${ enc(l, env) }, ${ enc(h, env) }) }
+          case _ => '{ Enc.Free(${ Expr(t.name) }, Enc.Bottom, ${ enc(TypeRepr.of[Any], env) }) }
+        case None => report.errorAndAbort(s"No TypeTag available for ${t.show}")
+    def list(ts: List[TypeRepr], env: List[TypeRepr]): Expr[List[Enc]] = Expr.ofList(ts.map(enc(_, env)))
+    def enc(t: TypeRepr, env: List[TypeRepr]): Expr[Enc] = t match
+      case ParamRef(b, i) if env.contains(b) => '{ Enc.Param(${ Expr(env.indexOf(b)) }, ${ Expr(i) }) }
+      case TypeBounds(l, h) => '{ Enc.Wild(${ enc(l, env) }, ${ enc(h, env) }) }
+      case l @ TypeLambda(ns, bs, b) => '{ Enc.Lam(${ Expr(ns) }, ${ list(bs, l :: env) }, ${ enc(b, l :: env) }) }
+      case MethodType(ns, ps, r) => '{ Enc.Meth(${ Expr(ns) }, ${ list(ps, env) }, ${ enc(r, env) }) }
+      case ByNameType(u) => enc(u, env)
+      case t if t =:= TypeRepr.of[Nothing] => '{ Enc.Bottom }
+      case t: TermRef => if t.termSymbol.isPackageDef then '{ Enc.Pkg(${ Expr(t.termSymbol.fullName) }) } else '{ Enc.TermSel(${ pre(t.qualifier, t.termSymbol, env) }, ${ Expr(t.name) }) }
+      case t: TypeRef if t.typeSymbol.isPackageDef => '{ Enc.Pkg(${ Expr(t.typeSymbol.fullName) }) }
+      case t: TypeRef if t.typeSymbol.isTypeParam => param(t, env)
+      case t: TypeRef => '{ Enc.Sel(${ pre(t.qualifier, t.typeSymbol, env) }, ${ Expr(t.name.stripSuffix("$")) }, ${ Expr(t.typeSymbol.flags.is(Flags.Module)) }) }
+      case AppliedType(f, as) => '{ Enc.App(${ enc(f, env) }, ${ list(as, env) }) }
+      case AndType(a, b) => '{ Enc.And(${ enc(a, env) }, ${ enc(b, env) }) }
+      case OrType(a, b) => '{ Enc.Or(${ enc(a, env) }, ${ enc(b, env) }) }
+      case Refinement(p, n, b: TypeBounds) => '{ Enc.RefineType(${ enc(p, env) }, ${ Expr(n) }, ${ enc(b, env) }) }
+      case Refinement(p, n, i) => '{ Enc.RefineTerm(${ enc(p, env) }, ${ Expr(n) }, ${ Expr(!i.isInstanceOf[ByNameType] && !i.isInstanceOf[MethodType]) }, ${ enc(i, env) }) }
+      case AnnotatedType(u, _) => enc(u, env)
+      case ThisType(u) => enc(u, env)
+      case t: ConstantType => enc(t.widen, env)
       case t => report.errorAndAbort(s"No TypeTag for ${t.show}")
-    '{ universe.TypeTag.fromEnc[T](${ Expr(enc(TypeRepr.of[T])) }) }
+    enc(TypeRepr.of[T], Nil)

@@ -10,7 +10,7 @@ object Scale {
   def describe(c: Class[_], m: Mirror): String =
     try {
       val s = m.classSymbol(c); val t = s.toType
-      def own(x: Symbol) = x.owner == s && !x.name.toString.contains("$")
+      def own(x: Symbol) = x.owner == s && !x.name.decodedName.toString.contains("$")
       s"${s.fullName} ${s.isTrait} ${s.isCaseClass} ${t.baseClasses.map(_.fullName).mkString("<", ",", ">")} " +
         t.decls.toList.filter(own).map { x => (if (x.isMethod) "def " else if (x.isType) "type " else "val ") + x.name.toString + (if (x.isMethod && !x.isConstructor) ": " + x.asMethod.returnType.typeSymbol.fullName else "") }.sorted.mkString("; ")
     } catch { case e: Throwable => "FAILS " + e.getClass.getSimpleName + " " + String.valueOf(e.getMessage).takeWhile(_ != '\n').take(100) }
@@ -20,7 +20,9 @@ object Scale {
     val all = names.toSet
     // An object with no companion class still has a class file of static forwarders, which has no Scala symbol.
     def forwardersOnly(c: Class[_]) = c.getDeclaredConstructors.isEmpty && !c.isInterface
-    val cs = names.flatMap(n => try { val c = Class.forName(n, false, getClass.getClassLoader); c.getDeclaringClass; if (c.isAnonymousClass || c.isLocalClass || c.isSynthetic) None else if (!n.endsWith("$") && all(n + "$") && forwardersOnly(c)) None else Some(c) } catch { case _: Throwable => None })
+    val skipped = new java.util.TreeMap[String, String]
+    val cs = names.flatMap(n => try { val c = Class.forName(n, false, getClass.getClassLoader); c.getDeclaringClass; if (c.isAnonymousClass || c.isLocalClass || c.isSynthetic) None else if (!n.endsWith("$") && all(n + "$") && forwardersOnly(c)) None else Some(c) } catch { case e: Throwable => skipped.put(n, e.toString.takeWhile(_ != '\n').take(150)); None })
+    if (threads == 1) skipped.forEach((n, e) => println(s"SKIPPED $n $e"))
     val h0 = heap(); val t0 = System.nanoTime
     val m = runtimeMirror(getClass.getClassLoader); m.classSymbol(classOf[String]).toType.baseClasses
     val t1 = System.nanoTime
