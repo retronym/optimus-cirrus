@@ -363,3 +363,33 @@ object A { @node @exported def b(n: Int = 1): Int = n }
 //// 26102 tweak outside the methods that take tweaks
 @entity object T { @node(tweak = true) def t: Int = 1 }
 class A { def b: Any = T.t := 2 }
+//// 21869 projected embeddable without fields
+@embeddable(projected = true) final case class A()
+//// 21880 text search entity without a searched val
+@stored(fullTextSearch = true) @entity class A(val n: Int)
+//// 21880 searched val in an entity without text search
+@stored @entity class A(@fullTextSearch val s: String)
+//// 21880 searched val that is also an index
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch @indexed val s: String)
+//// 21880 searched val of an unsupported type
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch val s: java.time.LocalDate)
+//// 21880 searched val with a nested option
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch val s: Option[Option[String]])
+//// 21880 searched def
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch val s: String) { @fullTextSearch def t: String = s }
+//// 21880 searched val outside an entity
+class A(val n: Int) { @fullTextSearch val s: String = "" }
+//// 21949 projected val outside an entity
+class A(val n: Int) { @projected val s: String = "" }
+//// 21950 projected index on a map
+@stored(projected = true) @entity class A(@projected(indexed = true) val m: Map[String, Int])
+//// 21950 projected index on a collection of collections
+@stored(projected = true) @entity class A(@projected(indexed = true) val m: Seq[Seq[Int]])
+//// 21951 projected val with a nested option
+@stored(projected = true) @entity class A(@projected val m: Option[Option[Int]])
+//// 21952 projected def through a class that is not embeddable
+final case class P(n: Int); @stored(projected = true) @entity class A(@projected val p: P) { @projected def b: Int = p.n }
+//// 21953 projected def of a val that is not a parameter
+@embeddable final case class P(n: Int) { val twice: Int = n * 2 }; @stored(projected = true) @entity class A(@projected val p: P) { @projected def b: Int = p.twice }
+//// 21954 projected def of a tweakable node
+@embeddable final case class P(n: Int); @stored(projected = true) @entity class A(@projected val n: Int) { @node(tweak = true) val p: P = P(1); @projected def b: Int = p.n }

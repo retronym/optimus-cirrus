@@ -271,8 +271,13 @@ class LambdaReifier3(using val q: Quotes) {
   private def isModule(t: IR) = t match { case i: Id => i.sym.flags.is(Flags.Module); case s: Sel => s.sym.flags.is(Flags.Module); case _ => false }
   private def isBoolean(t: IR) = TypeInfos.norm(t.tpe) =:= TypeRepr.of[Boolean]
 
+  private val reifiedAnnotation = Symbol.requiredClass("optimus.platform.annotations.internal._reified")
   private def meta(sym: Symbol, qual: TypeRepr): Expr[Map[String, Any]] = {
-    if (isOptionOrSeqOps(sym) && TypeInfos.norm(qual).typeSymbol.methodMember(sym.name).sizeIs > 1)
+    // The entity plugin keeps the body of a @reified def in the companion, and the query uses it in place of the call.
+    if (sym.hasAnnotation(reifiedAnnotation)) {
+      val body = Select.unique(Ref(sym.owner.companionModule), sym.name + "$reified").asExprOf[Any]
+      '{ Map[String, Any]((${ Expr(AbstractLambdaReifier.ReifiedTarget) }, $body)) }
+    } else if (isOptionOrSeqOps(sym) && TypeInfos.norm(qual).typeSymbol.methodMember(sym.name).sizeIs > 1)
       '{ Map[String, Any]((${ Expr(AbstractLambdaReifier.OverloadSignature) }, ${ Expr(descriptor(sym)) })) }
     else '{ Map.empty[String, Any] }
   }

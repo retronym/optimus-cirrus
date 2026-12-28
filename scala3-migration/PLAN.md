@@ -24,9 +24,10 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 - `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler, and an object that shares its name with an entity class. All 43 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
 - `probes/autoasync` covers collection methods whose closures call nodes, and methods with a variant that takes node functions. All 44 results match, and the same calls run in parallel, in order or as a node variant.
 - `probes/metadata` compiles a small module once and then three edits of it. The files that list its entities equal those of 2.13 after each step, and those of a clean build.
-- `probes/nested` covers entities inside classes, traits, case classes and package objects, and tweak handlers. All 55 results match, across separate compilation too, as do the 57 property infos and the metadata file. The outer instance counts towards equality, and all outer instances share one set of property infos, so a property tweak applies to every one of them.
-- `probes/platform3` takes 276 files (26,610 lines) from the dal, platform and profiler modules through every Scala 3 phase, with small source changes in 12 of them. Every reference in the class files resolves, except to two classes of the JDK's attach module, which the checker doesn't load. It then drives `ScenarioMap` from UI handlers on a dependency tracker, with the same 12 results as 2.13, including which nodes are recomputed.
+- `probes/nested` covers entities inside classes, traits, case classes and package objects, and tweak handlers. All 59 results match, across separate compilation too, as do the 57 property infos and the metadata file. The outer instance counts towards equality, and all outer instances share one set of property infos, so a property tweak applies to every one of them.
+- `probes/platform3` takes 276 files (26,610 lines) from the dal, platform and profiler modules through every Scala 3 phase, with small source changes in 12 of them. Every reference in the class files resolves, except to two classes of the JDK's attach module, which the checker doesn't load. It then drives `ScenarioMap` from UI handlers on a dependency tracker, with the same 13 results as 2.13, including which nodes are recomputed.
 - `probes/stored` covers `@stored` entities, embeddables and the metadata files that list them. The repo's own naming tests run unchanged on a Scala 3 build: 194 of 198 names equal the golden files from 2.13, and the other four come from two types that Scala 3 infers differently. Property flags, stored values, equality and embeddable tags match too.
+- `probes/data` covers what queries and the node cache need from the plugin: columns for `@projected` fields, `@reified` methods inside queries, and equality and interning of embeddables. All 31 results match, including the SQL for 11 queries.
 - `probes/platform-full` compiles all eight dal, platform and profiler modules, with keys, indexes, events and references between entities. See below.
 - **A missing piece of the plugin can give wrong numbers without an error.** 2.13 links the property of an overriding node to the ones it overrides. With those links left out, a tweak of the property in the parent class skips the subclass, and the program runs to the end. Each phase of the 2.13 plugin needs a test that compares results, not only one that compiles.
 - The interactive compiler fails if a plugin schedules against a phase it lacks, so the plugin offers only its first phase there.
@@ -177,7 +178,7 @@ How ready the other 37 non-test files that use runtime reflection are. Only `cor
 - **Queries that call nodes run concurrently, as on 2.13.** A second test has 15 queries whose lambdas call nodes. A small plugin phase after inlining picks the node version of the query method. The same lambdas become nodes on both compilers, rows run at the same time, and the results match.
 - **The agent can skip a class without stopping the program.** The prototype plugin made no counterparts for `@async` methods, so the agent logged an error for each class with one and left it untransformed. The plugin is fixed, and the test scripts now fail on that message. Production should too.
 
-Not covered: the DAL binders, `@reified`, and compiling source text at run time.
+Not covered: running queries on a real DAL, and compiling source text at run time.
 
 ### PriQL can keep its runtime model
 
@@ -188,7 +189,7 @@ A query macro keeps the compiled function and also builds a tree of `RelationEle
 - `new { }` rows work unchanged if `map` is a transparent inline method, at the cost of an implicit that allows structural selection wherever `optimus.platform._` is imported. A named `Row` parent is cleaner for new code.
 - **Reification failures are silent.** The filter moves to the client, so a Scala 3 gap shows up as a slow query, not a compile error.
 
-Not shown: the real binders and DAL, and `@reified`.
+`probes/data` shows the SQL that the binder for projected queries makes, with `@reified` methods. Not shown: a real DAL.
 
 ### The example programs and the talk run
 
@@ -268,6 +269,8 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 The loom compiler in the entity agent could write a local variable with a negative range, and the JVM then rejects the class. `MyFinanceUtils`, built by 2.13, failed to load. Fixed here.
 
 The 2.13 plugin has three bugs in the files that describe entities. It crashes on an entity trait that declares a field with personal data. It names a field inside an embeddable `home$impl.city` in the class that declares it, but `home.city` in a subclass. An incremental compile drops what `@meta` gives a package or a subclass. Scala 3 has none of the three; 2.13 is not fixed here.
+
+A projected query on a field inside an embeddable, such as `_.home.city.name`, throws a `ClassCastException` in the binder unless the entity declares a `@projected def` for that path. It does so on both compilers.
 
 `TypeInfo.structuredPropertyNamesFilter` compares an ASM `Type` with the int constant `Type.VOID`, so the check is always true and void methods are not filtered. Scala 3 rejects the comparison. `Type.VOID_TYPE` looks like the intent.
 
@@ -360,10 +363,14 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - DONE: the files that describe a module's entities hold the schema version, the fields with personal data, and the owners and catalogues that `@meta` gives. `probes/metadata` compares them with 2.13's, entry by entry.
 - DONE: `@withLocationTag`. `ScenarioMap()` in an entity compiled, and then threw "needs to be compiled with optimus plugin".
 - DONE: a search for more of that kind. `probes/calls` calls each method that only works when the plugin replaces the call, and looks in the class files of both builds for calls that were left.
+- DONE: projected queries. The plugin did not tell the DAL which fields have columns, so such queries fell back to scanning the table. `@reified` methods are replaced by their bodies in queries.
+- DONE: `monoTemporal`, `fullTextSearch` and `slotNumber` are recorded for the store. Before, a mono-temporal entity would have been stored as a bitemporal one, with no error.
+- DONE: equality of `@embeddable` and `@stable` classes, which are cache keys. With the compiler's own `equals`, two values that hold `NaN` differ, so a node would run again for each. Hash codes equal 2.13's, and embeddables with `@node` constructors are interned.
+- DONE: `@impure` methods fail at run time when a node reaches them through a method that isn't marked. `@async @givenAnyRuntimeEnv lazy val` runs once and frees its captured scenario.
 - DONE: by-name tweaks. `Tweaks.byName(a := b)` has to keep `b` as code, or a tweak that is used in a later scenario silently gets an old value.
-- DONE: the checks that stop wrong results, about 170 of the 241 errors that the 2.13 plugin can report. Both plugins take their messages and numbers from the same `alarms` sources. `probes/checks` holds 156 small programs; both compilers reject or warn about 153 of them with the same number. The platform, `priql` and the examples compile without a false error, and the warnings that are ported appear at the same lines as on 2.13, apart from two.
+- DONE: the checks that stop wrong results, about 180 of the 241 errors that the 2.13 plugin can report. Both plugins take their messages and numbers from the same `alarms` sources. `probes/checks` holds 171 small programs; both compilers reject or warn about 168 of them with the same number. The platform, `priql` and the examples compile without a false error, and the warnings that are ported appear at the same lines as on 2.13, apart from two.
 - The three other programs: Scala 3 reports a `def` that overrides a `val` itself, and `return` and reserved parameter names in nodes just work, because loom generates no class per node. User code can't use either while 2.13 compiles it.
-- Not ported: failures inside the 2.13 plugin's own phases, which don't apply; coding standards and API rules (`CodingStandards`, `GeneralAPICheck`, `OAPICheck`), which can become lint rules; full text search, and which types a projected index can hold. While 2.13 compiles the same sources it reports all of these. The last two have to be ported before it goes.
+- Not ported: failures inside the 2.13 plugin's own phases, which don't apply; coding standards and API rules (`CodingStandards`, `GeneralAPICheck`, `OAPICheck`), which can become lint rules. While 2.13 compiles the same sources it reports these.
 - Not ported: the 2.12 rewriter and position validator.
 
 Loom mode on 2.13 already skips the warnings for sync code calling async code (`AsyncGraphComponent.scala:652`). Decide whether Scala 3 restores them.

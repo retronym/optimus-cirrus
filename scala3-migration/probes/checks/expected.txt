@@ -154,3 +154,18 @@
 29007 | exported val | reported | reported
 29009 | exported node with a default argument | reported | reported
 26102 | tweak outside the methods that take tweaks | reported | reported
+21869 | projected embeddable without fields | reported | reported
+21880 | text search entity without a searched val | reported | reported
+21880 | searched val in an entity without text search | reported | reported
+21880 | searched val that is also an index | reported | reported
+21880 | searched val of an unsupported type | reported | reported
+21880 | searched val with a nested option | reported | reported
+21880 | searched def | reported | reported
+21880 | searched val outside an entity | reported | reported
+21949 | projected val outside an entity | reported | reported
+21950 | projected index on a map | reported | reported
+21950 | projected index on a collection of collections | reported | reported
+21951 | projected val with a nested option | reported | reported
+21952 | projected def through a class that is not embeddable | reported | reported
+21953 | projected def of a val that is not a parameter | reported | reported
+21954 | projected def of a tweakable node | reported | reported

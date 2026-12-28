@@ -21,7 +21,7 @@ class EntityProbe extends StandardPlugin:
     val api = if options.contains("optimus") then OptimusApi else ProbeApi
     val nodes = new Nodes(api)
     if ctx.mode.is(Mode.Interactive) then new AdjustAst(api) :: Nil
-    else new AdjustAst(api) :: new TypedChecks(nodes) :: new LocationTags(nodes) :: new AutoAsync(nodes) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
+    else new AdjustAst(api) :: new TypedChecks(nodes) :: new LocationTags(nodes) :: new EmbeddableMembers(nodes) :: new AutoAsync(nodes) :: new GenNodeMethods(options.contains("loom"), nodes) :: new DelayedInitBodies :: new LoomAnnotation(nodes) :: Nil
 
 /** The names the plugin looks for and refers to. */
 trait ApiNames:
@@ -80,9 +80,18 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
         report.error("@loomOff is not supported in Scala 3, where nodes only run in loom mode", d.srcPos)
       case _ =>
      nested.enter(tree)(super.transform(tree)) match
+      case cd @ TypeDef(_, t: Template) if t.body.exists(isRewritten) => untpd.cpy.TypeDef(cd)(rhs = offGraph(t))
       case f @ Function(ps, Annotated(r, Apply(Select(New(t: RefTree), _), _))) if f.isType && (api eq OptimusApi) && t.name.toString == "node" =>
         given SourceFile = ctx.source
         AppliedTypeTree(path(s"optimus.platform.NodeFunction${ps.size}", f.span.focus), ps :+ r).withSpan(f.span)
+      case md: ModuleDef if md.impl.body.exists(isRewritten) => transformModule(untpd.cpy.ModuleDef(md)(md.name, offGraph(md.impl)))
+      case md: ModuleDef => transformModule(md)
+      case other => other
+    private def isRewritten(t: Tree)(using Context) = (api eq OptimusApi) && (t match
+      case d: DefDef => hasAnnot(d, "optimus.platform.impure")
+      case d: ValDef => hasAnnot(d, "optimus.platform.givenAnyRuntimeEnv")
+      case _ => false)
+    private def transformModule(tree: Tree)(using Context): Tree = tree match
       case md: ModuleDef if api eq OptimusApi =>
         val ds = md.impl.body.collect { case d: DefDef if exposesArgs(d) => d }
         if ds.isEmpty then md
@@ -92,6 +101,29 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           val infos = if hasAnnot(md, api.entity) then Nil else ds.map(asyncInfo(_, md))
           untpd.cpy.ModuleDef(md)(md.name, untpd.cpy.Template(md.impl)(body = infos ++ md.impl.body ++ ds.map(argsTrait(_, self))))
       case other => other
+    /** An @impure method checks that no node calls it. */
+    private def offGraph(t: Template)(using Context): Template =
+      given SourceFile = ctx.source
+      if api ne OptimusApi then t else untpd.cpy.Template(t)(body = t.body.flatMap {
+        case d: DefDef if d.name != nme.CONSTRUCTOR && !d.rhs.isEmpty && hasAnnot(d, "optimus.platform.impure") =>
+          val check = Apply(term("optimus.platform.EvaluationContext.verifyImpure", d.rhs.span.startPos), Nil).withSpan(d.rhs.span.startPos)
+          untpd.cpy.DefDef(d)(rhs = Block(check :: Nil, d.rhs).withSpan(d.rhs.span)) :: Nil
+        case d: ValDef if d.mods.is(Lazy) && hasAnnot(d, "optimus.platform.async") && hasAnnot(d, "optimus.platform.givenAnyRuntimeEnv") => asyncLazy(d)
+        case s => s :: Nil })
+    /** Callers of an @async lazy val wait for its value without blocking a thread. */
+    private def asyncLazy(d: ValDef)(using Context): List[Tree] =
+      given SourceFile = ctx.source
+      val sp = d.nameSpan.focus
+      val holder = s"${d.name}$$asyncLazy".toTermName
+      val others = d.mods.annotations.filterNot(a => annot(d, "optimus.platform.async").contains(a) || annot(d, "optimus.platform.givenAnyRuntimeEnv").contains(a))
+      val access = d.mods.flags & (AccessFlags | Override | Final)
+      def method(n: TermName, tpt: Tree, member: String, annots: List[Tree]) =
+        DefDef(n, Nil, tpt, Select(Ident(holder), member.toTermName)).withSpan(d.span).withMods(Modifiers(access, d.mods.privateWithin, annots))
+      val sync = Apply(Select(New(path("optimus.platform.annotations.nodeSync", sp)), nme.CONSTRUCTOR), Nil).withSpan(sp)
+      ValDef(holder, TypeTree(), Apply(term("optimus.platform.asyncLazyWithAnyRuntimeEnv", sp), d.rhs :: Nil)).withSpan(sp).withMods(Modifiers(Lazy | PrivateLocal)) ::
+        method(d.name, d.tpt, "deref", sync :: others) ::
+        method((d.name.toString + "$queued").toTermName, if d.tpt.isEmpty then TypeTree() else AppliedTypeTree(path("optimus.graph.NodeFuture", sp), d.tpt :: Nil), "deref$queued", Nil) :: Nil
+
     override def transformStats(trees: List[Tree], owner: Symbol)(using Context): List[Tree] =
       val out = super.transformStats(trees, owner).map {
         case md: ModuleDef if (api eq OptimusApi) && hasAnnot(md, api.entity) => entityObject(md)
@@ -108,8 +140,8 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
           case cd @ TypeDef(cname, t: Template) if entities.contains(cname.toString) =>
             given SourceFile = ctx.source
             val sp = cd.nameSpan.focus
-            val cd1 = if isEvent(cd) then keys.finalDefs(eventClass(cd)) else keys.finalDefs(
-              cpy.TypeDef(cd)(rhs = cpy.Template(t)(parents = t.parents :+ path(api.entityBase, sp))).withMods(if api eq OptimusApi then metadata(cd, "Entity") else cd.mods))
+            val cd1 = queries.annotated(if isEvent(cd) then keys.finalDefs(eventClass(cd)) else keys.finalDefs(
+              cpy.TypeDef(cd)(rhs = cpy.Template(t)(parents = t.parents :+ path(if (api eq OptimusApi) && hasAnnot(cd, "scala.inline") then "optimus.platform.storable.InlineEntity" else api.entityBase, sp))).withMods(if api eq OptimusApi then metadata(cd, "Entity") else cd.mods)))
             if modules(cname.toString) then cd1 :: Nil
             else ModuleDef(cname.toTermName,
               Template(emptyConstructor, companionBase(cd, sp, alone = true) :: Nil, Nil, EmptyValDef, companionMembers(cd, Set.empty))).withSpan(sp)
@@ -131,19 +163,19 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val classes = trees.collect { case cd @ TypeDef(n, _: Template) if hasAnnot(cd, embeddable) => n.toString -> cd }.toMap
     val modules = trees.collect { case m: ModuleDef => m.name.toString }.toSet
     def base(cd: TypeDef, sp: util.Spans.Span) = path(s"optimus.platform.storable.Embeddable${if cd.mods.is(Trait) then "Trait" else ""}CompanionBase", sp)
-    def extend(t: Template, p: Tree) = untpd.cpy.Template(t)(parents = t.parents :+ p)
+    def extend(t: Template, p: Tree, members: List[Tree] = Nil) = untpd.cpy.Template(t)(parents = t.parents :+ p, body = t.body ++ members)
     if classes.isEmpty && !trees.exists { case m: ModuleDef => hasAnnot(m, embeddable); case _ => false } then trees
     else trees.flatMap {
       case cd @ TypeDef(n, t: Template) if classes.contains(n.toString) =>
         val sp = cd.nameSpan.focus
         val cd1 = untpd.cpy.TypeDef(cd)(rhs = extend(t, path("optimus.platform.storable.Embeddable", sp))).withMods(metadata(cd, "Embeddable"))
         if modules(n.toString) then cd1 :: Nil
-        else ModuleDef(n.toTermName, Template(emptyConstructor, base(cd, sp) :: Nil, Nil, EmptyValDef, Nil)).withSpan(sp)
+        else ModuleDef(n.toTermName, Template(emptyConstructor, base(cd, sp) :: Nil, Nil, EmptyValDef, queries.embeddableMembers(cd, selfType(cd)))).withSpan(sp)
           .withMods(Modifiers(cd.mods.flags & AccessFlags, cd.mods.privateWithin, Nil)) :: cd1 :: Nil
       case md: ModuleDef =>
         val sp = md.nameSpan.focus
         val p = if hasAnnot(md, embeddable) then Some(path("optimus.platform.storable.Embeddable", sp)) else classes.get(md.name.toString).map(base(_, sp))
-        p.fold(md)(p => untpd.cpy.ModuleDef(md)(md.name, extend(md.impl, p)).withMods(if hasAnnot(md, embeddable) then metadata(md, "Embeddable") else md.mods)) :: Nil
+        p.fold(md)(p => untpd.cpy.ModuleDef(md)(md.name, extend(md.impl, p, classes.get(md.name.toString).toList.flatMap(cd => queries.embeddableMembers(cd, selfType(cd))))).withMods(if hasAnnot(md, embeddable) then metadata(md, "Embeddable") else md.mods)) :: Nil
       case other => other :: Nil
     }
 
@@ -152,8 +184,16 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     given SourceFile = ctx.source
     val sp = md.nameSpan.focus
     val args = List("isStorable" -> isStoredClass(md), "isTrait" -> md.mods.is(Trait), "isObject" -> md.isInstanceOf[ModuleDef])
-      .collect { case (n, true) => NamedArg(n.toTermName, Literal(Constant(true))) }
+      .collect { case (n, true) => NamedArg(n.toTermName, Literal(Constant(true))) } ++ storageArgs(md)
     md.mods.withAddedAnnotation(Apply(Select(New(path(s"optimus.platform.annotations.internal.${kind}MetaDataAnnotation", sp)), nme.CONSTRUCTOR), args).withSpan(sp))
+  /** How the store treats the class: whether it keeps projected or text search columns, or only one time axis, and the version of its fields. */
+  private def storageArgs(md: MemberDef)(using Context): List[Tree] =
+    given SourceFile = ctx.source
+    def args(annotation: String) = annot(md, "optimus.platform." + annotation).toList.collect { case Apply(_, as) => as.collect { case NamedArg(n, v) => n.toString -> v } }.flatten
+    def booleans(annotation: String, names: String*) = args(annotation).collect { case (n, v) if names.contains(n) => NamedArg(n.toTermName, v) }
+    if hasAnnot(md, "optimus.platform.embeddable") then booleans("embeddable", "projected")
+    else booleans("stored", "projected", "fullTextSearch", "monoTemporal") ++ args("entity").collect { case ("schemaVersion", v) =>
+      List(NamedArg("slotNumber".toTermName, v), NamedArg("explicitSlotNumber".toTermName, Literal(Constant(true)))) }.flatten
   private def isStoredClass(md: MemberDef)(using Context) = hasAnnot(md, "optimus.platform.stored")
 
   /** The vals of a stored entity that are not nodes have property infos too. Other entities have none for these. */
@@ -164,6 +204,10 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
   private object keys extends KeyMembers:
     def isEvent(md: MemberDef)(using Context) = AdjustAst.this.isEvent(md)
     def annot(md: MemberDef, n: String)(using Context) = if api eq OptimusApi then AdjustAst.this.annot(md, n) else None
+    def path(n: String, sp: util.Spans.Span)(using Context) = AdjustAst.this.path(n, sp)
+
+  private object queries extends QueryMembers:
+    def annot(md: MemberDef, n: String)(using Context) = keys.annot(md, n)
     def path(n: String, sp: util.Spans.Span)(using Context) = AdjustAst.this.path(n, sp)
 
   /** An event takes its valid time as an extra constructor argument. Versioning calls foo$init for a field that a stored event lacks. */
@@ -262,17 +306,22 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
       else if alone then "optimus.platform.storable.KeyedEntityCompanionCls" else "optimus.platform.storable.KeyedEntityCompanionBase"
     AppliedTypeTree(path(base, sp), self).withSpan(sp)
 
+  /** The class applied to the bounds of its type parameters. */
+  private def selfType(cd: TypeDef)(using Context): Tree =
+    given SourceFile = ctx.source
+    val tps = tparams(cd.rhs.asInstanceOf[Template])
+    if tps.isEmpty then Ident(cd.name) else AppliedTypeTree(Ident(cd.name), tps.map(bound))
   private def companionMembers(cd: TypeDef, defined: Set[String])(using Context): List[Tree] =
     given SourceFile = ctx.source
     val t = cd.rhs.asInstanceOf[Template]
     val tps0 = tparams(t)
-    val self = if tps0.isEmpty then Ident(cd.name) else AppliedTypeTree(Ident(cd.name), tps0.map(bound))
+    val self = selfType(cd)
     val members = t.constr.paramss.flatten ++ t.body
     if api eq OptimusApi then checkOwner(cd)
     val handlers = tweakHandlers(members)
     val infos0 = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "", stored = isStoredClass(cd) || isEvent(cd), handlers = handlers)) ++
       propertyVals(members).filter(d => (isStoredClass(cd) || isEvent(cd) || keys.isKeyed(d) || hasAnnot(d, "optimus.platform.stored")) && !defined(d.name.toString)).map(info(tps0, self, _, "", isEvent(cd), isStoredClass(cd) || isEvent(cd))) ++
-      keys.members(cd, members, self, defined)
+      keys.members(cd, members, self, defined) ++ (if api eq OptimusApi then queries.members(cd, self) else Nil)
     val infos = if (api eq OptimusApi) && nested.isNested then nested.share(cd, infos0, isObject = false) else infos0
     // A forwarder for the constructor, with its default arguments, as @entity classes have today.
     // One for each constructor, beside any that the user wrote.
@@ -423,7 +472,7 @@ class Nodes(val api: ApiNames):
   /** A node val with a value, whose field the agent expects to be called foo$impl. */
   def isStoredNode(s: Symbol)(using Context) = isDirect(s) && !s.isOneOf(Method | Deferred | Lazy)
   def isDirect(s: Symbol)(using Context): Boolean =
-    s.isTerm && s.maybeOwner.isClass && !s.is(JavaDefined) && nodeAnnot.exists && (s.hasAnnotation(nodeAnnot) || isAsync(s) || isBlocking(s))
+    s.isTerm && !s.isConstructor && s.maybeOwner.isClass && !s.is(JavaDefined) && nodeAnnot.exists && (s.hasAnnotation(nodeAnnot) || isAsync(s) || isBlocking(s))
   /** An @async method is a node that is never cached, so it has the same counterparts. The agent skips a class where they are missing. */
   def isAsync(s: Symbol)(using Context): Boolean = optimus && s.is(Method) && { val a = getClassIfDefined("optimus.platform.async"); a.exists && s.hasAnnotation(a) }
   /** super$foo, which PostTyper adds for super.foo in traits, where foo is a node. */

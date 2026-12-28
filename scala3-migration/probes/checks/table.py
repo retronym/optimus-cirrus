@@ -9,6 +9,6 @@ for n in sorted(a):
     es=re.findall(r'(?m)^(?:\S+\.scala:\d+: )?error: (.*)$',a[n]); ids=re.findall(r'Optimus: \((\d+)\)',a[n])
     two='crash' if 'CRASH' in a[n] else 'reported' if num in ids else '-' if not es else short('other: '+es[0])
     m=re.search(r'(?m)^-- .*Error:.*\n(?:.*\|.*\n)*?\s*\|\s*[\^-]+\s*\n\s*\|\s*(.*)$',b[n]); e3='rror:' in b[n] or 'rror]' in b[n]
-    three='crash' if 'CRASH' in b[n] or 'crash' in b[n].lower() else short(m[1]) if m else 'error' if e3 else '-'
+    three='crash' if 'CRASH' in b[n] or 'Exception in thread' in b[n] else short(m[1]) if m else 'error' if e3 else '-'
     if re.search(rf'Optimus: \({num}\)',b[n]): three='reported'
     print(num,'|',what,'|',two,'|',three)

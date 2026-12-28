@@ -45,7 +45,7 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
   private def isStoredEntity(s: Symbol)(using Context) = isEntity(s) && has(s, "stored")
   private def isKeyed(s: Symbol)(using Context) = has(s, "key", "indexed")
   /** core writes @nodeSync where it is compiled without the plugin. */
-  private def isNode(s: Symbol)(using Context) = has(s, "node", "async", "nodeSync")
+  private def isNode(s: Symbol)(using Context) = !s.isConstructor && has(s, "node", "async", "nodeSync")
   private def tweak(s: Symbol)(using Context): Option[Any] = value(s, "node", "tweak")
   private def isTweakable(s: Symbol)(using Context) = tweak(s).contains(true)
   private def kind(s: Symbol)(using Context) = if isEvent(s) then "@event" else "@entity"
@@ -105,7 +105,7 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
         // The parents are constructor calls, which the rule against `new` is not about.
         for p <- t.parents do p.foreachSubTree { case Apply(_, as) => as.foreach(traverse); case _ => () }
         traverse(t.body)
-      case d: ValOrDefDef => checkMember(d); traverseChildren(d)
+      case d: ValOrDefDef => checkMember(d); checkQueried(d); traverseChildren(d)
       case Apply(Select(New(tpt), nme.CONSTRUCTOR), _) if !tree.span.isZeroExtent && isEntityOrEvent(tpt.tpe.classSymbol) =>
         val s = tpt.tpe.classSymbol
         alarm(if isEntity(s) then NEW_ENTITY(s"${s.name}.uniqueInstance") else NEW_EVENT(s"${s.name}.uniqueInstance"), tree.srcPos)
@@ -133,6 +133,8 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
         if cls.derivesFrom(requiredClass("scala.DelayedInit")) then alarm(STORABLE_WITH_DELAYED_INIT(kind(cls)), pos)
         checkParents(cls, pos)
         checkProjected(cls, pos)
+        if isEntity(cls) && !cls.is(ModuleClass) then checkTextSearch(cls, pos)
+        else if has(cls, "fullTextSearch") then alarm(FULLTEXTSEARCH_INVALID_USAGE("cannot be used with @event"), pos)
         if isEntity(cls) then
           if has(cls, "embeddable") && !cls.is(ModuleClass) then alarm(ENTITY_WITH_EMBEDDABLE(), pos)
           if cls.is(ModuleClass) && has(cls, "stored") then alarm(ENTITY_OBJECT_WITH_STORED(cls.sourceModule.fullName), pos)
@@ -193,10 +195,80 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
         if isEntity(cls) && cls.is(Abstract) && !cls.is(Trait) then alarm(PROJECTED_INVALID_ENTITY(), pos)
         if isEmbeddable(cls) && !cls.isAllOf(Final | Case) then alarm(PROJECTED_INVALID_EMBEDDABLE(), pos)
         if isEntity(cls) && value(cls, "entity", "schemaVersion").exists(_ != 0) then alarm(PROJECTED_SLOT_MISSMATCH(), pos)
+        if isEmbeddable(cls) && !cls.is(Trait) && cls.primaryConstructor.paramSymss.flatten.forall(!_.isTerm) then alarm(PROJECTED_FIELD_MISSING(), pos)
         if members.isEmpty && !isEmbeddable(cls) then alarm(PROJECTED_ANNOTATION_MISSING(), pos)
       else if members.nonEmpty then alarm(PROJECTED_NOTSET(), pos)
+      members.foreach(checkProjectedType)
       if isEmbeddable(cls) then for m <- members if !m.is(ParamAccessor) && !m.is(Method) do alarm(PROJECTED_NONCTOR_PROPERTY(), m.srcPos)
       if isEntity(cls) then for m <- members if isVal(m) && !has(cls, "stored") && !has(m, "stored") && !isKeyed(m) do alarm(PROJECTED_NONSTORED_PROPERTY(), m.srcPos)
+
+    private def checkQueried(d: ValOrDefDef): Unit =
+      val s = d.symbol; val o = s.maybeOwner
+      if o.isClass && !s.is(Synthetic) then
+        if has(s, "fullTextSearch") then checkSearched(s)
+        if has(s, "projected") then
+          if o.is(ModuleClass) || !isEntityOrEvent(o) && !isEmbeddable(o) then alarm(PROJECTED_INVALID_CLASS(), d.namePos)
+          else d match { case d: DefDef => checkProjectedDef(d); case _ => () }
+    private def isNestedOption(tp: Type): Boolean =
+      def option(t: Type) = t.classSymbol == defn.OptionClass || t.classSymbol.fullName.toString == "optimus.platform.storable.Knowable" || t.derivesFrom(defn.OptionClass)
+      option(tp) && tp.argInfos.headOption.exists(option)
+    private lazy val columnTypes: Set[Symbol] =
+      Set[Symbol](defn.DoubleClass, defn.FloatClass, defn.IntClass, defn.ShortClass, defn.LongClass, defn.BooleanClass, defn.StringClass, requiredClass("scala.math.BigDecimal")) ++
+        List("ZonedDateTime", "LocalDate", "ZoneId", "Period", "Instant", "Duration", "YearMonth").map(n => requiredClass("java.time." + n))
+    private def canIndex(tp: Type): Boolean =
+      if tp.derivesFrom(defn.OptionClass) then canIndex(tp.argInfos.head.dealias)
+      else if tp.derivesFrom(requiredClass("scala.collection.Map")) then false
+      else if tp.baseClasses.exists(_.fullName.toString == "optimus.platform.ImmutableArray") && tp.argInfos.forall(_.classSymbol == defn.ByteClass) then true
+      else if tp.derivesFrom(requiredClass("scala.collection.Iterable")) then tp.argInfos.forall(a => columnTypes(a.dealias.classSymbol) || isEntity(a.classSymbol))
+      else true
+    /** The store turns projected values into columns, and can't do so for every type. */
+    private def checkProjectedType(m: Symbol): Unit =
+      val tp = m.info.finalResultType.widenExpr.dealias
+      if isNestedOption(tp) || isKeyed(m) && defn.isTupleNType(tp) && tp.argInfos.exists(isNestedOption) then alarm(PROJECTED_FIELD_UNSUPPORTED(), m.srcPos)
+      else if flag(m, "projected", "indexed") && (flag(m, "stored", "childToParent") || !canIndex(tp)) then alarm(PROJECTED_INDEXED_UNSUPPORTED_PROPERTY(), m.srcPos)
+
+    private def isStoredStep(s: Symbol) = isVal(s) || s.isAllOf(StableMethod)
+    /** A projected def names a stored value inside an embeddable, or is a key made of vals. */
+    private def checkProjectedDef(d: DefDef): Unit =
+      def isOwn(t: Tree): Boolean = t match { case _: This | _: Super => true; case _ => false }
+      def isPath(t: Tree): Boolean = t match
+        case Ident(_) => isStoredStep(t.symbol) && t.symbol.maybeOwner.isClass
+        case Select(q, _) => isStoredStep(t.symbol) && (isOwn(q) || isEmbeddable(q.tpe.widen.classSymbol) && isPath(q))
+        case _ => false
+      def root(t: Tree): Symbol = t match { case Select(q, _) if !isOwn(q) => root(q); case _ => t.symbol }
+      d.rhs match
+        case t @ Select(q, _) if !isOwn(q) =>
+          if !isPath(t) then alarm(PROJECTED_DEF_INVALID_RHS(), d.namePos)
+          else if !t.symbol.is(ParamAccessor) && !isEntityOrEvent(t.symbol.owner) then alarm(PROJECTED_DEF_MUST_REFER_CTOR_PARAM(), d.namePos)
+          else if isTweakable(root(t)) then alarm(PROJECTED_DEF_MUST_REFER_NONTWEAKABLE(), d.namePos)
+        case Apply(_, args) if isKeyed(d.symbol) => for a <- args do a match
+          case Ident(_) | Select(_: This | _: Super, _) =>
+          case _ => alarm(PROJECTED_DEF_INVALID_RHS(), a.srcPos)
+        case _ => ()
+
+    /** Text search works on whole entities, on text and numbers. */
+    private def checkTextSearch(cls: ClassSymbol, pos: SrcPos): Unit =
+      def wrong(at: SrcPos, why: String) = alarm(FULLTEXTSEARCH_INVALID_USAGE(why), at)
+      val searchable = flag(cls, "stored", "fullTextSearch")
+      if searchable && !has(cls, "stored") then wrong(pos, "Are you missing @entity @stored(fullTextSearch=true) on the class?")
+      if searchable && cls.is(Abstract) && !cls.is(Trait) then wrong(pos, "can only be used with a concrete class or a trait")
+      val members = cls.info.decls.toList.filter(s => s.isTerm && !s.is(Synthetic))
+      val searched = members.filter(has(_, "fullTextSearch"))
+      if searchable then
+        for m <- searched if !isVal(m) && !cls.isOneOf(Abstract | Trait) do wrong(pos, "def is not currently supported, please use val only")
+        for m <- searched if has(m, "indexed") do wrong(pos, "do not use @indexed on the same field")
+        for m <- members if has(m, "projected") do wrong(pos, "do not use @projected on any fields")
+      if searched.isEmpty == searchable then wrong(pos, "if @entity @stored(fullTextSearch=true) defined, there must be at least one @fullTextSearch property (vv)")
+
+    private def checkSearched(m: Symbol): Unit =
+      def wrong(why: String) = alarm(FULLTEXTSEARCH_INVALID_USAGE(why), m.srcPos)
+      val types = columnTypes.filter(c => c != defn.BooleanClass && (!c.fullName.toString.startsWith("java.time.") || c.name.toString == "ZonedDateTime"))
+      def values(tp: Type): Type = if tp.derivesFrom(defn.ArrayClass) || tp.derivesFrom(requiredClass("scala.collection.Iterable")) then tp.argInfos.head.dealias else tp
+      val tp = m.info.finalResultType.widenExpr.dealias
+      if isNestedOption(tp) then wrong("fields can't be nested Option/Knowable type(e.g. Option[Option[_]] or Knowable[Option[_]])")
+      else if !types(values(if tp.derivesFrom(defn.OptionClass) then tp.argInfos.head.dealias else tp).classSymbol) then
+        wrong("Only (Option of) String/String collections/ZonedDateTime supported currently")
+      if !(m.owner.isClass && !m.owner.is(ModuleClass) && isEntityOrEvent(m.owner)) then wrong("cannot be used with @event")
 
     /** An entity with a schema version gets the values of new fields from a transformer, not from foo$init. */
     private def checkNoInitializers(cls: ClassSymbol, pos: SrcPos): Unit =
