@@ -21,6 +21,7 @@ import optimus.platform.metadatas.internal.EntityBaseMetaData
 import optimus.platform.metadatas.internal.EventBaseMetaData
 import optimus.platform.metadatas.internal.MetaBaseMetaData
 import optimus.platform.metadatas.internal.MetaDataFiles
+import optimus.tools.scalacplugins.entity.OptimusExportInfoComponent
 
 import java.nio.file._
 import java.util.function.BiConsumer
@@ -57,7 +58,7 @@ object JsonUpdater {
           var res = parseJson(fileName, json) // SortedMap doesn't have mutable version until scala 2.12,
           // currently using var as a workaround
           val originalSize = res.size
-          res --= deletedClasses
+          res = res.filterNot { case (name, _) => deletedClasses(OptimusExportInfoComponent.classOfEntry(name)) }
           val currentSize = res.size
           if (currentSize < originalSize) {
             if (currentSize > 0) {

@@ -189,6 +189,9 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
           metas += (fullClassName -> metaSquared)
         }
 
+        // An alias has no type arguments of its own, and expands to an erased type in this phase.
+        def expandAlias(tpe: Type): Type = exitingTyper(tpe.dealias)
+
         def isFieldTypeSensitive(tpe: Type): Boolean = {
           // Cached :: to not repeat the expensive search over all different Types
           sensitiveTypeCache.getOrElseUpdate(tpe, tpe.baseClasses.contains(PiiElement))
@@ -196,11 +199,14 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
 
         def isFieldOptionalWithTypeSensitive(tpe: Type): Boolean = {
           tpe match {
-            case TypeRef(_, sym, args) if sym == definitions.OptionClass =>
-              sensitiveTypeCache.getOrElseUpdate(args.single, args.single.baseClasses.contains(PiiElement))
-            case _ => false
+            case TypeRef(_, sym, args) if sym == definitions.OptionClass => isFieldTypeSensitive(expandAlias(args.single))
+            case _                                                       => false
           }
         }
+
+        // A val in a trait is a method here, and traits list no fields.
+        def fieldType(member: Symbol): Type =
+          if (member.isField && !member.isMethod) expandAlias(member.originalInfo) else NoType
 
         def isDataSubjectCategory(sym: Symbol): Boolean = {
           !sym.isTrait && !sym.isRefinementClass && sym.baseClasses.contains(DataSubjectCategory.companion)
@@ -208,17 +214,20 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
 
         def getMemberType(member: Symbol): Option[EntityTypes] = {
           if (member.isField && isEmbeddable(member.tpe.typeSymbol)) Some(IsEmbeddable)
-          else if (member.isField && isFieldTypeSensitive(member.originalInfo)) Some(HasSensitiveField)
-          else if (member.isField && isFieldOptionalWithTypeSensitive(member.originalInfo))
-            Some(IsOptionalWithSensitiveField)
+          else if (isFieldTypeSensitive(fieldType(member))) Some(HasSensitiveField)
+          else if (isFieldOptionalWithTypeSensitive(fieldType(member))) Some(IsOptionalWithSensitiveField)
           else if (member.isMethod && member.hasAnnotation(FieldMetaAnnotation)) Some(IsFieldMetaAnnotated)
           else None
         }
 
+        // The name in the source: stored fields and those from a trait carry a suffix here.
+        def qualifiedFieldName(sym: Symbol, prefix: Option[String]): String =
+          s"${prefix.getOrElse("")}${sym.nameString.stripSuffix(suffixes.IMPL).stripSuffix(suffixes.BACKING)}"
+
         def getPIIDetailsForSymbol(sym: Symbol, prefix: Option[String]): PIIDetails = {
           PIIDetails(
-            name = s"${prefix.getOrElse("")}${sym.nameString.replace(suffixes.IMPL, "")}",
-            dataSubjectCategories = sym.originalInfo.typeArguments.single.baseClasses
+            name = qualifiedFieldName(sym, prefix),
+            dataSubjectCategories = fieldType(sym).typeArguments.single.baseClasses
               .filter(baseClass => isDataSubjectCategory(baseClass))
               .map(_.nameString.split('$').last),
             fullyQualifiedName = sym.typeOfThis.directObjectString
@@ -226,12 +235,13 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
         }
 
         def getPIIDetailsForOptionalSymbol(sym: Symbol, prefix: Option[String]): PIIDetails = {
+          val optionalType = expandAlias(fieldType(sym).typeArguments.single)
           PIIDetails(
-            name = s"${prefix.getOrElse("")}${sym.nameString.replace(suffixes.IMPL, "")}",
-            dataSubjectCategories = sym.originalInfo.typeArguments.single.typeArguments.single.baseClasses
+            name = qualifiedFieldName(sym, prefix),
+            dataSubjectCategories = optionalType.typeArguments.single.baseClasses
               .filter(baseClass => isDataSubjectCategory(baseClass))
               .map(_.nameString.split('$').last),
-            fullyQualifiedName = sym.originalInfo.typeArguments.single.typeSymbol.fullNameString
+            fullyQualifiedName = optionalType.typeSymbol.fullNameString
           )
         }
 
@@ -280,7 +290,7 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
                 case Some(IsFieldMetaAnnotated)         => list ++ getPIIDetailsFromFieldMetaAnnotation(member)
                 case Some(IsEmbeddable) if (!visited.contains(member.typeSignature)) =>
                   val newVisited = visited + member.typeSignature
-                  val embeddablePrefix = s"${prefix.getOrElse("")}${member.nameString}."
+                  val embeddablePrefix = s"${qualifiedFieldName(member, prefix)}."
                   list ++ getPIIElementList(member.thisSym, newVisited, Option(embeddablePrefix))
                 case _ => list
               }
@@ -553,7 +563,9 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
         // the job has already started before optimus_adjustast phase asynchronously
         val existingMetadata = workers.existingMetadata(fileName)
         // remove metadata for non-existent classes and update metadata of modified classes within this compilation run
-        val filteredExisting = existingMetadata.filter { case (key, _) => workers.classNamesPresentInOutput(key) }
+        val filteredExisting = existingMetadata.filter { case (_, metadata) =>
+          workers.classNamesPresentInOutput(OptimusExportInfoComponent.classOfEntry(metadata.fullClassName))
+        }
         val fullMetadata = filteredExisting ++ newMetadata
         if (diagnostics)
           reporter.echo(
@@ -661,7 +673,7 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
           case MetaDataFiles.eventMetaDataFileName        => json.convertTo[List[EventBaseMetaData]]
           case MetaDataFiles.metaSquaredDataFileName      => json.convertTo[List[MetaBaseMetaData]]
         }
-        metas.iterator.map(md => md.fullClassName -> md).toMap
+        metas.iterator.map(md => OptimusExportInfoComponent.keyOfEntry(md.fullClassName) -> md).toMap
       } catch {
         // catch *any* Throwable and wrap it in an Exception so that it will propagate back when the Future is accessed,
         // otherwise the Throwable from this background thread will be lost and the compiler can hang due to
@@ -692,4 +704,12 @@ class OptimusExportInfoComponent(val plugin: EntityPlugin, val phaseInfo: Optimu
 object OptimusExportInfoComponent {
   val PackageMetaAnnotationSuffix = "."
   val InheritedMetaAnnotationSuffix = "###"
+
+  /** The class or package that an entry of a metadata file describes, from the entry's name. */
+  def keyOfEntry(name: String): String =
+    name.stripSuffix(InheritedMetaAnnotationSuffix).stripSuffix(PackageMetaAnnotationSuffix)
+
+  /** The class that must exist for an entry to be valid. For a package, that is its package object. */
+  def classOfEntry(name: String): String =
+    if (name.endsWith(PackageMetaAnnotationSuffix)) name + "package" else keyOfEntry(name)
 }
