@@ -1045,8 +1045,8 @@ object LambdaCompiler {
   }
 
   private def analyzeLambda(l: LambdaElement): (LambdaElement, AnalyzedTree) = {
-    val (analyzed, nodeDependencies) = NodeAnalyzer.analyze(l)
-    val lam = analyzed.asInstanceOf[LambdaElement]
-    (lam, VariableBinder.bind(lam, nodeDependencies))
+    NodeAnalyzer.analyze(l) match {
+      case (lam: LambdaElement, nodeDependencies) => (lam, VariableBinder.bind(lam, nodeDependencies))
+    }
   }
 }

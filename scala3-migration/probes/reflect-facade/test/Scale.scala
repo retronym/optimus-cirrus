@@ -14,6 +14,13 @@ object Scale {
       s"${s.fullName} ${s.isTrait} ${s.isCaseClass} ${t.baseClasses.map(_.fullName).mkString("<", ",", ">")} " +
         t.decls.toList.filter(own).map { x => (if (x.isMethod) "def " else if (x.isType) "type " else "val ") + x.name.toString + (if (x.isMethod && !x.isConstructor) ": " + x.asMethod.returnType.typeSymbol.fullName else "") }.sorted.mkString("; ")
     } catch { case e: Throwable => "FAILS " + e.getClass.getSimpleName + " " + String.valueOf(e.getMessage).takeWhile(_ != '\n').take(100) }
+  /** One line for each member, so that a flag the facade never sets shows up. */
+  def flags(c: Class[_], m: Mirror): String = {
+    val s = m.classSymbol(c)
+    def of(x: Symbol) = s"abstract=${x.isAbstract} final=${x.isFinal} private=${x.isPrivate} protected=${x.isProtected} public=${x.isPublic} implicit=${x.isImplicit} static=${x.isStatic}"
+    (s"FLAGS ${c.getName} : class ${of(s)}" +: s.toType.decls.toList.filter(x => x.owner == s && !x.name.decodedName.toString.contains("$"))
+      .map(x => s"FLAGS ${c.getName} ${if (x.isMethod) "def" else if (x.isType) "type" else "val"} ${x.name.toString.trim} : ${of(x)}").sorted).mkString("\n")
+  }
   def main(a: Array[String]): Unit = {
     val root = Paths.get(a(0)); val threads = a(1).toInt
     val names = Files.walk(root).iterator.asScala.map(p => root.relativize(p).toString).filter(_.endsWith(".class")).map(_.stripSuffix(".class").replace('/', '.')).filterNot(_.matches(".*\\$(\\$anon.*|anon.*|[0-9].*|macro.*)")).toList.sorted
@@ -32,6 +39,7 @@ object Scale {
     val out = fs.map(_.get(100, TimeUnit.SECONDS)); ex.shutdown()
     val t3 = System.nanoTime
     out.foreach(println)
+    if (a.length > 2) cs.foreach(c => println(try flags(c, m) catch { case _: Throwable => s"FLAGS ${c.getName} : fails" }))
     val h1 = heap()
     System.err.println(s"$threads threads: start ${(t1 - t0) / 1000000} ms, first class ${(t2 - t1) / 1000000} ms, ${cs.size} classes ${(t3 - t2) / 1000000} ms, heap +${h1 - h0} MB, ${out.count(_.contains("=> FAILS"))} failed")
     if (m eq null) println(m)

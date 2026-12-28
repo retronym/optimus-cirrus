@@ -11,3 +11,18 @@ echo "== facade"; $J -Xmx3g -Xss8m -cp $F optimus.t.Scale $O/core 1 2>&1 > $W/c3
 for i in 1 2 3; do $J -Xmx3g -Xss8m -cp $F optimus.t.Scale $O/core 8 2>&1 > $W/c8.$i.txt | tail -1; echo "   $(diff $W/c3.txt $W/c8.$i.txt | grep -c '^<') answers changed with 8 threads"; done
 echo "== of $(grep -c ' => ' $W/c2.txt) classes ($(grep -c ^SKIPPED $W/c2.txt) more do not load), $(diff $W/c2.txt $W/c3.txt | grep -c '^<') differ"
 python3 $(dirname $0)/classify.py $W
+for v in 2 3; do [ $v = 2 ] && P=$W/s2:$D$W/2:$L2 || P=$F; $J -Xmx3g -Xss8m -cp $P optimus.t.Scale $O/core 1 flags 2>/dev/null | grep ^FLAGS | sort > $W/flags$v.txt & done; wait
+python3 - $W <<'PY'
+import collections, sys
+def load(v):   # overloads share a name, so they are compared as a group
+    d = collections.defaultdict(list)
+    for l in open(f'{sys.argv[1]}/flags{v}.txt'): k, _, f = l.strip().partition(' : '); d[k].append(f)
+    return d
+a, b = load(2), load(3); both = [k for k in a if k in b and len(a[k]) == len(b[k])]; diff = collections.defaultdict(list)
+for k in both:
+    for x, y in zip(sorted(a[k]), sorted(b[k])):
+        for p, q in zip(x.split(), y.split()):
+            if p != q: diff[f'{p} -> {q}'].append(k)
+print(f'== flags of {len(both)} classes and members, of {len(a)}: {len({k for v in diff.values() for k in v})} differ')
+for d, ks in sorted(diff.items(), key=lambda x: -len(x[1])): print(f'   {len(ks):5} {d:40} {ks[0][6:]}; {ks[len(ks)//2][6:]}')
+PY
