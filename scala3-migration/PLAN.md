@@ -188,12 +188,24 @@ A query macro keeps the compiled function and also builds a tree of `RelationEle
 
 Not shown: the real binders and DAL, and `@reified`.
 
+### The example programs and the talk run
+
+`probes/examples` compiles `examples_platform` and the talk's build tool with both compilers, runs 49 programs, in 46 runs on each build, against an in-memory DAL, and compares what they print. This is the closest thing here to user code. 45 of the 46 runs print the same; three of those stop with the same error on both. All 125 property infos match, and no reference fails to link.
+
+- Two files needed an edit that 2.13 accepts. The `new { }` rows in queries got named types in a patch that only Scala 3 uses; 2.13 accepts it too.
+- **Scala 3 ignores `DelayedInit` without a warning.** `LegacyOptimusApp` depends on it, so the body of such an app would run before its command line is parsed. 34 of the 49 programs are such apps. A small plugin phase restores it; rewriting to `OptimusApp` with `run()` is better.
+- **`Query.display` loses its columns.** Its implicit is a contravariant type class, and Scala 3 infers `Any` as the row type. It compiles without a warning. This is the one run that prints something else. Not fixed.
+- `DAL.modify(x)(price = 5)` on a `Double`, and queries over an abstract row type, needed fixes in the ported macros.
+- An app that is the companion of its arguments class does not compile while `OptimusApp` has an implicit `manifest` member. It no longer has one.
+
+Not shown: `reactive` is missing from the export, so the talk runs on a small stand-in. The Optconf and PGO tools need input files and are only compiled.
+
 ### Some code compiles and behaves differently
 
 `probes/behaviour` runs one source file on both compilers. Hash codes, hash iteration order, initialization order and class names match. These differ:
 
 - `List(i, d)` and `if (c) i else d` keep the `Int`, so `1.0` becomes `1` and a different overload can be chosen. `-Wnumeric-widen` reports each case.
-- A contravariant implicit resolves to the most specific instance instead of the most general. `-Xsource:3-cross` gives 2.13 the new behaviour.
+- A contravariant implicit resolves to the most specific instance instead of the most general. `-Xsource:3-cross` gives 2.13 the new behaviour. It does not cover the type that Scala 3 infers for such an implicit's own type parameter, which can become `Any`.
 - Computed `serialVersionUID`s, for classes with no explicit one.
 - Names of lambdas and lazy val fields, and the order of declared fields.
 
@@ -235,7 +247,9 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 - An override without a result type takes the parent's type, not the type of its body. For a node, that also changes its property info. `-Xsource:3-cross` gives 2.13 the same rule.
 - Private type parameter names can clash with inherited ones, and wildcard-import precedence differs (`@loom` in `CoreAPI`).
 
-### Existing bug found on the way
+### Existing bugs found on the way
+
+The loom compiler in the entity agent could write a local variable with a negative range, and the JVM then rejects the class. `MyFinanceUtils`, built by 2.13, failed to load. Fixed here.
 
 `TypeInfo.structuredPropertyNamesFilter` compares an ASM `Type` with the int constant `Type.VOID`, so the check is always true and void methods are not filtered. Scala 3 rejects the comparison. `Type.VOID_TYPE` looks like the intent.
 
@@ -328,6 +342,8 @@ Loom mode on 2.13 already skips the warnings for sync code calling async code (`
 DONE: `priql`, `core` and the 13 modules below it compile and run on Scala 3, in `probes/core3` and `probes/priql3`.
 
 - DONE: the dal, platform and profiler modules, in `probes/platform-full`, except what needs sources that the public export lacks.
+- DONE: `examples_platform` and the talk, in `probes/examples`.
+- Make `Query.display` infer its row type on Scala 3.
 - Next: that remainder, inside the monorepo.
 - Run `InfoCheck` on every module. It compares the property infos of the two builds.
 - Separate code that runs in the compiler from code that runs in production. The alarm catalogue, the staging plugin and the REPL sit in modules that production code depends on, and pull `scala-compiler` onto its class path.
@@ -383,7 +399,7 @@ A backport also has to be supported by IntelliJ's Scala plugin and by every tool
 3. Is 3.9 the target? It is the current LTS and needs JDK 17. 3.3 keeps the 2.13 library but its support is planned to end in September 2027.
 4. Is a private 2.13 build acceptable for language backports, or only for diagnostics?
 5. Which Scala 3 features stay off limits after 2.13 is gone, for the sake of the IDE and build tools?
-6. Do `new { }` query rows keep working unchanged, or move to a named `Row`?
+6. Do `new { }` query rows keep working unchanged, or move to a named `Row`? The examples needed named types.
 
 ## Future work
 

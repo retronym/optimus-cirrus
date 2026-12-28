@@ -80,6 +80,30 @@
   "at": ""
  },
  {
+  "kind": "step",
+  "step": "Example programs",
+  "state": "Done",
+  "note": "45 of 46 runs print the same",
+  "item": "examples",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Query.display",
+  "state": "Problem",
+  "note": "Prints no columns on Scala 3",
+  "item": "f-display",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The example programs and the talk compile on both compilers, and 45 of 46 runs print the same. Scala 3 ignores DelayedInit silently, and Query.display loses its columns",
+  "item": "",
+  "at": "2026-12-28T10:46:28Z"
+ },
+ {
   "kind": "log",
   "step": "",
   "state": "",

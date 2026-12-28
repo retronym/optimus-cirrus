@@ -245,6 +245,20 @@
   "fix": "lazy val"
  },
  {
+  "kind": "Behaves differently",
+  "construct": "Contravariant type class whose instance needs another implicit for its type parameter, such as Tabulator",
+  "problem": "Scala 3 can infer Any for that parameter. Query.display then prints no columns",
+  "found_by": "Not covered, by -Xsource:3-cross either",
+  "fix": "Make the type class invariant, or take the type from a value"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "DelayedInit, including every LegacyOptimusApp",
+  "problem": "Scala 3 ignores it: the body runs before main parses the command line",
+  "found_by": "Not covered; find classes that inherit DelayedInit",
+  "fix": "OptimusApp with run(). Until then a plugin phase keeps the old order"
+ },
+ {
   "kind": "Won't compile or start",
   "construct": "x.foo = y, where only an implicit class has foo_=",
   "problem": "\"Reassignment to val\"",
@@ -292,5 +306,19 @@
   "problem": "Needs an import that 2.13 lacks",
   "found_by": "-feature lists structural calls",
   "fix": "Java reflection"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "println(a, b), where println is overloaded",
+  "problem": "Scala 3 does not turn the arguments into a tuple",
+  "found_by": "-Xlint:adapted-args; two in the examples",
+  "fix": "println((a, b))"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "class Args; object Args extends App[Args], where App has an implicit Manifest member",
+  "problem": "The object finds itself when it looks for the manifest",
+  "found_by": "Not covered; one in the examples",
+  "fix": "Make the member non-implicit"
  }
 ]

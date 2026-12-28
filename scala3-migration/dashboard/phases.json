@@ -31,8 +31,8 @@
  },
  {
   "phase": "6. Modules, bottom up",
-  "status": "Probe done through the profiler",
-  "outcome": "Everything from annotations to the profiler compiles on Scala 3, except code that needs internal sources"
+  "status": "Probe done through the examples",
+  "outcome": "Everything from annotations to the example programs compiles on Scala 3, except code that needs internal sources"
  },
  {
   "phase": "7. Prove equivalence",

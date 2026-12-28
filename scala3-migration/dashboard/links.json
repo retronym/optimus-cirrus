@@ -96,6 +96,30 @@
 "target": "f-valuecompanion"
 },
 {
+"source": "examples",
+"target": "f-examples"
+},
+{
+"source": "examples",
+"target": "f-delayedinit"
+},
+{
+"source": "examples",
+"target": "f-display"
+},
+{
+"source": "examples",
+"target": "f-rows"
+},
+{
+"source": "examples",
+"target": "f-implicits"
+},
+{
+"source": "examples",
+"target": "f-agentvars"
+},
+{
 "source": "platform3",
 "target": "f-export"
 },
@@ -446,6 +470,46 @@
 {
 "source": "f-isabstract",
 "target": "w-facade"
+},
+{
+"source": "f-examples",
+"target": "w-lints"
+},
+{
+"source": "f-examples",
+"target": "w-modules"
+},
+{
+"source": "f-examples",
+"target": "w-macros"
+},
+{
+"source": "f-delayedinit",
+"target": "r-behaviour"
+},
+{
+"source": "f-delayedinit",
+"target": "w-lints"
+},
+{
+"source": "f-delayedinit",
+"target": "w-plugin"
+},
+{
+"source": "f-display",
+"target": "r-behaviour"
+},
+{
+"source": "f-display",
+"target": "w-lints"
+},
+{
+"source": "f-display",
+"target": "w-priql"
+},
+{
+"source": "f-agentvars",
+"target": "w-plugin"
 },
 {
 "source": "f-silent",

@@ -16,6 +16,8 @@ A new lint should start as a warning with a count per module, become an error fo
 |---|---|---|---|
 | Mixed numeric types in `if`, `match`, `List(i, d)` | 2.13 converts `1` to `1.0`; Scala 3 keeps `Int`, and overloads can change | New 20401: 1 hit. `-Wnumeric-widen` also finds it, among 129 warnings | Quick fix: `.toDouble` |
 | Contravariant implicits | A different instance is chosen | `-Xsource:3-cross` adopts the new rule. A dump of resolved implicits under both rules found no difference here in about 297,000 references | Pass the instance explicitly, or remove one |
+| Implicit such as `implicit def st[R: TypeInfo]: Tabulator[Iterable[R]]`, where `Tabulator[-T]` is contravariant | Scala 3 can infer `Any` for `R`, where 2.13 infers the row type. `Query.display` then prints no columns | Not covered, by `-Xsource:3-cross` either. Look for contravariant type classes whose instances need another implicit for the same type | Make the type class invariant, or take the type from a value |
+| `DelayedInit`, including every `LegacyOptimusApp` | Scala 3 ignores it: the body runs as a constructor, before `main` parses the command line | Not covered; find classes that inherit `DelayedInit` | Rewrite to `OptimusApp` with `run()`. Until then the plugin phase `optimus_delayedinit` keeps the old order |
 | `Serializable` without `@SerialVersionUID` | The computed ID differs, so the two builds can't read each other's data | New 20403: 1,160 hits. It can't tell which are ever serialized | Tool adds the ID that 2.13 computes |
 | `A with B` as a parameter, field or result type, where neither extends the other | 2.13 erases to the first, Scala 3 may choose another, so calls between the two builds fail when run | Not covered by a lint. `probes/core3/LinkCheck.java` finds the broken calls in class files | Put the type Scala 3 picks first |
 | `classOf` of a class in `scala-reflect` or `scala-compiler` | Those jars are absent on Scala 3, so the enclosing object fails to load | Not covered by a lint. `LinkCheck.java` finds it | Use the name as a string |
@@ -53,6 +55,8 @@ A new lint should start as a warning with a count per module, become an error fo
 | Argument passed explicitly to a context bound | Error for library methods built by Scala 3 | Not covered | Leave it out, or make the instance a local implicit |
 | `(x: @unchecked) match { case i: Array[Int] => new C(i): C[T] }` | Matching an array type tells Scala 3 nothing about `T` | Not covered; one place in `priql` | Name the type argument and cast |
 | Type names imported by two wildcards | Ambiguous, for example `Type` from both ASM and `scala-reflect` | Not covered | Hide one: `{Type => _, _}` |
+| `println(a, b)`, where `println` is overloaded | Scala 3 does not turn the arguments into a tuple | `-Xlint:adapted-args`; two in the examples | `println((a, b))` |
+| `class Args; object Args extends App[Args]`, where `App` has an implicit `Manifest` member | The object finds itself when it looks for the manifest | Not covered; one in the examples | Make the member non-implicit |
 | Implicit found through a package prefix | Not found | `-Xsource:3`: 3 hits | Import it |
 | `x.foo = y`, where only an implicit class has `foo_=` | "Reassignment to val" | Not covered; 3 in `dal_client` | `x.foo_=(y)` |
 | Extension method called on a class that has a `private[pkg]` member of the same name | Scala 3 stops at the member it can't use | Not covered; 6 in `platform_profiler` and `dal_client` | Call the implicit class explicitly |
