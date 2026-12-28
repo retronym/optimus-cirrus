@@ -71,7 +71,7 @@ object ReflectivePicklingImpl {
       case UnsafeFieldInfo.StorageKind.Node | UnsafeFieldInfo.StorageKind.LazyPickled |
           UnsafeFieldInfo.StorageKind.Tweakable =>
         writeNode(fValue.asInstanceOf[PropertyNode[AnyRef]])
-      case UnsafeFieldInfo.StorageKind.Val =>
+      case UnsafeFieldInfo.StorageKind.Plain =>
         out.write(fValue, pickler)
     }
   }
@@ -290,7 +290,7 @@ abstract class ReflectivePicklingImpl[Info <: StorableInfo, InitInfo, Reference,
   }
 
   protected def resolveReader(lookup: MethodHandles.Lookup, pinfo: PropertyInfo[_], sk: StorageKind): MethodHandle = {
-    val getterName = if (sk == StorageKind.Val) pinfo.name else pinfo.name + "$newNode"
+    val getterName = if (sk == StorageKind.Plain) pinfo.name else pinfo.name + "$newNode"
     val getter = lookupMethod(pinfo.entityInfo.runtimeClass, getterName)
     lookup.unreflect(getter).asType(getterMType)
   }
@@ -381,7 +381,7 @@ object ReflectiveEntityPicklingImpl // used in [core]o.p.pickling.ReflectiveEnti
                 // We will improve this by using a PropertyInfo flag instead.
                 StorageKind.LazyPickled
               } else if (pinfo.isTweakable) StorageKind.Tweakable
-              else StorageKind.Val
+              else StorageKind.Plain
 
             (p, pinfo, initMethod, nodeKind)
           }
@@ -394,7 +394,7 @@ object ReflectiveEntityPicklingImpl // used in [core]o.p.pickling.ReflectiveEnti
           nodeKind,
           initMethod,
           resolveReader(lookup, pinfo, nodeKind),
-          resolveSetter(lookup, p, nodeKind == StorageKind.Val, info, propIndex)
+          resolveSetter(lookup, p, nodeKind == StorageKind.Plain, info, propIndex)
         )
       }
   }
@@ -455,9 +455,9 @@ object ReflectiveEventPickling
       .zipWithIndex
       .map { case ((p, initMethod, pinfo), propIndex) =>
         p.setAccessible(true)
-        val getField = resolveReader(lookup, pinfo, StorageKind.Val)
+        val getField = resolveReader(lookup, pinfo, StorageKind.Plain)
         val setField = resolveSetter(lookup, p, isVal = true, info, propIndex)
-        UnsafeFieldInfo(pinfo, StorageKind.Val, initMethod, getField, setField)
+        UnsafeFieldInfo(pinfo, StorageKind.Plain, initMethod, getField, setField)
       }
   }
   private val validTimeType = methodType(classOf[Unit], classOf[BusinessEvent], classOf[java.time.Instant])

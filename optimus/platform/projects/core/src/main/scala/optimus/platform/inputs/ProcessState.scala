@@ -32,7 +32,7 @@ import scala.collection.mutable
 object ProcessState {
   private[optimus] def snapshotCurrentState: ProcessStateSnapshot =
     withProcessStateSetIfAbsent {
-      ProcessStateSnapshot(currentState)
+      new ProcessStateSnapshot(currentState)
     }
 
   /**

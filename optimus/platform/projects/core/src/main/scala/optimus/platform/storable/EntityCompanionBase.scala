@@ -157,6 +157,6 @@ trait EmbeddableTraitCompanionBase {
  *   @embeddable case object FooEnum2 extends Foo
  * }}}
  */
-trait HasDefaultUnpickleableValue[T] { _: EmbeddableTraitCompanionBase =>
+trait HasDefaultUnpickleableValue[T] { this: EmbeddableTraitCompanionBase =>
   def defaultUnpickleableValue: T
 }

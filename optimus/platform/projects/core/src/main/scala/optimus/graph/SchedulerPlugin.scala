@@ -83,7 +83,7 @@ object PluginType extends Log {
 
   final class GuaranteedSnapped[T](val getSafe: T) extends AnyVal
   def guaranteeSnapped[T](t: T): GuaranteedSnapped[T] = new GuaranteedSnapped[T](t)
-  def nonNullSnapped(g: GuaranteedSnapped[_]): Boolean = {
+  def nonNullSnapped[T](g: GuaranteedSnapped[T]): Boolean = {
     Objects.nonNull(g) && Objects.nonNull(g.getSafe)
   }
 

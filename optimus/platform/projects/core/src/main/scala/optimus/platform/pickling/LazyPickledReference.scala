@@ -18,6 +18,7 @@ import optimus.platform.dal.LinkResolutionException
 import optimus.platform.dal.SourcedLinkResolutionException
 import optimus.platform.storable.Entity
 import optimus.platform.storable.EntityImpl
+import optimus.platform.storable.entityInternals
 
 import java.lang.invoke.VarHandle
 import java.util
@@ -236,6 +237,9 @@ final class LazyPickledReference[A <: AnyRef](
 
     // note that srcNodeTemplate is just the outer - it doesn't have the right CS for matching (but this does)
     override protected def keyForMatching: PropertyNode[A] = this
+
+    // Scala 3 reports the inherited definitions as conflicting unless one is chosen here
+    override def cacheUnderlyingNode(): PropertyNode[A] = super.cacheUnderlyingNode()
 
     override private[optimus] def pickled: Any = outer.pickled
   }

@@ -25,7 +25,8 @@ import scala.util.hashing.MurmurHash3
 // implementation that extends Map as well as this PickledPropertiesAPi trait but this approach allows us
 // to remediate the codebase in a staged manner without having to address the whole code base in one
 // giant Pull Request.
-trait PickledPropertiesApi[R] {
+// R is bounded so that ++ does not erase to the same signature as the final ++ in IterableOps, which Scala 3 rejects.
+trait PickledPropertiesApi[R <: PickledPropertiesApi[R]] {
   def isEmpty: Boolean
   def hashCode: Int
   def knownSize: Int

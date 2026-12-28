@@ -889,13 +889,13 @@ class asyncPar[A, CC <: Iterable[A]](
   def withFilter$queued(f: A => Node[Boolean]): NodeFuture[asyncPar[A, CC]] = withFilter$newNode(toNodeFQ(f)).enqueue
   def withFilter$withNode(f: A => Node[Boolean]): asyncPar[A, CC] = withFilter$newNode(f).get
   final private[this] def withFilter$newNode(f: A => Node[Boolean]): Node[asyncPar[A, CC]] = {
-    def cast(coll: CC) = coll.asInstanceOf[CC with IterableLike[A, CC]]
+    def cast(coll: CC): CC with IterableLike[A, CC] = coll.asInstanceOf[CC with IterableLike[A, CC]]
 
     if (isEmpty) new AlreadyCompletedNode(this)
     else if (doSync) {
       val filtered: CC = c.filter(f(_).get)
       // Cast is necessary until we figure out this IterableLike stuff
-      val v = cast(filtered)
+      val v: CC with IterableLike[A, CC] = cast(filtered)
       new AlreadyCompletedNode(new asyncPar[A, CC](v))
     } else
       new ConverterSequenceNode2[A, Boolean, asyncPar[A, CC]](

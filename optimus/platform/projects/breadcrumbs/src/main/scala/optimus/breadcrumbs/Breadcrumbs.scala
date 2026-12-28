@@ -1006,7 +1006,7 @@ class BreadcrumbsKafkaPublisher private[breadcrumbs] (props: jMap[String, Object
 
     private def sendKafka(c: Crumb): Boolean = producer.isDefined && {
       try {
-        val s = c.asJSON.toString()
+        val s = c.asJSON.compactPrint
 
         val ok = c.source.analyzeKafkaBlob(s)
 

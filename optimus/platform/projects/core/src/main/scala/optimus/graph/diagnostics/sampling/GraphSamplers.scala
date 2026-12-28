@@ -251,7 +251,7 @@ class GraphSamplers extends SamplerProvider {
     ss += new Sampler[Seq[AccumulatedValue], Seq[AccumulatedValue]](
       sp,
       "accumulating counters",
-      snapper = (_: Boolean) => accumulatingCounters.map(_.snap),
+      snapper = (_: Boolean) => accumulatingCounters.toSeq.map(_.snap: AccumulatedValue),
       process = (prevOption: Option[Seq[AccumulatedValue]], curr: Seq[AccumulatedValue]) =>
         prevOption.fold[Seq[AccumulatedValue]](Seq.empty) { prev: Seq[AccumulatedValue] =>
           Collections.map2(curr, prev) { case (c, p) =>

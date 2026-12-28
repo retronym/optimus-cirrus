@@ -60,8 +60,8 @@ private[scoped] object JsonScopedConfiguration {
   def from(s: String): JsonScopedConfiguration = objectMapper.readValue(s, classOf[JsonScopedConfiguration])
 
   private[json] final case class NodeConfiguration(
-      @JsonSerialize(using = classOf[PropertyInfoSerializer])
-      @JsonDeserialize(using = classOf[PropertyInfoDeserializer])
+      @JsonSerialize(`using` = classOf[PropertyInfoSerializer])
+      @JsonDeserialize(`using` = classOf[PropertyInfoDeserializer])
       @JsonProperty(value = "nodeTaskInfo")
       propertyInfo: PropertyInfo[_],
       @JsonProperty(value = "plugin")
