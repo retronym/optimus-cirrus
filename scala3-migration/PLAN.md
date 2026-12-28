@@ -268,7 +268,7 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 
 The loom compiler in the entity agent could write a local variable with a negative range, and the JVM then rejects the class. `MyFinanceUtils`, built by 2.13, failed to load. Fixed here.
 
-The 2.13 plugin has three bugs in the files that describe entities. It crashes on an entity trait that declares a field with personal data. It names a field inside an embeddable `home$impl.city` in the class that declares it, but `home.city` in a subclass. An incremental compile drops what `@meta` gives a package or a subclass. Scala 3 has none of the three; 2.13 is not fixed here.
+DONE on 2.13: the files that describe entities now hold the same on both compilers, also after an incremental compile. Before, the plugin crashed on a trait that declares a field with personal data and on a field whose type is an alias of such a type. Some field names had an internal suffix, such as `home$impl.city` or `name$backing`. An incremental compile dropped what `@meta` gives a package or a subclass, and removing the source of one left its entry behind. Anything that compares field names from these files with stored ones sees the corrected names after the next compile. `probes/metadata` tests each case; OBT's own incremental compile was not run.
 
 A projected query on a field inside an embeddable, such as `_.home.city.name`, throws a `ClassCastException` in the binder unless the entity declares a `@projected def` for that path. It does so on both compilers.
 

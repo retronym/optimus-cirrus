@@ -76,7 +76,7 @@ class MetadataFiles(nodes: Nodes):
     def pii(field: Symbol, tp: Type) = Pii(field, prefix + field.name, tp.classSymbol.fullName.toString,
       tp.argInfos.headOption.filterNot(_.isInstanceOf[TypeBounds]).toList.flatMap(_.baseClasses).filter(c => !c.is(Trait) && c.derivesFrom(category)).map(_.name.toString))
     if !element.exists || cls.is(Trait) then Nil
-    else cls.info.decls.toList.reverse.filter(s => s.isTerm && !s.is(Module)).flatMap { s =>
+    else (cls.info.decls.toList ++ traitFields(cls)).reverse.filter(s => s.isTerm && !s.is(Module)).flatMap { s =>
       val tp = cls.thisType.memberInfo(s).widenExpr.dealias
       if !s.is(Method) && tp.derivesFrom(element) then pii(s, tp) :: Nil
       else if !nested then Nil
@@ -87,6 +87,10 @@ class MetadataFiles(nodes: Nodes):
           piiFields(tp.classSymbol, nested, s"$prefix${s.name}.", outer + tp.classSymbol).map(_.copy(field = s))
         case _ => Nil
     }
+  /** The fields that a class gets from its traits: those with a value that nothing overrides. */
+  private def traitFields(cls: Symbol)(using Context): List[Symbol] =
+    cls.asClass.mixins.reverse.flatMap(_.info.decls.toList.filter(s =>
+      s.isTerm && !s.isOneOf(Method | Module | Deferred | Lazy) && (s.is(Private) || s.matchingMember(cls.thisType) == s)))
   private def classifications(arg: Tree)(using Context): List[Type] =
     val c = getClassIfDefined("optimus.datatype.FieldPiiClassification")
     if arg.tpe.widen.derivesFrom(c) then arg.tpe.widen.dealias :: Nil

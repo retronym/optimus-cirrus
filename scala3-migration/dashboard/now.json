@@ -115,7 +115,7 @@
   "kind": "step",
   "step": "Entity metadata files",
   "state": "Done",
-  "note": "The same after 3 edits",
+  "note": "The same on both compilers, with the 2.13 faults fixed",
   "item": "f-meta213",
   "at": ""
  },
@@ -126,6 +126,14 @@
   "note": "33 of 33 results match",
   "item": "f-projected",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Fixed the 2.13 entity plugin's metadata files: a crash on personal data in traits, internal field names, and @meta entries lost by incremental compiles",
+  "item": "",
+  "at": "2026-12-28T21:27:44Z"
  },
  {
   "kind": "log",
@@ -214,13 +222,5 @@
   "note": "Queries that call nodes run concurrently on Scala 3 as on 2.13. Next: entity objects in the plugin",
   "item": "",
   "at": "2026-12-28T05:01:44Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Findings from priql added to every tab",
-  "item": "",
-  "at": "2026-12-28T04:54:56Z"
  }
 ]
