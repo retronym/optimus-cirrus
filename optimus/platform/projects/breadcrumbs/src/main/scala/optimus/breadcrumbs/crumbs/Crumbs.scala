@@ -473,7 +473,7 @@ object Crumb {
   def prettyNow: String = prettyNow(now)
   def now: String = System.currentTimeMillis().toString
 
-  def jsonString(as: collection.Seq[String]): String = as.toJson.toString()
+  def jsonString(as: collection.Seq[String]): String = as.toJson.compactPrint
 
   /**
    * Convert a sequence of strings into a sequence of crumbs

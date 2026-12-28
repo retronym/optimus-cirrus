@@ -45,7 +45,7 @@ final case class StackElemData(
     methodRawName: String,
     methodDisplayName: String,
     lineNum: Int,
-    @JsonDeserialize(using = classOf[StackElemType.StackElemTypeDeser])
+    @JsonDeserialize(`using` = classOf[StackElemType.StackElemTypeDeser])
     elemType: StackElemType.StackElemType
 )
 

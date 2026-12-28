@@ -30,5 +30,6 @@ trait MapBuildFromImplicits extends MapBuildFromImplicitsLow {
 
   implicit def enumerationValueSetToSortedSetBuildFrom[E <: Enumeration with Singleton, A](implicit
       A: Ordering[A]): BuildFrom[E#ValueSet, A, immutable.SortedSet[A]] =
-    BuildFrom.buildFromSortedSetOps[immutable.SortedSet, E#Value, A](A)
+    // Scala 3 does not see that E#ValueSet is a SortedSet[E#Value]
+    BuildFrom.buildFromSortedSetOps[immutable.SortedSet, E#Value, A].asInstanceOf[BuildFrom[E#ValueSet, A, immutable.SortedSet[A]]]
 }

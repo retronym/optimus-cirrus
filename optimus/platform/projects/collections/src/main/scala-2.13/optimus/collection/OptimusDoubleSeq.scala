@@ -100,7 +100,7 @@ object OptimusDoubleSeq
         extends OptimusDoubleBuilder[OptimusDoubleSeq]
         with OptimusBuilderImpl[Double, OptimusDoubleSeq] {
 
-      override protected var elems: Array[Double] = _
+      protected var elems: Array[Double] = _
       protected final def capacity: Int = if (elems eq null) 0 else elems.length
       override protected def newArray(size: Int): Array[Double] = new Array[Double](size)
       override protected def copyToArray(): Array[Double] = util.Arrays.copyOf(elems, elemsIndex)
