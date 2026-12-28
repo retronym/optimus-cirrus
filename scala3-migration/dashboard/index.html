@@ -15,14 +15,37 @@
 .s3-chart { position:relative; min-height:340px; }
 .s3-legend { display:flex; flex-wrap:wrap; gap:var(--cds-gap-md); font-size:var(--cds-font-size-caption); color:var(--color-fg-muted); }
 .s3-key { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; }
+.s3-flow { container-type:inline-size; min-height:300px; }
+.s3-root { border:1px solid var(--color-fg-muted); border-radius:var(--cds-radius); padding:var(--cds-pad-md); font-weight:var(--cds-font-weight-medium); }
+.s3-trunk { margin-left:14px; border-left:2px solid var(--color-border-line); padding:var(--cds-pad-md) 0; display:flex; flex-direction:column; gap:var(--cds-gap-lg); }
+.s3-track { position:relative; padding-left:22px; display:grid; grid-template-columns:minmax(0,1.15fr) 20px minmax(0,1.3fr) 20px minmax(0,1fr); align-items:stretch; }
+.s3-track::before { content:""; position:absolute; left:0; top:24px; width:20px; border-top:2px solid var(--color-border-line); }
+.s3-box { border:1px solid var(--color-border-line); border-radius:var(--cds-radius); padding:var(--cds-pad-sm) var(--cds-pad-md); display:flex; flex-direction:column; gap:var(--cds-gap-xs); min-width:0; overflow-wrap:break-word; }
+.s3-box-q { font-weight:var(--cds-font-weight-medium); }
+.s3-box-so { border-color:var(--s3-state); border-width:2px; }
+.s3-small { font-size:var(--cds-font-size-caption); font-weight:400; color:var(--color-fg-muted); }
+.s3-state { font-size:var(--cds-font-size-caption); font-weight:var(--cds-font-weight-medium); color:var(--s3-state); }
+.s3-arrow { display:flex; align-items:center; justify-content:center; color:var(--color-fg-muted); }
+.s3-arrow::before { content:"\2192"; }
+@container (max-width:620px) { .s3-track { grid-template-columns:minmax(0,1fr); } .s3-arrow { height:22px; } .s3-arrow::before { content:"\2193"; } }
 .s3-tip { position:absolute; pointer-events:none; background:var(--cds-surface-popover); border:1px solid var(--cds-border); box-shadow:var(--cds-shadow-popover); border-radius:var(--cds-radius); padding:var(--cds-pad-sm); font-size:var(--cds-font-size-caption); max-width:200px; }
 </style>
 <div class="s3">
   <header>
     <h1 class="s3-title" id="top">Optimus on Scala 3: migration spike</h1>
-    <p class="s3-lede">Porting two macros cuts Scala 3 errors in the four modules that use them from <b data-draw="before" data-source="ported" data-field="before" data-row="0">—</b> to <b data-draw="after" data-source="ported" data-field="after" data-row="0">—</b>, and a small entity plugin runs on the released Scala 3 compiler.</p>
+    <p class="s3-lede">Nodes compiled by Scala 3 run correctly under the existing agent. Two ported macros and one fixed type alias cut compile errors in four core modules from <b data-draw="before" data-source="ported" data-field="before" data-row="0">—</b> to <b data-draw="after" data-source="ported" data-field="after" data-row="0">—</b>.</p>
     <p class="s3-muted">User code must keep compiling on both 2.13 and 3 from one source tree throughout.</p>
   </header>
+
+  <section class="s3-card" id="investigation" data-embeddable>
+    <h2 class="s3-h" id="investigation-title">How the investigation runs</h2>
+    <p class="s3-muted">Each question leads to what we tried and found, then to what it changes in the plan.</p>
+    <div class="s3-flow">
+      <div class="s3-root">Can one source tree compile and run on both 2.13 and Scala 3?</div>
+      <div class="s3-trunk" data-draw="flow" data-source="investigation"></div>
+      <div class="s3-root">The plan: eight phases after dropping 2.12</div>
+    </div>
+  </section>
 
   <section class="s3-card" id="decisions" data-embeddable>
     <h2 class="s3-h" id="decisions-title">Decisions to make</h2>
@@ -40,19 +63,20 @@
 
   <section class="s3-card" id="modules" data-embeddable>
     <h2 class="s3-h" id="modules-title">Scala 3 errors by module</h2>
-    <p class="s3-muted">Compiled with 3.9.0 in migration mode against dependencies built with 2.13. The port covers Logger and SourceLocation, and was measured only where those macros are used.</p>
-    <div class="s3-legend"><span><i class="s3-key s3-key-a"></i>Before the port</span><span><i class="s3-key s3-key-b"></i>After the port</span></div>
+    <p class="s3-muted">Compiled with 3.9.0 in migration mode against dependencies built with 2.13. The fixes port Logger and SourceLocation, and were measured only where those macros are used. For core and priql they also correct the IterableLike alias.</p>
+    <div class="s3-legend"><span><i class="s3-key s3-key-a"></i>Before the fixes</span><span><i class="s3-key s3-key-b"></i>After the fixes</span></div>
     <div class="s3-chart" data-draw="modules-chart" data-source="modules"></div>
-    <p class="s3-muted">Checking stops before the later compiler phases, so more errors may follow. Some of those left in core come from stubs for internal libraries. The priql, platform and dal modules are not measured yet.</p>
+    <p class="s3-muted">Checking stops before the later compiler phases, so more errors may follow. Most of those left in core and priql are in macro and reflection code. For priql only the figure after the fixes was measured. The dal and platform modules need sources that the public export lacks.</p>
   </section>
 
   <section class="s3-card" id="plugin" data-embeddable>
     <h2 class="s3-h" id="plugin-title">Entity plugin on a released compiler</h2>
     <ul class="s3-list">
-      <li>The probe adds the Entity parent, a companion with typed property info, and hidden queued methods that separately compiled code can call. It passes on 3.3.7, 3.9.0 and 3.10.1.</li>
-      <li>It relies on running a plugin phase before typer. The compiler allows this, but its documentation says otherwise.</li>
-      <li>In loom mode the agent supplies node behaviour when classes load, so the plugin needs no async transform. This has not been run on Scala 3 bytecode, and the agent has to learn Scala 3's lambda names.</li>
-      <li>Nodes with parameters, overloads, incremental compilation and IDE support are untested.</li>
+      <li>The probe covers parameters, overloads, type parameters, traits, companions, separate compilation and the interactive compiler. It passes on 3.3.7, 3.9.0 and 3.10.1.</li>
+      <li>It relies on running a plugin phase before typer. The compiler allows this, but it is undocumented, so we want a test upstream.</li>
+      <li>In loom mode the agent supplies node behaviour when classes load. In the loom run, Scala 3 nodes were cached and ran concurrently, as on 2.13.</li>
+      <li>That run used hand-written metadata. The next step joins the two probes on SimpleCalcs.scala, a real example entity.</li>
+      <li>Tweaks, stored values, virtual threads and real Zinc or Metals are untested.</li>
     </ul>
   </section>
 
@@ -67,8 +91,10 @@
   <section class="s3-card" id="risks" data-embeddable>
     <h2 class="s3-h" id="risks-title">Main risks</h2>
     <ul class="s3-list">
-      <li>Code that compiles on both but resolves a different implicit or type. Errors do not show this, so phase 6 compares what each compiler chose.</li>
-      <li>PriQL macros rebuild relational queries from user lambdas and need a real redesign.</li>
+      <li>Code that compiles on both but resolves a different implicit or type. Errors do not show this, so phase 7 compares what each compiler chose.</li>
+      <li>Type names that are stored or sent between processes. An obvious port changes some of them, so phase 2 records today's names first.</li>
+      <li>Loops that destructure a typed tuple. In one migration mode they compile, then throw where 2.13 skips the element.</li>
+      <li>PriQL queries that Scala 3 fails to rebuild. They still give the right answer, but filtering moves to the client. The node versions of query methods also need a design.</li>
       <li>Processes on 2.13 and 3 exchanging serialized data or sharing persisted entities.</li>
       <li>Third-party libraries with no Scala 3 build.</li>
     </ul>
@@ -77,10 +103,10 @@
 <script>
 dash.calc('ported', {
   inputs: ['modules'],
-  title: 'Errors before and after the macro port',
+  title: 'Errors before and after the fixes',
   description: 'Sums the modules measured both ways',
   fn: (modules) => {
-    const m = modules.filter((r) => r.after_port !== null && r.after_port !== '');
+    const m = modules.filter((r) => ![r.errors, r.after_port].some((v) => v === null || v === ''));
     return [{before: m.reduce((a, r) => a + Number(r.errors), 0), after: m.reduce((a, r) => a + Number(r.after_port), 0)}];
   }
 });
@@ -104,6 +130,22 @@ function rows(name, id, cols) {
     }));
   });
 }
+dash.draw('flow', (el) => {
+  const g = dash.data('investigation');
+  if (g.status !== 'ok') { el.textContent = g.status === 'error' ? 'This flowchart could not be loaded.' : '—'; return; }
+  const div = (cls, ...kids) => { const e = document.createElement('div'); e.className = cls; e.append(...kids); return e; };
+  const colors = {'Answered': 'var(--color-ok)', 'Partly answered': 'var(--color-warn)', 'Running': 'var(--color-fg-muted)'};
+  el.replaceChildren(...g.data.map((r) => {
+    const track = div('s3-track',
+      div('s3-box s3-box-q', r.question, div('s3-small', r.tried)),
+      div('s3-arrow'),
+      div('s3-box', div('s3-state', r.status), r.found),
+      div('s3-arrow'),
+      div('s3-box s3-box-so', r.so));
+    track.style.setProperty('--s3-state', colors[r.status] || 'var(--color-fg-muted)');
+    return track;
+  }));
+});
 rows('decisions-rows', 'decisions', ['decision', 'suggestion', 'affects']);
 rows('phases-rows', 'phases', ['phase', 'status', 'outcome']);
 rows('syntax-rows', 'syntax', ['feature', 'plain213', 'cross213', 'scala3', 'view']);
@@ -117,25 +159,25 @@ dash.draw('modules-chart', (el) => {
   const data = g.data.map((r) => ({module: r.module, lines: num(r.lines), errors: num(r.errors), after: num(r.after_port)}));
   el.replaceChildren();
   const W = el.clientWidth, row = 38, H = data.length * row, left = 112, right = 48;
-  const x = d3.scaleLinear([0, d3.max(data, (d) => d.errors)], [0, Math.max(40, W - left - right)]);
+  const x = d3.scaleLinear([0, d3.max(data, (d) => Math.max(d.errors ?? 0, d.after ?? 0))], [0, Math.max(40, W - left - right)]);
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-    .attr('aria-label', 'Scala 3 errors by module. ' + data.map((d) => `${d.module}: ${d.errors}` + (d.after === null ? '' : `, ${d.after} after the port`)).join('. '));
+    .attr('aria-label', 'Scala 3 errors by module. ' + data.map((d) => `${d.module}: ` + [d.errors === null ? null : `${d.errors} before`, d.after === null ? null : `${d.after} after the fixes`].filter(Boolean).join(', ')).join('. '));
   const tip = d3.select(el).append('div').attr('class', 's3-tip').style('display', 'none');
   const f = d3.format(',');
   const s = svg.selectAll('g').data(data).join('g').attr('transform', (d, i) => `translate(0,${i * row})`);
   const label = (sel) => sel.style('fill', 'var(--cds-text-secondary)').style('font-size', 'var(--cds-font-size-caption)').attr('dominant-baseline', 'middle');
   label(s.append('text').attr('x', left - 8).attr('y', row / 2).attr('text-anchor', 'end').text((d) => d.module));
   const bar = (sel, key, two, one, color) => {
-    const y = (d) => d.after === null ? one : two;
+    const y = (d) => d.after === null || d.errors === null ? one : two;
     sel.append('rect').attr('x', left).attr('y', y).attr('height', 12).attr('rx', 2).attr('width', (d) => x(d[key])).style('fill', color);
     label(sel.append('text').attr('x', (d) => left + x(d[key]) + 6).attr('y', (d) => y(d) + 6.5).text((d) => f(d[key])));
   };
-  bar(s, 'errors', 5, 13, 'var(--cds-chart-muted)');
-  bar(s.filter((d) => d.after !== null), 'after', 20, 20, dash.colors[0]);
+  bar(s.filter((d) => d.errors !== null), 'errors', 5, 13, 'var(--cds-chart-muted)');
+  bar(s.filter((d) => d.after !== null), 'after', 20, 13, dash.colors[0]);
   s.append('rect').attr('width', W).attr('height', row).style('fill', 'transparent')
     .on('pointerenter pointermove', (e, d) => {
       const [px, py] = d3.pointer(e, el);
-      tip.style('display', null).text(`${d.module}, ${f(d.lines)} lines: ${f(d.errors)} errors` + (d.after === null ? '' : `, ${f(d.after)} after the port`));
+      tip.style('display', null).text(`${d.module}, ${f(d.lines)} lines: ` + [d.errors === null ? null : `${f(d.errors)} errors before`, d.after === null ? null : `${f(d.after)} after the fixes`].filter(Boolean).join(', '));
       const n = tip.node();
       tip.style('left', Math.max(0, Math.min(px + 12, W - n.offsetWidth)) + 'px').style('top', Math.max(0, Math.min(py + 12, H - n.offsetHeight)) + 'px');
     })

@@ -6,6 +6,9 @@ O=$S/corpus/out213/$m; mkdir -p $O
 find $M -path '*/src/main/*' \( -name '*.scala' -o -name '*.java' \) | grep -vE 'scala-2\.12|loom-on|/resources/' > $S/corpus/$m.srcs
 [ -f $H/exclude/$m ] && grep -vFf $H/exclude/$m $S/corpus/$m.srcs > $S/corpus/$m.s2 && cp $S/corpus/$m.s2 $S/corpus/$m.srcs
 [ -d $H/override/$m ] && find $H/override/$m -name '*.scala' -o -path "$H/override/$m/*" -name '*.java' >> $S/corpus/$m.srcs
+# The public export of Properties lacks two keys that core uses.
+if [ $m = breadcrumbs ]; then G=$S/corpus/gen-Properties.scala; f=$(grep crumbs/Properties.scala $S/corpus/$m.srcs)
+sed 's/^  val proid = prop\[String\]/&; val nodeStack = prop[String]; val taskId = prop[String]/' $f > $G; sed -i "s|^$f\$|$G|" $S/corpus/$m.srcs; fi
 CP=$(cat $S/corpus/libs-2.13.cp); for d in "$@"; do CP="$S/corpus/out213/$d:$CP"; done
 IMP=; case $m in stubs|alarms|annotations|scala_compat|spray_json|stagingplugin|core_macro|inputs|entityagent) ;; *) IMP=-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq;; esac
 L=$S/corpus/$m.213.log; : > $L

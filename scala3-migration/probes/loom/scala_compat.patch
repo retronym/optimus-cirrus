@@ -1,0 +1,20 @@
+--- a/optimus/platform/projects/scala_compat/src/main/scala-2.13/optimus/scalacompat/collection/package.scala
++++ b/optimus/platform/projects/scala_compat/src/main/scala-2.13/optimus/scalacompat/collection/package.scala
+@@ -23,13 +23,14 @@
+   def empty[From, Elem, Repr](bf: BuildFrom[From, Elem, Repr], from: From): Repr = bf.newBuilder(from).result()
+   def wrappedArrayFactory[T: ClassTag]: sc.Factory[T, Seq[T]] = sc.immutable.ArraySeq
+ 
+-  type IterableLike[+A, +Repr] = sc.IterableOps[A, Any, Repr]
++  type AnyConstr[X] = Any
++  type IterableLike[+A, +Repr] = sc.IterableOps[A, AnyConstr, Repr]
+   type IterableOnceOps[+A, +CC[_], +C] = sc.IterableOnceOps[A, CC, C]
+   type Iterable2[A, B] = sc.Iterable[(A, B)]
+   type MapLike[K, +V, +Repr] = sc.MapOps[K, V, Iterable2, Repr]
+   type MapOps[K, +V, +CC[_, _] <: IterableLike[_, _], +C <: MapLike[K, V, C]] = sc.MapOps[K, V, CC, C]
+-  type SeqLike[A, +Repr] = sc.SeqOps[A, Any, Repr]
+-  type SetLike[A, +Repr <: sc.SetOps[A, Any, Repr]] = sc.SetOps[A, Any, Repr]
++  type SeqLike[A, +Repr] = sc.SeqOps[A, AnyConstr, Repr]
++  type SetLike[A, +Repr <: sc.SetOps[A, AnyConstr, Repr]] = sc.SetOps[A, AnyConstr, Repr]
+   type TraversableLike[+A, +Repr] = IterableLike[A, Repr]
+   type BuildFrom[-From, -Elem, +Repr] = sc.BuildFrom[From, Elem, Repr]
+   type IterableFactory[+CC[X]] = sc.IterableFactory[CC]

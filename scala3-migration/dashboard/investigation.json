@@ -1,0 +1,50 @@
+[
+ {
+  "id": "plugin",
+  "question": "Can a plugin reshape entities on released Scala 3?",
+  "tried": "A small standard plugin on 3.3.7, 3.9.0 and 3.10.1",
+  "found": "Yes. Every case passes except private nodes called through inline methods",
+  "so": "Port the plugin on the stock compiler",
+  "status": "Answered"
+ },
+ {
+  "id": "loom",
+  "question": "Can nodes run without the async transform?",
+  "tried": "Scala 3 nodes under the real agent and core",
+  "found": "Yes. All 14 results match 2.13, with three small agent changes for names and duplicates",
+  "so": "Loom-only, decided",
+  "status": "Answered"
+ },
+ {
+  "id": "reflect",
+  "question": "Does runtime reflection survive?",
+  "tried": "scala-reflect on the Scala 3 standard library",
+  "found": "No. It crashes on first use",
+  "so": "New phase 2: replace it on 2.13 first",
+  "status": "Answered"
+ },
+ {
+  "id": "source",
+  "question": "How much code fails to compile?",
+  "tried": "Typechecked modules through core and priql",
+  "found": "Two macros and one type alias cause most errors. The dal and platform modules need internal sources",
+  "so": "Fix those three first",
+  "status": "Partly answered"
+ },
+ {
+  "id": "guides",
+  "question": "What do the official guides advise?",
+  "tried": "Read them and tested their warnings",
+  "found": "Cross-building suits large projects. 2.13 cannot read modules built by 3.9",
+  "so": "Build every shared module twice",
+  "status": "Answered"
+ },
+ {
+  "id": "priql",
+  "question": "Can PriQL still rebuild queries from lambdas?",
+  "tried": "61 queries through 2.13 and Scala 3 macros",
+  "found": "Yes. 58 trees and all 61 results match. A failure to rebuild one is silent and makes the query slow",
+  "so": "Port the macros, and warn when a query is not rebuilt",
+  "status": "Answered"
+ }
+]

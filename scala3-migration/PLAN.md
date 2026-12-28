@@ -1,6 +1,6 @@
 # Scala 3 migration: spike and plan
 
-Status: spike. Measurements were taken with Scala 2.13.18 and 3.9.0 on JDK 21; `probes/` reproduces them.
+Status: spike. Measurements were taken with Scala 2.13.18 and 3.9.0 on JDK 21; `probes/` reproduces them. Official guidance is from the [Scala 3 migration guide](https://docs.scala-lang.org/scala3/guides/migration/).
 
 ## Constraint
 
@@ -12,29 +12,53 @@ The repo has done this once already for 2.12 to 2.13: `scala-2.12/` and `scala-2
 
 ### The entity plugin can be ported to a stock Scala 3 compiler
 
-This was the largest unknown. `entityplugin` rewrites trees before typer, hooks into typer through analyzer and macro plugins, and leans on scalac's `async` phase. Scala 3 has no equivalent of the last two, and its documentation describes standard plugins as running after typer.
+`entityplugin` rewrites trees before typer, hooks into typer through analyzer and macro plugins, and leans on scalac's `async` phase. Scala 3 has no equivalent of the last two.
 
-`probes/plugin` is a small *standard* plugin that passes on released 3.3.7, 3.9.0 and 3.10.1 (no nightly, no research plugin). It shows:
+`probes/plugin` is a small *standard* plugin that passes on released 3.3.7, 3.9.0 and 3.10.1. A phase between `parser` and `typer` adds the `Entity` parent and companion; property infos get their types by inference from an eta-expanded lambda; `$queued` appears through a `DenotTransformer` after pickler; a late phase writes `@loom` once lambda names are final.
 
-| Needed by Optimus | Today | Shown on Scala 3 |
-|---|---|---|
-| Add `Entity` parent, synthesize companion | `optimus_adjustast`, before namer | Phase between `parser` and `typer`; separately compiled user code sees the members |
-| `PropertyInfo` vals typed from members with inferred types | `MacroPlugin` and `AnalyzerPlugin` | Emit an untyped lambda and leave the type to inference |
-| `foo$queued`, absent from the API but callable from later compilation runs | `InfoTransform` after pickler | `DenotTransformer` after pickler |
+It covers parameters, defaults, overloads, type parameters, access modifiers, overrides, trait super calls, user-written companions, separate compilation, the API that Zinc sees, and the interactive compiler. Things to know:
 
-Not shown: property info for nodes *with* parameters, overloads, type parameters, async default getters, the real `Entity` hierarchy, incremental compilation, or IDE support. Running a phase before typer works but is undocumented, so we want an agreement or a test upstream.
+- dotc drops `@node` from `val` getters, where the agent looks for it, so the plugin has to restore it.
+- A private node called from an `inline` method across compilation runs is not recognised yet. Inline accessors need the same treatment as super accessors.
+- The interactive compiler fails if a plugin schedules against a phase it lacks, so the plugin offers only its first phase there.
+- Phases before typer work but are undocumented. We want a test or agreement upstream.
 
-### Loom mode removes the need for an async transform
+Not shown: the real `Entity` hierarchy, F-bounded entities, and real Zinc or Metals.
 
-With `-P:entity:loom:true` the plugin emits `null` bodies for `$queued` and `$newNode` and records metadata in `@loom`; `entityagent` supplies the behaviour at class load. A Scala 3 plugin that supports only loom mode needs no state machine. The alternative is porting the `async` phase to dotc.
+### Loom nodes compiled by Scala 3 run
 
-The agent has to learn dotc's lambda naming: it strips the prefix `$anonfun$`, whereas dotc emits `method$$anonfun$1`.
+`probes/loom` runs the same nodes compiled by 2.13 with the real plugin, and by Scala 3 with hand-written metadata, under the real agent and a 2.13-built `core`. All 14 results match. Nodes are cached, run concurrently, and are reordered by the loom compiler in both.
+
+The agent needs three small changes for node identity and names (`probes/loom/agent.patch`): skip the forwarders Scala 3 adds for inherited trait nodes, which otherwise create a second node; follow boxing bridges to the lambda they wrap; accept both lambda naming schemes.
+
+Not shown: tweaks, `@async`, stored values, virtual threads, lambda serialization, and non-serializable function types, which Scala 3 compiles to a call the agent does not intercept.
+
+### Runtime reflection must go first
+
+`scala-reflect` 2.13 fails on first use when the standard library is from Scala 3.8 or later, even for classes compiled by 2.13. The migration guide warns of this too. On the older library it runs, but gives wrong answers about classes compiled by Scala 3: `Option[Int]` reads as `Option[Object]` and case classes are not recognised.
+
+`core` uses it for `PropertyInfo` types, the pickler registry, embeddables and versioning shapes. The replacement is metadata generated at compile time, which can ship on 2.13. The guide suggests `ClassTag`, Java reflection or `izumi-reflect`. In `probes/reflect`, `izumi-reflect` printed the same names on both compilers for all 11 types tried, but its hash codes differed for nested types, so hashes must not be stored or sent.
+
+Some names derived from reflection are stored or sent: embeddable tags, registered field types, entity names in DAL messages, and PriQL's protobuf. An obvious port changes some of them (`Leaf` becomes `Leaf$`).
+
+Offline tools can read TASTy with `tasty-query`, which has to match the compiler's minor version.
+
+### PriQL can keep its runtime model
+
+A query macro keeps the compiled function and also builds a tree of `RelationElement`s from the lambda's source, which binders translate for the DAL. `probes/priql` compiles one unchanged query file on both compilers. The 2.13 side uses the repo's own reifier; the Scala 3 side is 323 lines of quotes. Of 61 queries, 58 produce the same tree and all 61 the same result.
+
+- The three differences come from how `for` is desugared. In one, `for (t <- q; n = ...) yield`, 2.13 reifies the query and Scala 3 does not.
+- A macro on 2.13 and an `inline` method on 3 can share a name with ordinary overloads, so user code does not change.
+- `new { }` rows work unchanged if `map` is a transparent inline method, at the cost of an implicit that allows structural selection wherever `optimus.platform._` is imported. A named `Row` parent is cleaner for new code.
+- **Reification failures are silent.** The filter moves to the client, so a Scala 3 gap shows up as a slow query, not a compile error.
+
+Not shown: the real binders and DAL, pivot tables, `@reified`, and the async variants of query methods.
 
 ### Most of the errors come from a few macros
 
-Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After port" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`).
+Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`). For `core` and `priql` it also corrects one alias in `scala_compat`.
 
-| Module | Lines | Errors | After port |
+| Module | Lines | Errors | After fixes |
 |---|---:|---:|---:|
 | annotations | 260 | 0 | |
 | collections | 3,472 | 0 | |
@@ -44,11 +68,15 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 | utils | 6,959 | 48 | 41 |
 | breadcrumbs | 6,308 | 76 | 8 |
 | instrumentation | 7,710 | 147 | 8 |
-| core | 76,517 | 641 | 252 |
+| core | 76,517 | 621 | 221 |
+| priql | 34,000 | not measured | 330 |
 
-Of `core`'s remaining 252, 180 are in files that define macros or use runtime reflection. The other 72 are spread over 27 files, and some of those come from stubs of internal `msjava` libraries.
+- Of `core`'s 221, 179 are in files that define macros or use reflection.
+- Of `priql`'s 330, 37 are ordinary source errors. The rest are calls to Scala 2 macros, macro-supplied implicits, or files full of macros, which may hide more.
+- The alias is `IterableLike` in `scala_compat`, which passes `Any` where a type constructor is expected. It breaks `.apar` and `.aseq`, used in 154 files. `type AnyK[X] = Any` in its place compiles on both.
+- `dal_core` and everything above it need generated and internal sources that the public export lacks. A parser-only check found 6 errors.
 
-Limits of these numbers: checking stops at pickling, so later phases may add errors; a typer error can hide others; `core`'s own 2.13 baseline still has 30 errors from missing internal libraries; nothing here measures silent changes in meaning.
+Checking stops at pickling, so later phases may add errors, and nothing here measures silent changes in meaning.
 
 ### Source incompatibilities users will meet
 
@@ -57,6 +85,9 @@ Limits of these numbers: checking stops at pickling, so later phases may add err
 - `{ x: T => ... }` needs parentheses, `do ... while` is gone. Both are mechanical.
 - Implicit definitions need result types, or they can fail to resolve in the same file (most of `spray_json`).
 - Calls that omit `()` stop compiling when an overload takes a parameter (`JsValue.toString`).
+- `val (a: T, b) = pair` and `for ((a: T, b) <- xs)` are errors when the pattern can fail. Under `-source:3.4-migration` the loop compiles and throws `MatchError`, where 2.13 skips the element. Write `case` in the generator only after 2.13 is gone; until then filter explicitly.
+- `new { val p = 1 }` loses its members from the inferred type, which affects `map(x => new { ... })` in queries. An explicit refinement type works.
+- An override without a result type takes the parent's type, not the type of its body. For a node, that also changes its property info. `-Xsource:3-cross` gives 2.13 the same rule.
 - Private type parameter names can clash with inherited ones, and wildcard-import precedence differs (`@loom` in `CoreAPI`).
 
 ### Existing bug found on the way
@@ -75,45 +106,73 @@ Frees the version-folder and `@staged` machinery for 2.13 and 3.
 
 ### 1. Common subset, enforced on 2.13: TODO
 
-- Turn on `-Xsource:3-cross` per module, with migration warnings as errors once clean.
-- Extend `RewriteComponent` for the mechanical changes above, so the monorepo gets the same rewriter it had for 2.13.
+- Turn on `-Xsource:3-cross` per module, with migration warnings as errors once clean. It also makes 2.13 adopt Scala 3's rules for implicit resolution and inferred override types, which reduces silent differences. It changes some class files (case companions stop extending `FunctionN`), so check Java callers.
+- Compile shared code on Scala 3 under its default rules, not a migration mode, so nothing depends on transitional behaviour.
+- Use scalac's own quick fixes first. Extend `RewriteComponent` for what they miss.
+- Fix the `IterableLike` family in `scala_compat`.
 - Decide the `given` spelling.
 
-### 2. Build: TODO
+### 2. Replace runtime reflection, on 2.13: TODO
+
+- Record today's stored and transmitted names as golden files.
+- Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it.
+- Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
+- Delete the unused ToolBox paths. The REPL can stay on 2.13 for longer.
+
+### 3. Build: TODO
 
 - OBT builds a module for both versions, with `scala-2.13/` and `scala-3/` folders and an allowlist of modules that must pass on 3.
+- Every shared module is built twice. 2.13 can read Scala 3 output only up to 3.7, so a 2.13 module cannot depend on a 3.9 one.
 - Each version gets its own third-party classpath. Audit libraries without a `_3` artifact; `kafka` core is one.
 
-### 3. Macros: STARTED (prototype)
+### 4. Macros: STARTED (prototypes)
 
 104 definitions in 24 files. Keep the signature the same in both version folders and put only the implementation behind the split.
 
 | Group | Definitions | Approach |
 |---|---:|---|
 | `Logger` | 30 | `inline def`. Prototype done |
-| PriQL (`Query`, reified lambdas, `TypeInfo`) | 30 or so | Real design work: rebuilds the relational tree from user lambdas |
+| PriQL (`Query`, reified lambdas) | 39 in `Query`, more in pivot | See below. Prototype done |
+| `TypeInfo` | 1 main | Quotes macro. In a prototype 56 of 64 cases match; the rest are the `new { }` rule, inferred common supertypes, and a 2.13 bug |
 | Pipes and conditionals (`MiscUtils`) | 9 live | `inline def` with no quotes |
 | Source positions | 3 | Small quotes macros. One prototyped |
 | Copy-with (`applyDynamicNamed`) | 6 | Quotes macro |
 | Others | remainder | Case by case |
 
-### 4. Entity plugin for Scala 3, loom only: TODO
+PriQL:
 
-- Extend the probe until one real entity file from `examples_platform` compiles and runs.
-- Fix the agent's lambda-name assumptions.
-- Port the checks (`refchecks`, `apicheck`, coding standards) after the transforms. They report but do not change code.
+- Implement the reifier with quotes: first normalise Scala 3 trees to the shapes scalac produces, then port the existing passes. Keep the runtime elements, binders and lambda compiler.
+- Warn on both compilers when a query is not reified. Do this on 2.13 first, to get a baseline from the monorepo.
+- Dump trees for a query corpus from both compilers and diff them. `QueryTreeComparer` ignores metadata, so it is not enough alone.
+- Design the async variants. On 2.13 the entity plugin picks the node version of a query method after the macro expands (`AutoAsyncComponent.scala:1886`), so on Scala 3 that plugin phase has to run after inlining.
+- Decide how `new { }` rows are supported.
 
-### 5. Modules, in dependency order: TODO
+### 5. Entity plugin for Scala 3, loom only: STARTED (probes)
 
-annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, then platform, priql and dal.
+First target: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweakable nodes, driven by a small `main`.
 
-### 6. Prove equivalence: TODO
+- API, before typer: `Entity` parent, companion, `apply`, property infos, `@node` function types.
+- Code, after pickler: `$queued` and `$newNode` stubs, `@nodeLift` arguments and tweaks, val accessors, entity info.
+- Late: `@loom` metadata from final names.
+- Apply the agent changes.
+- Then stored entities, events and embeddables, then `AutoAsync`, which is large but only needed for parallelism.
+- Reject `@loomOff` with an error.
+- Checks come last. Coding standards can become lint rules. The 2.12 rewriter and position validator are not ported.
+
+Loom mode on 2.13 already skips the warnings for sync code calling async code (`AsyncGraphComponent.scala:652`). Decide whether Scala 3 restores them.
+
+### 6. Modules, in dependency order: TODO
+
+annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
+
+### 7. Prove equivalence: TODO
 
 - Diff what each compiler resolved at each call site, as in the [migration oracle design](https://github.com/retronym/research/tree/main/scala2-to-3-llm-migration).
-- For Optimus, also diff node structure: which calls became nodes, and the `@loom` metadata per class.
+- Diff node structure: which calls became nodes, and the `@loom` metadata per class.
+- Diff the relational trees that PriQL builds.
 - Serialization between a 2.13 process and a Scala 3 process (distribution, persisted entities) needs its own test plan.
 
-### 7. User code, flip, de-cross: TODO
+### 8. User code, flip, de-cross: TODO
 
 Scala 3-only syntax becomes available in shared code only after 2.13 is gone.
 
@@ -139,15 +198,22 @@ Backport candidates for a private 2.13 build. Costs are estimates; none has been
 
 A backport also has to be supported by IntelliJ's Scala plugin and by every tool that parses 2.13, which may cost more than the compiler change. A better first use of a private 2.13 build is diagnostics: warn where 2.13 resolves an implicit or infers a type that Scala 3 would treat differently.
 
+## Decided
+
+- The Scala 3 build is loom-only.
+- 2.12 support is dropped first.
+
 ## Open decisions
 
-1. Can the Scala 3 build be loom-only?
+1. Can runtime reflection be replaced on 2.13 before the Scala 3 build starts?
 2. How should `given` be spelled in user code: backticks or an alias?
-3. Which Scala 3 line to target? The spike used 3.9.0; confirm its LTS status.
+3. Is 3.9 the target? It is the current LTS and needs JDK 17. 3.3 keeps the 2.13 library but its support is planned to end in September 2027.
 4. Is a private 2.13 build acceptable for language backports, or only for diagnostics?
+5. Do `new { }` query rows keep working unchanged, or move to a named `Row`?
 
 ## Future work
 
-- PriQL macro design.
-- `scala-reflect` replacement in `TypeInfo`, pickling and the REPL.
+- Pivot table macros.
+- PriQL's compilation of code at runtime.
+- The REPL on Scala 3.
 - IDE support for members synthesized before typer.

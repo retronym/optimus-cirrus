@@ -1,8 +1,47 @@
-[{"phase":"0. Drop 2.12","status":"To do","outcome":"Version folders and @staged are free for 2.13 and 3"},
-{"phase":"1. Common subset on 2.13","status":"To do","outcome":"Each module clean under -Xsource:3-cross, with a rewriter for the monorepo"},
-{"phase":"2. Build","status":"To do","outcome":"OBT builds a module for both versions, with an allowlist for 3"},
-{"phase":"3. Macros","status":"Prototype","outcome":"Same signatures in both version folders; Logger and SourceLocation done as prototypes"},
-{"phase":"4. Entity plugin, loom only","status":"Probe passed","outcome":"One real entity file compiles and runs on Scala 3"},
-{"phase":"5. Modules, bottom up","status":"To do","outcome":"annotations through core, then platform, priql and dal"},
-{"phase":"6. Prove equivalence","status":"To do","outcome":"Resolved calls and node structure match between compilers"},
-{"phase":"7. User code, flip, de-cross","status":"To do","outcome":"2.13 is gone and Scala 3 syntax opens up"}]
+[
+ {
+  "phase": "0. Drop 2.12",
+  "status": "Agreed, to do",
+  "outcome": "Version folders and @staged are free for 2.13 and 3"
+ },
+ {
+  "phase": "1. Common subset on 2.13",
+  "status": "To do",
+  "outcome": "Each module is clean under -Xsource:3-cross"
+ },
+ {
+  "phase": "2. Replace runtime reflection",
+  "status": "To do",
+  "outcome": "Type metadata comes from compile time, and stored names are unchanged"
+ },
+ {
+  "phase": "3. Build",
+  "status": "To do",
+  "outcome": "OBT builds a module for both versions, with an allowlist for 3"
+ },
+ {
+  "phase": "4. Macros",
+  "status": "Prototypes",
+  "outcome": "Logger, SourceLocation, TypeInfo and PriQL queries prototyped"
+ },
+ {
+  "phase": "5. Entity plugin, loom only",
+  "status": "Probes passed",
+  "outcome": "SimpleCalcs.scala compiles and runs on Scala 3"
+ },
+ {
+  "phase": "6. Modules, bottom up",
+  "status": "To do",
+  "outcome": "annotations through core and priql, then dal and platform"
+ },
+ {
+  "phase": "7. Prove equivalence",
+  "status": "To do",
+  "outcome": "Resolved calls, nodes and query trees match between compilers"
+ },
+ {
+  "phase": "8. User code, flip, de-cross",
+  "status": "To do",
+  "outcome": "2.13 is gone and Scala 3 syntax opens up"
+ }
+]
