@@ -28,6 +28,23 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 
 Not shown: stored entities, F-bounded entities, and Metals.
 
+### `core` builds and runs on Scala 3
+
+`probes/core3` compiles all of `core` with 3.9.0, through every phase: 417 Scala and 169 Java files, from the repo's own sources. 2.13 still builds the same sources. No `scala-reflect` is on the class path when it runs; the reflection shim takes its place. This is the first run of the shim, the ported macros, the plugin and the loom agent together.
+
+- The unchanged `SimpleCalcs` entity gives the same 25 results on an all-2.13 and an all-Scala 3 stack.
+- `Tour.scala` adds async collections, error recovery, `TypeInfo`, pickling and reflection: 33 of 33 results match.
+- `core` needed small source changes in 16 files, all of which 2.13 accepts. One renames `StorageKind.Val`, which `dal_client` also uses; that module cannot be compiled from the public export, so its half of the rename is unchecked. Its macros have Scala 3 versions. Five files that only implement 2.13 macros are left out or replaced, including PriQL's reifier, which `probes/priql` covers.
+
+Some problems appear only after typechecking, so a typecheck is not enough to call a module ported:
+
+- **Erasure differs.** 2.13 erases `Repr with Map[K, V]` to `Repr`'s bound, Scala 3 to `Map`. A call from Scala 3 code to the method built by 2.13 compiles, then fails when run. `LinkCheck.java` finds these by checking every reference in the class files; `core` had one such method, called from 29 places.
+- **A class constant can break error handling.** `RTListStatic` named a `scala-reflect` exception with `classOf`. Without `scala-reflect`, the first node to fail broke all error recovery. It is now named by a string.
+- **Overriding and erased signatures** are checked later: three classes failed there.
+- **javac rejects one class file.** Scala 3 writes an undeclared type variable into the signature of a method that takes a value class with a wildcard argument, `G[_]`. 3.10.1 does the same.
+
+Not shown: DAL, distribution, stored entities, and OBT's own tests. The Scala 3 partial-function macro does not yet reject handlers for exceptions that aren't referentially transparent, which 2.13 reports as error 71002.
+
 ### Loom nodes compiled by Scala 3 run
 
 `probes/loom` runs the same nodes compiled by 2.13 with the real plugin, and by Scala 3 with hand-written metadata, under the real agent and a 2.13-built `core`. All 14 results match. Nodes are cached, run concurrently, and are reordered by the loom compiler in both.
@@ -36,7 +53,7 @@ The agent on this branch has the changes this needs: skip the forwarders Scala 3
 
 `run-gaps.sh` adds tweaks, `@async`, lambda serialization and virtual threads, all the same as 2.13. It also showed that by-name tweaks and tweak handlers failed in loom mode on 2.13 too; both are fixed here.
 
-Not shown: stored values, serialization between processes, `core` built by Scala 3, and the site's own virtual thread helper script, which this repo lacks.
+Not shown: stored values, serialization between processes, and the site's own virtual thread helper script, which this repo lacks.
 
 ### The tools need work before a monorepo depends on them
 
@@ -103,7 +120,7 @@ Jackson's Scala module uses Java reflection too, but two things change. Version 
 - For all 2,600 classes of `core`, built by 2.13, 2,041 give the same list of members as `scala-reflect`. The other differences are not triaged. 66 classes fail only with the shim, 118 only with `scala-reflect`.
 - Starting takes about half a second, as with `scala-reflect`. Reading all of `core` holds about 100 MB, against 37 MB.
 - Field order is lost for classes built by 2.13, because `tasty-query` keeps their members in a hash map. Classes built by Scala 3 keep it.
-- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. Until that is released, the shim needs its own lock.
+- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. The fix is proposed upstream in [scalacenter/tasty-query PR 484](https://github.com/scalacenter/tasty-query/pull/484). Until it is released, the shim needs its own lock.
 
 `tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: `reflectClass`, `reflectConstructor`, `WeakTypeTag`, `asSeenFrom`, and class loaders that don't list their URLs. `ToolBox` is out of scope. The shim is for code not worth rewriting; stored types and picklers still move to compile-time descriptors.
 
@@ -131,7 +148,7 @@ Running 2.13 classes on the 3.9 library changed nothing, so these come from the 
 
 ### Most of the errors come from a few macros
 
-Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`). For `core` and `priql` it also corrects one alias in `scala_compat`.
+Errors when typechecking each module on Scala 3 in migration mode, against dependencies built with 2.13. "After fixes" adds Scala 3 versions of two macros, `Logger` and `SourceLocation` (about 120 lines, `probes/corpus/port3`). For `core` and `priql` it also corrects one alias in `scala_compat`. For `core` it includes everything in `probes/core3`; with only the two macros and the alias it was 221.
 
 | Module | Lines | Errors | After fixes |
 |---|---:|---:|---:|
@@ -143,15 +160,15 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 | utils | 6,959 | 48 | 41 |
 | breadcrumbs | 6,308 | 76 | 8 |
 | instrumentation | 7,710 | 147 | 8 |
-| core | 76,517 | 621 | 221 |
+| core | 76,517 | 621 | 0 |
 | priql | 34,000 | not measured | 330 |
 
-- Of `core`'s 221, 179 are in files that define macros or use reflection.
+- Of `core`'s 221, 179 were in files that define macros or use reflection.
 - Of `priql`'s 330, 37 are ordinary source errors. The rest are calls to Scala 2 macros, macro-supplied implicits, or files full of macros, which may hide more.
 - The alias is `IterableLike` in `scala_compat`, which passes `Any` where a type constructor is expected. It breaks `.apar` and `.aseq`, used in 154 files. `type AnyK[X] = Any` in its place compiles on both.
 - `dal_core` and everything above it need generated and internal sources that the public export lacks. A parser-only check found 6 errors.
 
-Checking stops at pickling, so later phases may add errors, and nothing here measures silent changes in meaning.
+Except for `core`, checking stops at pickling, so later phases may add errors. Nothing here measures silent changes in meaning.
 
 ### Source incompatibilities users will meet
 
@@ -251,7 +268,13 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 
 Loom mode on 2.13 already skips the warnings for sync code calling async code (`AsyncGraphComponent.scala:652`). Decide whether Scala 3 restores them.
 
-### 6. Modules, in dependency order: TODO
+### 6. Modules, in dependency order: STARTED (probe)
+
+DONE: `core` compiles and runs on Scala 3 in `probes/core3`, against modules built by 2.13.
+
+- Next: build the modules below `core` with Scala 3 too, then `priql`.
+- Run `LinkCheck` on every module while 2.13-built and Scala 3-built jars are mixed.
+- Move the macro definitions that `probes/core3/split.py` swaps into version-specific folders.
 
 annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrumbs, instrumentation, core, priql, then dal and platform.
 

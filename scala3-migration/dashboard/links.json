@@ -180,6 +180,38 @@
 "target": "f-ideentity"
 },
 {
+"source": "core3",
+"target": "f-core3"
+},
+{
+"source": "core3",
+"target": "f-erasure"
+},
+{
+"source": "core3",
+"target": "f-classof"
+},
+{
+"source": "core3",
+"target": "f-later"
+},
+{
+"source": "core3",
+"target": "f-sig"
+},
+{
+"source": "core3",
+"target": "f-rtcheck"
+},
+{
+"source": "core3",
+"target": "f-entity"
+},
+{
+"source": "core3",
+"target": "f-facade"
+},
+{
 "source": "f-plugin",
 "target": "r-scope"
 },
@@ -253,6 +285,46 @@
 },
 {
 "source": "f-macros",
+"target": "w-macros"
+},
+{
+"source": "f-core3",
+"target": "w-modules"
+},
+{
+"source": "f-core3",
+"target": "w-macros"
+},
+{
+"source": "f-core3",
+"target": "w-plugin"
+},
+{
+"source": "f-erasure",
+"target": "r-mixed"
+},
+{
+"source": "f-erasure",
+"target": "w-modules"
+},
+{
+"source": "f-erasure",
+"target": "w-linkcheck"
+},
+{
+"source": "f-classof",
+"target": "r-reflect"
+},
+{
+"source": "f-classof",
+"target": "w-linkcheck"
+},
+{
+"source": "f-sig",
+"target": "w-sig"
+},
+{
+"source": "f-rtcheck",
 "target": "w-macros"
 },
 {

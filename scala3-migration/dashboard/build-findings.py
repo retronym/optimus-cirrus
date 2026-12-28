@@ -19,7 +19,7 @@ N, Q, T, S, B, Z, I = "Nodes and entities", "Queries", "Reflection", "Source cod
 E("plugin", N, "Entity plugin on released compilers", "A small standard plugin adds the Entity parent, companion, property infos and node stubs. It is tested on parameters, defaults, overloads, type parameters, overrides, traits, companions, separate compilation and pipelining.",
   "f-plugin f-pretyper f-inline-node", result="Passes on 3.9.0 and 3.10.1", limits="No stored or F-bounded entities. The interactive compiler check runs on 3.9.0 only. Scala 3.3.7 lacks the plugin entry point it uses.", command="bash probes/plugin/run.sh 3.10.1")
 E("simplecalcs", N, "SimpleCalcs.scala, unchanged", "A real example entity compiled by both compilers, run under the real loom agent on a core built by 2.13.",
-  "f-entity f-tweak213", result="25 of 25 results match", limits="One entity. No nested, stored or object entities.", command="bash probes/simplecalcs/run.sh")
+  "f-entity f-tweak213", result="25 of 25 results match", limits="One entity, on a core built by 2.13; the core probe repeats it on Scala 3. No nested, stored or object entities.", command="bash probes/simplecalcs/run.sh")
 E("loom", N, "Loom nodes from both compilers", "The same nodes compiled by 2.13 with the real plugin, and by Scala 3 with hand-written metadata, under the real agent. A second script adds tweaks, async nodes, lambda serialization and virtual threads.",
   "f-loom f-loombugs", result="14 of 14 results match", limits="No stored values, and no serialization between processes.", command="bash probes/loom/run.sh")
 E("priql", Q, "61 queries through both macros", "One unchanged query file. 2.13 uses the repo's own reifier. Scala 3 uses 323 lines of quotes.",
@@ -57,6 +57,8 @@ E("determinism", Z, "Same files, different batches", "The same sources compiled 
 E("ide", I, "IntelliJ's own code, and its issue list", "The Scala plugin's parser and decompiler run outside the IDE, with open issues as of December 2026.",
   "f-ide f-ideentity", result="Weakest on types the compiler computes", limits="Nothing was tried in a running IDE.", command="bash probes/ide/run.sh", data="policy")
 
+E("core3", S, "core built and run by Scala 3", "All of core, Scala and Java, compiled by 3.9.0 through every phase from the repo's sources. Two programs then run on an all-2.13 stack and an all-Scala 3 one, with the shim in place of scala-reflect.",
+  "f-core3 f-erasure f-classof f-later f-sig f-rtcheck f-entity f-facade", result="0 errors, 58 of 58 results match", limits="No DAL, distribution or stored entities, and OBT's own tests were not run. The modules below core were built by 2.13, apart from the files with macros that core uses.", command="bash probes/core3/build.sh && bash probes/core3/run.sh")
 # ---- findings
 F("f-plugin", N, "Entities can be reshaped on a stock compiler", "A phase before typer adds what users can see. Phases after pickler add node stubs, and a late phase writes loom metadata once names are final.", "r-scope w-plugin", state="Works")
 F("f-pretyper", N, "Phases before typer are undocumented", "The compiler allows them today, but nothing upstream promises it.", "r-pretyper", state="Limits")
@@ -69,10 +71,15 @@ F("f-priql", Q, "Queries can be rebuilt from Scala 3 lambdas", "The runtime mode
 F("f-silent", Q, "A query that isn't rebuilt fails silently", "It still gives the right answer, but the filter runs on the client. One of the 61 queries is rebuilt by 2.13 and not by Scala 3.", "r-slowquery w-warn", state="Limits")
 F("f-rows", Q, "new { } rows can keep working", "They need transparent inline methods, and an implicit that allows structural selection wherever optimus.platform._ is imported.", "r-ide w-priql", state="Limits")
 F("f-variants", Q, "Node versions are best picked after inlining", "On 2.13 the entity plugin does this after the macro expands. A plugin phase covers more cases than the macro can.", "w-priql", state="Works")
-F("f-macros", S, "Two macros cause most compile errors", "Porting Logger and SourceLocation took about 120 lines. Of core's remaining 221 errors, 179 are in files that define macros or use reflection.", "r-usermacros w-macros", state="Works", data="modules")
+F("f-macros", S, "Two macros cause most compile errors", "Porting Logger and SourceLocation took about 120 lines. Of the 221 errors that left in core, 179 were in files that define macros or use reflection. All are now cleared.", "r-usermacros w-macros", state="Works", data="modules")
+F("f-core3", S, "core runs on Scala 3", "Shim, ported macros, entity plugin and loom agent work together. core needed small changes in 16 files, and 2.13 still builds it.", "w-modules w-macros w-plugin", state="Works", data="modules")
+F("f-erasure", B, "The two compilers can disagree on a method's signature", "2.13 and Scala 3 erase A with B differently. A call from Scala 3 code into a 2.13 jar then compiles and fails when run. A link check over the class files finds these; core had one method, called from 29 places.", "r-mixed w-modules w-linkcheck", state="Limits")
+F("f-classof", T, "One leftover class constant broke error handling", "RTListStatic named a scala-reflect exception with classOf. With scala-reflect gone, the first node to fail broke all error recovery. Fixed here by using the name.", "r-reflect w-linkcheck", state="Limits")
+F("f-sig", S, "Scala 3 can write a class file javac rejects", "A method that takes a value class with a wildcard argument gets an undeclared type variable in its signature. 3.10.1 does the same. core avoids it with a type parameter, and a separate session is fixing the compiler.", "w-sig", state="Limits")
+F("f-rtcheck", S, "The exception check on recover is not ported", "2.13 rejects handlers for exceptions that are not referentially transparent (error 71002). The Scala 3 macro accepts them.", "w-macros", state="Limits")
 F("f-alias", S, "One type alias breaks 154 files", "IterableLike in scala_compat passes Any where a type constructor is expected. A one-line replacement compiles on both.", "w-lints", state="Works")
 F("f-export", S, "Upper modules can't be measured here", "dal, platform and above need generated and internal sources. A parser-only check found 6 errors.", "r-unmeasured w-inventory", state="Limits")
-F("f-later", S, "Later compiler phases hold more errors", "collections typechecks cleanly, then fails because a class overrides a var from a trait.", "r-unmeasured w-modules", state="Limits")
+F("f-later", S, "Later compiler phases hold more errors", "collections typechecks cleanly, then fails because a class overrides a var from a trait. core had three more classes with override or erasure clashes, and one that javac rejected.", "r-unmeasured w-modules", state="Limits")
 F("f-lints", S, "2.13 already reports most code that won't compile", "The gaps are mostly in code that compiles and behaves differently. Eleven new lints cover those.", "w-lints", state="Works", data="lints")
 F("f-common", S, "A useful common syntax exists", "With -Xsource:3-cross, 2.13 accepts much of the new import, wildcard and type syntax. Enums, extensions, givens and using parameters need Scala 3 or a backport.", "r-syntax w-lints", state="Works", data="syntax")
 F("f-cross", Z, "Shared modules must be built twice", "2.13 reads Scala 3 output only up to 3.7, so a 2.13 module can't depend on a 3.9 one.", "r-libs w-obt", state="Limits")
@@ -122,7 +129,7 @@ W("w-warn", Q, "Warn when a query isn't rebuilt", "Alarm 101002 is on this branc
 W("w-golden", T, "Pin stored and sent names with golden files", "The files are recorded. The tests still have to run under OBT.", state="Started", phase=2)
 W("w-descriptor", T, "Record type information at compile time", "One descriptor, written into the companion on both compilers, for property types, picklers, embeddables and versioning. Java reflection covers singletons and constructors.", state="To do", phase=2)
 W("w-facade", T, "Finish the reflection shim", "For the long tail of code that isn't worth rewriting. Next: the missing operations, the other files that use runtime reflection, and the differences found in core.", state="Prototype", phase=2, data="shim")
-W("w-race", T, "Fix the tasty-query race upstream", "A separate session is testing the fix and preparing the text. Filing it is Jason's call.", state="Started", phase=2, url="https://github.com/scalacenter/tasty-query")
+W("w-race", T, "Fix the tasty-query race upstream", "The fix is open upstream and waits for its CI and a review. Until a release has it, the shim needs its own lock.", state="Started", phase=2, url="https://github.com/scalacenter/tasty-query/pull/484")
 W("w-jackson", T, "Upgrade Jackson and compare its output", "Golden JSON files on both compilers. Case objects need a serializer.", state="To do", phase=2)
 W("w-obt", Z, "Build each module for both versions in OBT", "Version folders, an allowlist of modules that must pass on Scala 3, a Scala 3 Zinc bridge, and a class path for each version.", state="To do", phase=3)
 W("w-obtkey", Z, "Key downstream builds on the API, not the bytes", "Use Zinc's API hashes in place of early output. Without this, pipelining gives no caching benefit.", state="To do", phase=3)
@@ -136,7 +143,9 @@ W("w-agent", N, "Teach the loom agent about Scala 3 classes", "Forwarders, boxin
 W("w-plugin", N, "Build the Scala 3 entity plugin", "Nested, object and stored entities come next, then events and embeddables, then automatic async.", state="Prototype", phase=5)
 W("w-upstream-test", N, "Agree a contract for early plugin phases", "A test upstream that keeps phases before typer working.", state="To do", phase=5)
 W("w-bench", N, "Benchmark the first real module", "Loom against state machines on 2.13 first, then Scala 3 against 2.13.", state="To do", phase=6)
-W("w-modules", S, "Port modules from the bottom up", "annotations through core and priql, then dal and platform.", state="To do", phase=6)
+W("w-modules", S, "Port modules from the bottom up", "core compiles and runs in a probe. Next are the modules below it, then priql, dal and platform.", state="Started", phase=6)
+W("w-linkcheck", Z, "Check that class files link while builds are mixed", "Run the link check on every module that uses jars from the other compiler. It works on core.", state="Prototype", phase=6)
+W("w-sig", S, "Fix the value class signature in the compiler", "In a separate session, on the fork. Sending it upstream is Jason's call.", state="Started", phase=3)
 W("w-equiv", B, "Prove both builds do the same", "Compare the call each compiler resolved, the nodes and loom metadata, and the query trees.", state="To do", phase=7)
 W("w-interop", N, "Test 2.13 and Scala 3 processes together", "Distribution, persisted entities and DAL messages in both directions.", state="To do", phase=7)
 W("w-policy", I, "Open Scala 3 features one at a time", "Each once the IDE, debugger and incremental compiler handle it. Lints hold the line.", state="Proposed", phase=8, data="policy")

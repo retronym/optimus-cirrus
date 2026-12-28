@@ -22,17 +22,17 @@
  {
   "phase": "4. Macros",
   "status": "Prototypes",
-  "outcome": "Logger, SourceLocation, TypeInfo and PriQL queries prototyped"
+  "outcome": "Logger, SourceLocation, TypeInfo and PriQL queries prototyped, and every macro that core defines"
  },
  {
   "phase": "5. Entity plugin, loom only",
   "status": "First target met",
-  "outcome": "SimpleCalcs.scala runs on Scala 3. Nested, stored and object entities are next"
+  "outcome": "SimpleCalcs.scala runs on a core built by Scala 3. Nested, stored and object entities are next"
  },
  {
   "phase": "6. Modules, bottom up",
-  "status": "To do",
-  "outcome": "annotations through core and priql, then dal and platform"
+  "status": "Probe done for core",
+  "outcome": "core compiles and runs on Scala 3. Next the modules below it, then priql, dal and platform"
  },
  {
   "phase": "7. Prove equivalence",
