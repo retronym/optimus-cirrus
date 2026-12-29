@@ -330,7 +330,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
   - A process that is killed writes nothing. Sending the counts as breadcrumbs from `core` would cover those.
   - Calls count against the method that makes them, so uses through a helper show under the helper.
   - `RuntimeMirror.moduleByName` tries Java reflection first, and only its fallback counts.
-- Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design and four steps. DONE: the first, in which pickler lookup and registered field types use descriptors made from reflection types. Next is the macro that makes one for a type that code names.
+- Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design and four steps. DONE: the first two. Pickler lookup and registered field types use descriptors, and a macro writes one where code names a type, so pickling most of those needs no reflection. Next is a record of each stored class, written by both plugins. Entities and embeddables need reflection until then.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables, through an annotation in the class file.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
 - DONE: the reflection shim is a module, every module here uses it on both compilers, and it is safe to use from several threads.

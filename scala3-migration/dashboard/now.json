@@ -83,7 +83,7 @@
   "kind": "step",
   "step": "Type descriptors",
   "state": "Started",
-  "note": "Pickler lookup and field types use them. The macro is next",
+  "note": "Pickler lookup, field types and the macro work. The class record is next",
   "item": "w-descriptor",
   "at": ""
  },
@@ -102,6 +102,14 @@
   "note": "Needs access to the monorepo",
   "item": "w-imports",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "A macro on both compilers now writes the type descriptor where code names a type. Collections, enumerations and dates pickle without loading any reflection library. It also turned up an old bug: custom pickling can depend on which use of a class comes first",
+  "item": "",
+  "at": "2026-12-29T04:45:56Z"
  },
  {
   "kind": "log",
@@ -190,13 +198,5 @@
   "note": "Query.display: Scala 3 leaves the row type open while it looks for the row's TypeInfo. Asking for a ClassTag first fixes it with no change for callers. Case class rows also gain _1 and _2 columns",
   "item": "",
   "at": "2026-12-28T11:36:01Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "The example programs and the talk compile on both compilers, and 45 of 46 runs print the same. Scala 3 ignores DelayedInit silently, and Query.display loses its columns",
-  "item": "",
-  "at": "2026-12-28T10:46:28Z"
  }
 ]

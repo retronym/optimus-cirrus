@@ -404,6 +404,10 @@
 "target": "f-enumalias"
 },
 {
+"source": "descriptors",
+"target": "f-keyorder"
+},
+{
 "source": "reflcount",
 "target": "f-reflcount"
 },
@@ -1074,6 +1078,14 @@
 {
 "source": "f-shapes",
 "target": "r-reflect"
+},
+{
+"source": "f-keyorder",
+"target": "r-reflect"
+},
+{
+"source": "f-keyorder",
+"target": "w-descriptor"
 },
 {
 "source": "f-aliasannot",

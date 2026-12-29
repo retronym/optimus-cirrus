@@ -1,6 +1,6 @@
 # Type descriptors for pickling, versioning and the DAL schema
 
-Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on the reflection shim. The first of four steps is done, and pickler lookup and registered field types use descriptors now. The rest is a design.
+Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on the reflection shim. The first two of four steps are done: pickler lookup and registered field types use descriptors, and a macro writes one where code names a type. The rest is a design.
 
 **The proposal:** one small descriptor of a type, and one record per stored class that lists its members with their descriptors. The entity plugin writes the record into the class file as a Java annotation. Storing data, and working out shapes for versioning, then need no Scala reflection for classes that carry the record. Code that takes any class, or hands out reflection types, stays on the shim.
 
@@ -44,7 +44,7 @@ Four of these choices are forced by what the five classes ask:
 
 `TypeDescTest` makes descriptors from reflection types: those of every stored field in the golden-name tests, and awkward ones such as `Option[_]`, `Tree with Trait` and `List[Nothing]`. For each, it compares four answers with those of the reflection code: the registered field type, the key that picks a pickler, the manifest that unpicklers use, and the order of superclasses, which decides between two rules that match. All are the same, on both compilers.
 
-A macro can write the same descriptors. A scratch program, not in the repo, did so for 74 types on each compiler, and got the same field types, keys and manifests as reflection for all of them.
+The macros write the same descriptors. The test compares them with those made from reflection for all of these types, on each compiler, and checks that a reflection type can be made back from each.
 
 Some odd answers have to be kept on purpose, because shapes may be stored with them:
 
@@ -65,7 +65,7 @@ It has to be found from a `Class`, because picklers for subtypes and the schema 
 
 Option 1 is the best fit. `@entity`, `@event` and `@stored` can't be reused, because they are dropped at run time. A new annotation avoids changing them.
 
-For code that names its type, such as `picklerOf[T]`, a macro makes the `TypeDesc` in place, as `TypeTag` works now.
+For code that names its type, such as `picklerOf[T]`, a macro makes the `TypeDesc` in place, as `TypeTag` does. It is passed as an implicit `TypeDescOf[T]`.
 
 ## The five classes
 
@@ -84,10 +84,10 @@ For code that names its type, such as `picklerOf[T]`, a macro makes the `TypeDes
 
 **Stays on the shim:** types that a program builds at run time (`picklerOfAppliedType`), and custom picklers that ask for a `Type`.
 
-**Callers notice** two public signatures:
+**Callers notice** two public signatures, but the same source compiles:
 
-- `picklerOf[T: TypeTag]` would ask for a `TypeDesc`. A lower-priority implicit can make one from a `TypeTag`, so that helpers with a `TypeTag` bound still compile.
-- `CustomPicklingSpec.pickler(tpe: Type)`, and `unpickler` like it, hands a reflection type to user code. A second method that takes a `TypeDesc`, which calls the old one by default, lets users move one at a time. The specs written with `CustomPickling[T]` ignore the type and need no change. The one spec in this repo that uses it, for `LazyEmbeddableWrapper`, only asks for the type argument's class.
+- `picklerOf[T]` and `unpicklerOf[T]` ask for a `TypeDescOf[T]`. For a type parameter, the macro uses a `TypeDescOf` or a `TypeTag` in scope, so helpers with a `TypeTag` bound still compile. So does code that passes a tag explicitly.
+- `CustomPicklingSpec` has a second `pickler` and `unpickler` that take a `TypeDesc`, and call the old ones by default. A spec that extends `TypeDescPicklingSpec` writes only the new ones, and then needs no reflection. The specs written with `CustomPickling[T]` ignore the type and need no change.
 
 ### `VersioningUtilsBase`
 
@@ -156,7 +156,7 @@ For the last group, the descriptor is made from reflection when the annotation i
 Each step works on 2.13 alone and leaves stored data unchanged.
 
 1. **Done.** `TypeDesc`, a way to make one from a reflection `Type`, and the two functions that use it: pickler lookup and `fieldType`. No plugin change. The golden files and a comparison with the reflection code check it.
-2. The macro that makes a `TypeDesc` for a named type, and the changed `picklerOf` and `CustomPicklingSpec`.
+2. **Done.** The macro that makes a `TypeDesc` for a named type, and the changed `picklerOf` and `CustomPicklingSpec`.
 3. The class record, written by both plugins. In tests, compare it with what reflection finds for every stored class.
 4. Embeddable picklers, then shapes, then the schema, each reading the record.
 
@@ -164,10 +164,22 @@ Steps 1 and 2 cover pickling of types that code names. Startup only gets faster 
 
 ### What step 1 changed
 
-- **Choosing a pickler uses the descriptor; making it still uses the reflection type.** The rules take a `Type`, and custom `OrderingFactory` classes may be written against that. No public signature changed, but code that extends `Factory` has to be recompiled.
-- **A repeated lookup is faster**, because the descriptor is kept for each reflection type: 9 ns where it took about 230 ns on 2.13, and 17 ns where it took 150 ns on Scala 3. That is one thread asking for the same eight types. The first lookup takes as long as before, since it still starts reflection.
+- **A repeated lookup by reflection type is faster**, because the descriptor is kept for each reflection type: 9 ns where it took about 230 ns on 2.13, and 17 ns where it took 150 ns on Scala 3. That is one thread asking for the same eight types. The first lookup takes as long as before, since it still starts reflection.
 - **Every lookup now loads the class**, with the class loader of `core`. Before, some picklers were found without that, such as those for entities. A program that stores classes from another class loader could notice.
 - A structural type such as `A { def x: Int }` gets the manifest of its parents. It got that of its erased class before.
+
+### What step 2 changed
+
+- **A type that code names needs no reflection to pickle**, unless it is or contains an embeddable, personal data or a sorted collection, whose rules still take a reflection type. `probes/platform-full` stores and reads a map, a set of enumeration values, a tuple, a date and Java enums, and checks that neither `scala-reflect` nor `tasty-query` is loaded, on both compilers.
+- **The rules for picklers and unpicklers take descriptors.** Those for orderings still take a `Type`, because `OrderingFactory` is the one that users can write.
+- **Where the type is unknown, `T` with neither a tag nor a descriptor, it is still a compile error**, with a new message.
+- **Entities still start reflection.** The pickler of a stored field starts from the type that `PropertyInfo` finds at run time, and the pickler of a key without type arguments starts from its class. Both need the class record of step 3.
+- A type made back from a descriptor has the upper bound where the original had an unknown argument: `Option[Tree]` for `Option[_ <: Tree]`. Only code that asks for the reflection type sees this.
+- Code that calls `picklerOf` or extends `Factory` has to be recompiled.
+
+### A bug in the registry, not fixed
+
+**An embeddable with custom pickling can be stored in two shapes.** `unsafePicklerOfClass`, which the pickler of a key without type arguments goes through, ignores custom pickling. `picklerOf` heeds it. Both keep their answer in one cache under the same type, so the first one asked decides for both: a class that writes itself as `6` was stored as `(_tag -> S, i -> 3)` once it had been used as a key. This is in the 2.13 code too. Which of the two is right depends on what is already stored, so it needs a decision before a fix.
 
 ## Not known yet
 
@@ -175,4 +187,4 @@ Steps 1 and 2 cover pickling of types that code names. Startup only gets faster 
 - **Whether both plugins can write the annotation.** They already add other annotations to members. Writing this one wasn't tried.
 - **The size of the record.** An entity with hundreds of fields may need it split, since one string in a class file holds at most 65,535 bytes.
 - **Generic embeddables.** The check covered `Box[Int]` as a type, not the replacement of `T` in its constructor parameters.
-- **Time and memory of the later steps.** Step 1 is measured above.
+- **Time and memory of the later steps.** Steps 1 and 2 are measured above.
