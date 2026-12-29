@@ -190,12 +190,12 @@ ref s java.lang.String optimus.platform.indexed(unique=true)
 parts s scala.collection.immutable.Map[java.lang.String,scala.Option[Leg]]
 ```
 
-- **Both compilers write the same text.** `ClassDescTest` compares it with a golden file, and `probes/platform-full` compares all stored classes of the DAL and platform modules. All 95 are identical, with 190 members. Members are written in source order, because the order in which 2.13 holds them changes with the other files of the compilation.
+- **Both compilers write the same text.** `ClassDescTest` compares it with a golden file, and `probes/platform-full` compares all stored classes of the DAL and platform modules. All 102 are identical, with 207 members. Members are written in source order, because the order in which 2.13 holds them changes with the other files of the compilation.
 - **The record agrees with reflection** on the type of every member, the shapes for versioning, and the names, keys, indexes and projections that the schema lists.
 - **Generic embeddables work.** A type parameter is recorded by its index and its bounds, and `instantiate` replaces it. The result equals the constructor types that reflection gives for `Pair[Int, String]`.
 - **Class files grow by about 5%** for the classes that have a record, 250 bytes each on average. One record takes about 20 microseconds to read. Nothing that is stored or sent changes.
 - **Only some annotations are recorded:** `@stored`, `@entity`, `@event` and `@embeddable` on the class, and `@key`, `@indexed`, `@projected` and `@stored(childToParent = true)` on members, with boolean and integer arguments. A schema client that looks for other annotations still needs the shim.
-- **Scala 3 records a `@backed` def but does not store its value.** The Scala 3 plugin lacks the `backed$name` property that 2.13 adds for the tweaked value, so a tweaked value has nowhere to be stored.
+- **A `@backed` def is recorded under its own name.** The schema and the stored entity have the property `backed$name` instead, which both plugins add for the tweaked value. A reader of the record has to derive that name.
 
 The test classes exposed two faults in the Scala 3 plugin, both fixed. A stored `val held: T` in a generic entity was loaded lazily, as if `T` were an entity, and a subclass with `val held: Int` was rejected. An `@event` inside an object was accepted, which 2.13 rejects.
 

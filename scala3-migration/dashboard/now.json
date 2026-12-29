@@ -115,6 +115,14 @@
   "kind": "log",
   "step": "",
   "state": "",
+  "note": "Tweaked values of @backed properties are now stored on Scala 3, as on 2.13. Testing this showed two more differences, now fixed: a private val of a stored trait was left out of storage with no error, and a @node val of a trait failed when first read. 112 of 112 round-trip results match",
+  "item": "",
+  "at": "2026-12-29T08:02:53Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
   "note": "Both entity plugins now record the members of each stored class in its class file, with the same text on both compilers for all 95 stored classes here. Nothing reads the records yet. It exposed two faults in the Scala 3 plugin, now fixed, and one gap that is left: tweaked values of @backed properties are not stored",
   "item": "",
   "at": "2026-12-29T07:24:37Z"
@@ -198,13 +206,5 @@
   "note": "The agent can now count uses of scala-reflect on 2.13 and list the code that makes them. Ready to run in the monorepo",
   "item": "",
   "at": "2026-12-28T23:14:23Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Every module now imports the reflection shim, which several threads can use. A new test found that entities had empty versioning shapes on Scala 3; fixed",
-  "item": "",
-  "at": "2026-12-28T22:37:28Z"
  }
 ]

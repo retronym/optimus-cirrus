@@ -35,7 +35,7 @@ It covers parameters, defaults, overloads, type parameters, access modifiers, ov
 
 `probes/zinc` also edits code that uses the plugin, under real Zinc: 10 of 11 cases rebuild correctly.
 
-Not shown: F-bounded entities, `@backed` vals with tweak handlers, and Metals.
+Not shown: F-bounded entities and Metals.
 
 ### `core` and everything below it build and run on Scala 3
 
@@ -60,7 +60,7 @@ Not shown: distribution, and OBT's own tests.
 `probes/platform-full` takes all eight modules (129,000 lines) through every Scala 3 phase with `-Ycheck:all`. The public export lacks libraries and generated classes that they use, so code that 2.13 can't compile is cut from both builds: 9,776 lines, mostly protobuf conversions in `dal_core`. That part is unmeasured.
 
 - The rest needed edits in the repo's own files, which 2.13 also accepts. Macros, and the few classes that drive the Scala 2 compiler or REPL, have a definition in `scala-2.13/` and one in `scala-3/`. The probe's build script still replaces one call in one file for Scala 3.
-- **Entities go to the DAL and come back the same.** The real resolver, picklers and serializers write entities and events to an in-memory server and read them again. What is stored is identical, and so are the queries sent, when references load, and lookups by key and index. `copyUnique`, `DAL.modify`, back references and tweakable functions also match: 89 of 89 results. Queries built by macros are barely covered: one index lookup and one rejected table scan.
+- **Entities go to the DAL and come back the same.** The real resolver, picklers and serializers write entities and events to an in-memory server and read them again. What is stored is identical, and so are the queries sent, when references load, and lookups by key and index. `copyUnique`, `DAL.modify`, back references and tweakable functions also match: 112 of 112 results. Queries built by macros are barely covered: one index lookup and one rejected table scan.
 - A stored entity's fields and methods have the names and types that 2.13 gives them, which the pickler depends on. The one difference is intended: a val inherited from a trait gets a real field, where 2.13 keeps it in a node.
 - Of 208 property infos in the eight modules and `priql`, 206 have the same class and flags as on 2.13. The other two have types that depend on a parameter, for which the plugin uses the general class.
 
@@ -400,7 +400,9 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - DONE: by-name tweaks. `Tweaks.byName(a := b)` has to keep `b` as code, or a tweak that is used in a later scenario gets an old value, with no error.
 - DONE: the checks that stop wrong results, and those on keys, indexes, embeddables and object initialisers. Both plugins take their messages and numbers from the same `alarms` sources. `probes/checks` holds 208 small programs, a few of them correct; both compilers give the same number, or none, for 205. The platform, `priql` and the examples compile without a false error. In the platform modules the ported warnings appear at the same lines as on 2.13, and at one more, where a scenario-independent node does call an `@async` method that isn't.
 - The three other programs: Scala 3 reports a `def` that overrides a `val` itself, and `return` and reserved parameter names in nodes just work, because loom generates no class per node. User code can't use either while 2.13 compiles it.
-- TODO: `@backed` properties. The Scala 3 plugin accepts `@backed` but does not add the `backed$name` property that holds the tweaked value when the entity is stored, and there is no error.
+- DONE: `@backed` properties. A tweaked value is stored with the entity and read back, also for a def of a trait and for one that a subclass overrides. The rules for `@backed` give the same errors on the same lines.
+- DONE: vals of stored traits. A `@node val` of a trait failed when it was first read. A `private val` of a trait was not stored, with no error. Both now match 2.13, including two traits with a private val of the same name.
+- TODO, a lint: on both compilers, an entity that extends two stored traits with a `private val` of the same name stores only one of the values, under that name. The other val reads back with the wrong value, with no error.
 - Not ported: failures inside the 2.13 plugin's own phases, which don't apply; coding standards and API rules (`CodingStandards`, `GeneralAPICheck`, `OAPICheck`), which can become lint rules. While 2.13 compiles the same sources it reports these.
 - Not ported: the 2.12 rewriter and position validator.
 
