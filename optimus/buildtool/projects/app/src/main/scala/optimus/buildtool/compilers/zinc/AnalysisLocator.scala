@@ -172,7 +172,7 @@ final case class AnalysisLocatorImpl(
       localArtifactStore.getAll(id, ArtifactType.Locator, discriminator).sortBy(_.timestamp).reverse
 
     // Note: commitHashes is reverse ordered by commitTime
-    candidateCommits.optionally(_.nonEmpty).flatMap { recentCommits: Seq[Commit] =>
+    candidateCommits.optionally(_.nonEmpty).flatMap { (recentCommits: Seq[Commit]) =>
       log.debug(s"[$id] Recent commit hashes: ${recentCommits.mkString(", ")}")
       val commitHashes = recentCommits.map(NamingConventions.COMMIT + _.hash)
 

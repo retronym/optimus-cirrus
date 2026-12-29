@@ -19,7 +19,7 @@ object InstallJarMapping {
 
   // for a given artifact jar (that is, under build_obt/), look up its scope and its final destination
   final def apply(allArtifacts: Seq[ScopeArtifacts]): Map[JarAsset, (ScopeId, JarAsset)] = {
-    allArtifacts.flatMap { scopeArtifacts: ScopeArtifacts =>
+    allArtifacts.flatMap { (scopeArtifacts: ScopeArtifacts) =>
       import scopeArtifacts._
       val classJarMapping = classJars.map(c => (c, (scopeId, installJar.jar)))
       val pathingJarMapping = pathingJar.flatMap(p => installedPathingJar.map(i => (p, (scopeId, i.asJar))))

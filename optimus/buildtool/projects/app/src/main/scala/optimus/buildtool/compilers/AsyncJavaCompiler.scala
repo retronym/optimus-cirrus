@@ -44,7 +44,7 @@ import scala.util.control.NonFatal
     val compiler = compilerFactory.newCompiler(scopeId, Java)
 
     val cancelScope = EvaluationContext.cancelScope
-    val listener = { _: CancellationScope =>
+    val listener = { (_: CancellationScope) =>
       compiler.cancel()
     }
     cancelScope.addListener(listener)
