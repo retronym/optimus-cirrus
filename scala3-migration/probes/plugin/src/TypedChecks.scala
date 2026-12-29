@@ -105,6 +105,13 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
     * on its getters, so each annotation of Optimus says that it is for the getter. Unless it does, reflection finds it on the field, or for a val parameter nowhere. */
   private class StoredVals(using Context) extends TreeTraverser:
     private val stored = requiredClass("optimus.platform.stored"); private val accessor = requiredClass("optimus.platform.annotations.valAccessor")
+    private def isInternal(c: Symbol) = c.owner.fullName.toString == "optimus.platform.annotations.internal"
+    /** What an alias such as projected says its annotation is for. Scala 3 heeds that only where it is written out. */
+    private def aliasMetas(t: Tree): List[ClassSymbol] =
+      def metas(tp: Type): List[ClassSymbol] = tp.dealiasKeepAnnots match
+        case AnnotatedType(u, a) => metas(u) ++ (if a.symbol.owner == defn.GetterMetaAnnot.owner then a.symbol.asClass :: Nil else Nil)
+        case _ => Nil
+      t match { case Apply(Select(New(tpt), _), _) => metas(tpt.tpe); case _ => Nil }
     private def on(metas: List[ClassSymbol], c: Symbol, args: List[Tree], span: util.Spans.Span): Annotation =
       val tpt = metas.foldLeft(ref(c.typeRef): Tree)((t, m) => Annotated(t, New(m.typeRef, Nil)))
       Annotation(New(tpt).select(c.primaryConstructor.asTerm).appliedToTermArgs(args).withSpan(span))
@@ -115,7 +122,8 @@ class TypedChecks(nodes: Nodes) extends PluginPhase:
           // The schema of an event reads its fields. @node must not reach a field, or reading it would count as calling a node.
           val both = defn.FieldMetaAnnot :: getter
           s.annotations.foreach { a =>
-            if a.symbol.owner == stored.owner && a.tree.isInstanceOf[Apply] then { s.removeAnnotation(a.symbol); s.addAnnotation(on(if a.symbol == stored then both else getter, a.symbol, a.arguments, a.tree.span)) } }
+            val metas = if a.symbol == stored then both else if a.symbol.owner == stored.owner then getter else if isInternal(a.symbol) then aliasMetas(a.tree) else Nil
+            if metas.nonEmpty && a.tree.isInstanceOf[Apply] then { s.removeAnnotation(a.symbol); s.addAnnotation(on(metas, a.symbol, a.arguments, a.tree.span)) } }
           // An argument of a Java annotation that is left out is written as an underscore.
           if isStored && !s.hasAnnotation(stored) then s.addAnnotation(on(both, stored, stored.primaryConstructor.info.firstParamTypes.map(Underscore(_)), d.span))
           if isStored || isNode(s) then s.addAnnotation(on(getter, accessor, Nil, d.span))
