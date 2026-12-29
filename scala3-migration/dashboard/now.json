@@ -91,8 +91,8 @@
   "kind": "step",
   "step": "Port OBT",
   "state": "Started",
-  "note": "71,500 lines, as a stand-in for user code. Runs in its own session",
-  "item": "",
+  "note": "core, format and runconf match on both. Next is app, 51,552 lines, in its own session",
+  "item": "f-obt",
   "at": ""
  },
  {
@@ -107,7 +107,23 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "A macro on both compilers now writes the type descriptor where code names a type. Collections, enumerations and dates pickle without loading any reflection library. It also turned up an old bug: custom pickling can depend on which use of a class comes first",
+  "note": "New list on the Data tab: 16 changes that no compiler reports, seen only when the code runs. The newest came from OBT: a private val of a trait loses its generic type, which broke its command line",
+  "item": "",
+  "at": "2026-12-29T05:27:37Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Custom pickling no longer depends on which use of a class comes first: fields always get it, and keys that are not a single property never do. OBT's core, format and runconf now give identical results on both compilers",
+  "item": "",
+  "at": "2026-12-29T05:07:02Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "A macro on both compilers now writes the type descriptor where code names a type. Collections, enumerations and dates pickle without loading any reflection library. It also turned up an old bug, where custom pickling depended on which use of a class came first",
   "item": "",
   "at": "2026-12-29T04:45:56Z"
  },
@@ -182,21 +198,5 @@
   "note": "Morning check-in: macros now live in every module for both compilers. The Scala 3 plugin also covers metadata files, default arguments, projected queries, value equality and the remaining checks. Every probe passes",
   "item": "",
   "at": "2026-12-28T18:06:44Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Query.display prints its columns on Scala 3, and TypeInfo leaves out the _1 and _2 methods of case classes. 26 tests cover both on both compilers, and all example programs now print the same",
-  "item": "",
-  "at": "2026-12-28T11:51:16Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Query.display: Scala 3 leaves the row type open while it looks for the row's TypeInfo. Asking for a ClassTag first fixes it with no change for callers. Case class rows also gain _1 and _2 columns",
-  "item": "",
-  "at": "2026-12-28T11:36:01Z"
  }
 ]

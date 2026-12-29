@@ -11,6 +11,7 @@ info = {
     "items": ("Findings, risks and work", "Written by Claude in scala3-migration/dashboard/build-findings.py, from the probes and PLAN.md. Risk levels are estimates"),
     "links": ("How the findings connect", "Which test led to which finding, risk and work item, from build-findings.py"),
     "gaps": ("Incremental compilation gaps", "Results of scala3-migration/probes/zinc on Scala 3.10.1 and 2.13.18, with the state of each fix"),
+    "silent": ("Changes that no compiler reports", "Written by Claude from the probes, LINTS.md and the port of OBT"),
     "lints": ("Constructs to remove on 2.13", "Copied from scala3-migration/LINTS.md; counts from probes/lints"),
     "modules": ("Scala 3 errors by module", "Error counts measured by scala3-migration/probes/corpus, compiler 3.9.0"),
     "phases": ("Migration phases", "Phase status, kept by hand to match scala3-migration/PLAN.md"),

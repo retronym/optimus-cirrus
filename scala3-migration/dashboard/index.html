@@ -348,6 +348,13 @@ mirror.classSymbol(c).toType
       <thead><tr><th data-field="gap">Gap</th><th data-field="effect">Effect</th><th data-field="also_on_213">Also on 2.13</th><th data-field="state">State</th><th data-field="workaround">Until then</th></tr></thead>
       <tbody data-draw="gaps-rows"></tbody></table></div>
   </section>
+  <section class="s3-card" id="silent" data-embeddable>
+    <h2 class="s3-h" id="silent-title">Changes when run that no compiler reports</h2>
+    <p class="s3-muted">Code that compiles on both without an error or a warning by default, and behaves differently. Each one was seen in this repo or in a test. The list grows as more code runs on Scala 3.</p>
+    <div class="s3-scroll"><table class="s3-table" data-source="silent" data-row-key="difference">
+      <thead><tr><th data-field="difference">Code</th><th data-field="on_213">On 2.13</th><th data-field="on_3">On Scala 3</th><th data-field="catch">How to find it</th><th data-field="fix">Fix for both</th></tr></thead>
+      <tbody data-draw="silent-rows"></tbody></table></div>
+  </section>
   <section class="s3-card" id="lints" data-embeddable>
     <h2 class="s3-h" id="lints-title">Constructs to remove while still on 2.13</h2>
     <p class="s3-muted">Counts are for nine modules here, not the monorepo.</p>
@@ -383,7 +390,7 @@ const $$ = (q) => [...document.querySelectorAll(q)];
 const KIND = {evidence: 'Tested', finding: 'Found', risk: 'Risk', work: 'Work', decision: 'Decision'};
 const AREAS = ['Nodes and entities', 'Queries', 'Reflection', 'Source code', 'Behaviour', 'Build', 'IDE and language'];
 const LEVEL = ['', 'Low', 'Medium', 'High'];
-const DATA = {shim: ['How the reflection shim works', 'shim', 'reflection'], modules: ['Errors by module', 'modules'], gaps: ['All incremental compilation gaps', 'gaps'], lints: ['All constructs and fixes', 'lints'], syntax: ['Syntax by compiler', 'syntax'], policy: ['Proposed feature limits', 'policy']};
+const DATA = {shim: ['How the reflection shim works', 'shim', 'reflection'], modules: ['Errors by module', 'modules'], gaps: ['All incremental compilation gaps', 'gaps'], silent: ['All silent changes', 'silent'], lints: ['All constructs and fixes', 'lints'], syntax: ['Syntax by compiler', 'syntax'], policy: ['Proposed feature limits', 'policy']};
 const ready = () => ['items', 'links'].every((k) => dash.data(k).status === 'ok');
 const failed = (...ids) => ids.some((k) => dash.data(k).status === 'error');
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined)); return e; };
@@ -747,6 +754,7 @@ for (const part of ['plugins', 'macros']) {
   }));
 }
 rows('gaps-rows', 'gaps', ['gap', 'effect', 'also_on_213', 'state', 'workaround']);
+rows('silent-rows', 'silent', ['difference', 'on_213', 'on_3', 'catch', 'fix']);
 rows('lints-rows', 'lints', ['construct', 'kind', 'problem', 'found_by', 'fix']);
 {
   const pages = $$('.s3-page').map((p) => p.id), go = () => {

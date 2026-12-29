@@ -1,0 +1,114 @@
+[
+ {
+  "difference": "Private val of a trait, read by reflection",
+  "on_213": "A class that extends the trait gets a field of type List<String>",
+  "on_3": "The field is a raw List, and so are its accessors. Libraries that read the element type, such as args4j, fail or treat elements as Object",
+  "catch": "No lint yet. Found by OBT's end-to-end test",
+  "fix": "Make the val protected"
+ },
+ {
+  "difference": "Private field used by a companion or inner class, in a class with a fixed serialization ID",
+  "on_213": "The field is renamed in the class file",
+  "on_3": "It keeps its name, so data from the other build reads as zero or null",
+  "catch": "No lint. probes/exchange lists the classes whose fields differ",
+  "fix": "private[pkg], which keeps the name on both"
+ },
+ {
+  "difference": "Serializable class without @SerialVersionUID",
+  "on_213": "One computed ID",
+  "on_3": "Another, so the two builds can't read each other's data",
+  "catch": "Lint 20403",
+  "fix": "Declare the ID that 2.13 computes"
+ },
+ {
+  "difference": "Type names built by reflection, then stored or sent",
+  "on_213": "One form for nested types and objects",
+  "on_3": "Another form. A type inferred from branches also loses Product and Serializable",
+  "catch": "Golden files",
+  "fix": "One shared name function, and written types"
+ },
+ {
+  "difference": "Query lambda that the macro can't rebuild",
+  "on_213": "Runs in the store",
+  "on_3": "It can fail to rebuild one that 2.13 rebuilds: 1 of 61 test queries. The answer is right, but the filter runs on the client",
+  "catch": "Alarm 101002, shown only with a debug flag",
+  "fix": "Rewrite the query"
+ },
+ {
+  "difference": "DelayedInit, including every LegacyOptimusApp",
+  "on_213": "The body runs after main has parsed the command line",
+  "on_3": "The body runs first, as a constructor. Our plugin restores the 2.13 order",
+  "catch": "No lint. Look for classes that inherit DelayedInit",
+  "fix": "OptimusApp with run()"
+ },
+ {
+  "difference": "Companion of a value class with fields that do work",
+  "on_213": "Host(\"x\") is a plain new",
+  "on_3": "It initialises the companion, so configuration is read earlier, and a failure there breaks code that never used it",
+  "catch": "No lint. Found by the DAL round trip",
+  "fix": "lazy val"
+ },
+ {
+  "difference": "Mixed numbers in if, match or List(1, 2.5)",
+  "on_213": "The Int becomes a Double",
+  "on_3": "It stays an Int, so output changes and another overload can be chosen",
+  "catch": "Lint 20401, or -Wnumeric-widen",
+  "fix": "Write .toDouble"
+ },
+ {
+  "difference": "Contravariant implicits",
+  "on_213": "The most general instance is chosen",
+  "on_3": "The most specific one is chosen",
+  "catch": "-Xsource:3-cross gives 2.13 the new rule",
+  "fix": "Pass the instance, or remove one"
+ },
+ {
+  "difference": "Contravariant type class whose instance needs an invariant implicit",
+  "on_213": "The row type is inferred",
+  "on_3": "Any can be inferred. Query.display then printed no columns",
+  "catch": "No lint, and -Xsource:3-cross says nothing",
+  "fix": "Ask for a ClassTag first, or make the class invariant"
+ },
+ {
+  "difference": "Override of a node without a result type",
+  "on_213": "The type of the overriding body",
+  "on_3": "The type of the parent",
+  "catch": "-Xsource:3-cross",
+  "fix": "Write the type"
+ },
+ {
+  "difference": "Varargs call without arguments",
+  "on_213": "The parameter is Nil",
+  "on_3": "It is an empty ArraySeq. They are equal but print differently",
+  "catch": "A lint on the OBT branch",
+  "fix": "Don't print the collection, or pass Nil: _*"
+ },
+ {
+  "difference": "Annotation alias such as type a = b @getter",
+  "on_213": "The annotation goes on the getter",
+  "on_3": "It doesn't, so reflection misses it. Our plugin corrects this for Optimus annotations",
+  "catch": "No lint. Found by a schema test",
+  "fix": "Put @getter on the annotation class"
+ },
+ {
+  "difference": "Reflection that takes every method without parameters for a property",
+  "on_213": "Finds the fields of a case class",
+  "on_3": "Also finds _1, _2 and so on",
+  "catch": "No lint. Look for getMethods filtered by parameter count",
+  "fix": "Leave these names out, except on tuples"
+ },
+ {
+  "difference": "Names of lambdas and lazy val fields, and the order of getDeclaredFields",
+  "on_213": "One set of names and one order",
+  "on_3": "Others. Method names in stack traces change too",
+  "catch": "Lints 20405, 20406 and 20411",
+  "fix": "Look up by name, or sort"
+ },
+ {
+  "difference": "A with B in a signature, called across the two builds",
+  "on_213": "Erased to the first type",
+  "on_3": "Can be erased to the other, so a call into a 2.13 jar compiles and fails when run",
+  "catch": "No lint. probes/core3/LinkCheck.java finds the calls",
+  "fix": "Put the type that Scala 3 picks first"
+ }
+]

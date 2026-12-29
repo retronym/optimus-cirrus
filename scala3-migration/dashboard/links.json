@@ -172,6 +172,18 @@
 "target": "f-shapes"
 },
 {
+"source": "obt",
+"target": "f-obt"
+},
+{
+"source": "obt",
+"target": "f-emptyvarargs"
+},
+{
+"source": "obt",
+"target": "f-privatesig"
+},
+{
 "source": "examples",
 "target": "f-examples"
 },
@@ -842,6 +854,26 @@
 {
 "source": "f-sig",
 "target": "w-sig"
+},
+{
+"source": "f-obt",
+"target": "w-lints"
+},
+{
+"source": "f-privatesig",
+"target": "r-behaviour"
+},
+{
+"source": "f-privatesig",
+"target": "w-lints"
+},
+{
+"source": "f-emptyvarargs",
+"target": "r-behaviour"
+},
+{
+"source": "f-emptyvarargs",
+"target": "w-lints"
 },
 {
 "source": "f-comparable",

@@ -177,9 +177,19 @@ Steps 1 and 2 cover pickling of types that code names. Startup only gets faster 
 - A type made back from a descriptor has the upper bound where the original had an unknown argument: `Option[Tree]` for `Option[_ <: Tree]`. Only code that asks for the reflection type sees this.
 - Code that calls `picklerOf` or extends `Factory` has to be recompiled.
 
-### A bug in the registry, not fixed
+### Custom pickling and the order of use
 
-**An embeddable with custom pickling can be stored in two shapes.** `unsafePicklerOfClass`, which the pickler of a key without type arguments goes through, ignores custom pickling. `picklerOf` heeds it. Both keep their answer in one cache under the same type, so the first one asked decides for both: a class that writes itself as `6` was stored as `(_tag -> S, i -> 3)` once it had been used as a key. This is in the 2.13 code too. Which of the two is right depends on what is already stored, so it needs a decision before a fix.
+An embeddable with custom pickling and no type parameters could be stored in two shapes. The registry kept the answers with and without custom pickling in one cache entry, so the first use in a process decided for both. A class that writes itself as `6` was then stored as `(_tag -> S, i -> 3)`. The 2.13 code had this before the migration.
+
+| Use | Pickler now |
+|---|---|
+| A field, or a key that is a single property | The custom one |
+| `unsafePicklerOfClass` and `unsafeUnpicklerOfClass`, which 2.13 transformers, `@projected def` in an embeddable and queries on a projected embeddable go through | The custom one, as these handle the data of fields |
+| Any other key, such as `@key def k = a.b` | The normal one, in a cache entry of its own |
+
+A test asks in both orders on both compilers. The macros that write transformers are not in the public export, so no real transformer was tested.
+
+**Check before this reaches production:** a process that asked by class first may have stored fields in the normal shape, and a custom unpickler probably can't read those. Look for embeddables that have `customPickling` and no type parameters, and for code that calls the two methods directly.
 
 ## Not known yet
 
