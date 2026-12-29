@@ -46,9 +46,9 @@ A scratch program, not in the repo, had a macro on each compiler write a `TypeDe
 | | Same answer as reflection gives today |
 |---|---|
 | 2.13 | 222 of 222 |
-| Scala 3 | 220 of 222 |
+| Scala 3 | 222 of 222 |
 
-The descriptors gave the same 222 answers on both compilers. The two that differ from reflection on Scala 3 are a bug in the shim, described [below](#a-bug-this-found).
+The descriptors gave the same 222 answers on both compilers.
 
 Three odd answers of today have to be kept on purpose, because shapes may be stored with them:
 
@@ -164,17 +164,6 @@ Each step works on 2.13 alone and leaves stored data unchanged.
 4. Embeddable picklers, then shapes, then the schema, each reading the record.
 
 Step 1 shows whether the design holds, at little cost. Steps 1 and 2 cover pickling of types that code names. Startup only gets faster when no path in a process uses reflection, which needs step 4.
-
-## A bug this found
-
-On Scala 3, asking for a pickler of an enumeration through its usual alias loses the enumeration:
-
-```scala
-object Day extends Enumeration { type Day = Value; val Mon, Tue = Value }
-Registry.unpicklerOf[Day.Day].unpickle("Tue", in)  // NoSuchFieldException on Scala 3
-```
-
-The type tag for `Day.Day` comes out as `Enumeration#Value`. Writing works and reading fails. `Day.Value`, `Option[Day.Day]` and a stored entity field of type `Day.Day` all work. `@projected` members of embeddables make their unpickler from the same kind of type tag, so one that holds such a value is probably affected; that wasn't run. A descriptor doesn't have the problem, but the shim should be fixed anyway.
 
 ## Not known yet
 

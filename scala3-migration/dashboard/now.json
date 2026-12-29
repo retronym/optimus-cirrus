@@ -59,7 +59,7 @@
   "kind": "step",
   "step": "Entities through a DAL",
   "state": "Done",
-  "note": "88 of 88 results match",
+  "note": "89 of 89 results match",
   "item": "dalroundtrip",
   "at": ""
  },
@@ -134,6 +134,14 @@
   "note": "In every module, and safe to use from several threads",
   "item": "w-facade",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Fixed: on Scala 3 a type tag for an alias of an inherited type, such as Day.Day for Day.Value, lost the object it belongs to. Pickling by that name now reads back",
+  "item": "",
+  "at": "2026-12-29T02:38:38Z"
  },
  {
   "kind": "log",
@@ -222,13 +230,5 @@
   "note": "Entities inside classes and tweak handlers work in the Scala 3 plugin, 55 of 55. 2.13 loom mode lets handlers with wrong types through, and they fail at run time",
   "item": "",
   "at": "2026-12-28T09:54:10Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "All dal, platform and profiler modules compile on Scala 3. Entities written to a DAL and read back match 2.13 in 66 of 66 results.",
-  "item": "",
-  "at": "2026-12-28T07:34:11Z"
  }
 ]

@@ -155,9 +155,10 @@ The DAL schema (`ClassInfo`) and the shapes registered for versioning (`TypeInfo
 
 What blocks the Scala 3 build is code that names `scala-reflect` directly. Once that code imports the shim, compile-time descriptors can follow one at a time. Stored types and picklers still need them; for other code the shim can stay.
 
-Two limits to know when moving code:
+Three things to know when moving code:
 
 - Code in a file with `package optimus` as its own clause, or that imports `optimus._`, can no longer write `reflect.ClassTag` for `scala.reflect.ClassTag`. It fails to compile. Nothing here does this.
+- A type tag names an inherited type through the object it belongs to, as 2.13 does, so `picklerOf[Day.Day]` finds the enumeration `Day`. Inside a local class it names the class that declares the type instead.
 - `currentMirror` uses the class loader of its caller on both compilers. On Scala 3 a type tag still uses the shim's loader, so with nested class loaders the shim must be in the same one as the classes it describes, or a child of it.
 
 The files here that use runtime reflection, apart from tests:
@@ -313,7 +314,6 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
   - `RuntimeMirror.moduleByName` tries Java reflection first, and only its fallback counts.
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design. For 74 types on 2.13, a descriptor made by a macro gave the same registered types, pickler keys and manifests as reflection does.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables, through an annotation in the class file.
-- Fix the shim's type tag for an alias of an enumeration's `Value`, as in `picklerOf[Day.Day]`. On Scala 3 it loses the enumeration, so reading the value back fails. Stored fields are not affected.
 - Decide whether the DAL schema should list `@indexed` and `@projected` defs. The code means to, but leaves them out on both compilers.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
 - DONE: the reflection shim is a module, every module here uses it on both compilers, and it is safe to use from several threads.
