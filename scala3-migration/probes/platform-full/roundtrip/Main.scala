@@ -30,6 +30,31 @@ object Status { @embeddable case object Open extends Status; @embeddable final c
   @node def legs: Int = pets.apar.map(_.legs).sum
 }
 @event class Booked(@key val ticket: String, val by: Desk, val on: LocalDate) { val label: String = ticket + "!" }
+/** A tweaked value of a @backed def is stored with the entity. */
+@stored @entity trait Owned { @node private val keeper: Option[Desk] = None; private val lender: Seq[Desk] = Nil; private val years: Int = 9
+  @node def terms: String = keeper.map(_.name).toString + lender.apar.map(_.name) + years }
+@stored @entity trait Lent { private val lender: Seq[Desk] = Nil; @node private val years: Int = 8; @node def loan: String = lender.size.toString + years }
+@stored @entity trait Rated { @backed @node(tweak = true) def grade: String = "none" }
+@stored @entity class Bond(@key val id: Int, val face: Int) extends Rated with Owned with Lent {
+  @backed @node(tweak = true) def rate: Double = 1.5
+  @backed @node(tweak = true) def holder: Option[Desk] = None
+  @backed @node(tweak = true) def desk: Desk = Desk("nobody", 0)
+  @backed @node(tweak = true) private[dalroundtrip] def note: Seq[Int] = Seq(face)
+  @node(tweak = true) def spread: Double = 0.5
+  @node def value: Double = face * (rate + spread)
+}
+@stored @entity class Bill(@key val id: Int) extends Rated
+@stored @entity abstract class Loan(@key val id: Int) { @backed @node(tweak = true) def fee: Int = 1; @node def twice: Int = fee * 2 }
+@stored @entity class HomeLoan(override val id: Int) extends Loan(id) { @backed @node(tweak = true) override def fee: Int = 10 }
+/** Node vals of traits: the trait has the node, each class the value. */
+@entity trait Shown { @node(tweak = true) val level: Int = 3; @node private val secret: Int = 5; @node def shown: Int = level * 10 + secret }
+@entity trait Louder extends Shown { @node(tweak = true) override val level: Int = 4 }
+@entity trait Holds[T] { @node(tweak = true) val held: Option[T] = None; val first: T; @node def all: List[T] = first :: held.toList }
+@entity class Sign(val n: Int) extends Shown
+@entity class Horn(val n: Int) extends Louder
+@entity class Bell(val n: Int) extends Shown { @node(tweak = true) override val level: Int = 6 }
+@entity class Chest(val first: String) extends Holds[String] with Shown
+@entity class SmallChest(first: String, val n: Int) extends Chest(first)
 
 object Day extends Enumeration { type Day = Value; val Mon, Tue = Value }
 
@@ -47,13 +72,13 @@ object Main {
     .map { f => f.setAccessible(true); f.getName + ":" + f.get(e).getClass.getSimpleName }.sorted
 
   /** The shapes that are registered for versioning. A custom-pickled field has no known type. */
-  def shapes(): Unit = for (c <- Seq[Class[_]](classOf[Deal], classOf[Owner], classOf[Booked], classOf[Quote], classOf[Wrapped])) {
+  def shapes(): Unit = for (c <- Seq[Class[_]](classOf[Deal], classOf[Owner], classOf[Booked], classOf[Quote], classOf[Wrapped], classOf[Bond])) {
     val s = optimus.platform.versioning.runtime.TypeInfoRuntime.shapeOf(c, matchEmbeddable = true)
     show("shape of " + s.className)((s.isCanonical, s.fields.toList.mkString(", ")))
   }
 
   /** The DAL schema of each class, which the plugin's annotations mark the fields of. */
-  def schema(): Unit = for (c <- List("Deal", "Named", "Owner", "Booked", "Quote")) {
+  def schema(): Unit = for (c <- List("Deal", "Named", "Owner", "Booked", "Quote", "Bond")) {
     val i = optimus.platform.util.dalschema.ClassInfo.fromName("optimus.dalroundtrip." + c)
     show("schema of " + c)(i.fields().toList.map { f =>
       f.name + List("key" -> f.isKey, "indexed" -> f.isIndexed, "unique" -> f.isIndexedUnique, "private" -> !f.isPublic).collect { case (n, true) => " " + n }.mkString + ": " + f.association().getClass.getSimpleName + " " +
@@ -114,6 +139,39 @@ object Main {
     val d = Deal.get(8)
     newEvent(Booked.uniqueInstance("t4", d.desk, LocalDate.of(2026, 1, 4), Instant.parse("2025-12-31T00:00:00Z"))) { DAL.modify(d)(name = "changed", tags = Set("z")) }
   }
+  @entersGraph def traits(): Unit = {
+    val s = Sign(1); val h = Horn(1); val b = Bell(1); val c = Chest("a"); val m = SmallChest("a", 2)
+    show("trait nodes")((s.level, s.shown, h.level, h.shown, b.level, b.shown, c.all, c.shown, m.all, m.shown))
+    show("trait nodes, tweaked")(`given`(s.level := 7, h.level := 8, b.level := 9, c.held := Some("b"), m.level := 1) { (s.shown, h.shown, b.shown, c.all, c.shown, m.all, m.shown, Sign(2).shown, Sign(1).shown) })
+    show("trait nodes, all tweaked")(`given`(Shown.level := 2) { (s.shown, h.shown, b.shown, c.shown, m.shown) })
+    show("trait nodes, equal")((s == Sign(1), m == SmallChest("a", 2), m == SmallChest("b", 2), s.hashCode == Sign(1).hashCode))
+    show("trait nodes, infos")(List[Entity](s, h, b, c, m).map(_.$info.properties.map(p => (p.name, p.getClass.getSimpleName)).toList.sorted))
+  }
+  /** Tweaks before and after a store, and on an entity that was read. */
+  @entersGraph def backed(dsi: MemoryDsi): Unit = {
+    def all(b: Bond) = (b.rate, b.holder.map(_.name), b.desk.name, b.grade, b.note, b.spread, b.value, b.terms, b.loan)
+    def put(ticket: String)(e: Entity*): Unit =
+      newEvent(Booked.uniqueInstance(ticket, Desk.get("a"), LocalDate.of(2026, 1, 6), Instant.parse("2025-12-31T00:00:00Z"))) { e.foreach(DAL.put(_)) }
+    show("backed, not tweaked")(all(Bond(1, 100)))
+    val b = Bond(2, 100)
+    `given`(validTime := Instant.parse("2026-06-01T00:00:00Z"), transactionTime := Instant.parse("2026-06-01T00:00:00Z")) {
+      show("backed, store")({ put("t6")(Bond(1, 100), Bill(1))
+        `given`(b.rate := 2.5, b.holder := Some(Desk.get("b")), b.desk := Desk.get("a"), b.grade := "AA", b.note := Seq(1, 2), b.spread := 9.0) { show("backed, tweaked")(all(b)); put("t7")(b) }
+        val h = HomeLoan(1); `given`(h.fee := 20) { put("t10")(h, HomeLoan(2)) }
+        val c = Bill(2); `given`(c.grade := "C") { put("t8")(c) } })
+      show("backed, after the tweak")(all(b))
+      show("backed, read")(List(1, 2).apar.map(i => all(Bond.get(i))))
+      show("backed, read in a trait")(List(1, 2).apar.map(i => Bill.get(i).grade))
+      show("backed, read with an override")(List(1, 2).apar.map(i => { val l = Loan.get(i); (l.fee, l.twice) }))
+      show("backed, fields")(state(Bond.get(2)).filter(_.toString.startsWith("backed$")))
+      show("backed, tweaked again")({ val r = Bond.get(2); `given`(r.rate := 3.5) { all(r) } })
+      show("backed, store again")({ val r = Bond.get(2); `given`(r.rate := 4.5) { put("t9")(r) }; Bond.get(2).rate })
+      show("backed, copy")({ val r = Bond.get(2).copyUnique(id = 3); all(r) })
+      show("backed, equal")((Bond.get(2) == Bond.get(2), Bond.get(1) == Bond.get(2)))
+    }
+    show("backed, infos")(Bond.info.properties.map(p => (p.name, p.getClass.getSimpleName, p.isStored, p.isTweakable, p.hasTweakHandler)).toList.sortBy(_._1))
+    show("backed, stored")(dsi.entities.values.toList.filter(e => Set("Bond", "Bill", "HomeLoan")(e.className.split('.').last)).map(e => (e.className, plain(e.serialized.properties)).toString).sorted)
+  }
   def main(args: Array[String]): Unit = {
     val dsi = new MemoryDsi
     val resolver = DALEntityResolver.uniqueInstance(dsi)
@@ -131,6 +189,8 @@ object Main {
     show("read")(read(dsi))
     show("modify")(modify())
     show("modified")(dsi.entities.values.toList.filter(_.className.endsWith("Deal")).map(e => (plain(e.serialized.properties.get("name")), plain(e.serialized.properties.get("total")), e.keys.map(k => plain(k.properties.toMap)).map(_.toString).sorted)).sortBy(_.toString))
+    show("traits")(traits())
+    show("backed")(backed(dsi))
     System.exit(0)
   }
 }

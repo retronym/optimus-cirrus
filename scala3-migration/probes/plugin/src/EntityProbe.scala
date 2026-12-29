@@ -127,6 +127,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     override def transformStats(trees: List[Tree], owner: Symbol)(using Context): List[Tree] =
       val out = super.transformStats(trees, owner).map {
         case md: ModuleDef if (api eq OptimusApi) && hasAnnot(md, api.entity) => entityObject(md)
+        case cd @ TypeDef(_, t: Template) if (api eq OptimusApi) && hasAnnot(cd, api.entity) => untpd.cpy.TypeDef(cd)(rhs = withBacking(t))
         case other => other
       } match { case ts => if api eq OptimusApi then embeddables(ts) else ts }
       val all = addEntityMembers(out)
@@ -279,6 +280,22 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     if nested.isLocal then alarm(if isEvent(md) then METHOD_LOCAL_EVENT() else METHOD_LOCAL_ENTITY(), md.srcPos)
     else if !nested.atTopLevel && isEvent(md) then alarm(INNER_EVENT(), md.srcPos)
     else if nested.isNested && isStoredClass(md) then alarm(INNER_ENTITY_MUST_TRANSIENT(md.name), md.srcPos)
+
+  /** A tweaked value of a @backed def foo is stored with the entity, in the val backed$foo. A tweak of foo becomes a tweak of that val. */
+  private def withBacking(t: Template)(using Context): Template =
+    given SourceFile = ctx.source
+    untpd.cpy.Template(t)(body = t.body.flatMap {
+      case d: DefDef if hasAnnot(d, "optimus.platform.backed") =>
+        val sp = d.nameSpan.focus
+        val name = ("backed$" + d.name).toTermName
+        val x = "x$0".toTermName
+        val value = ValDef(name, AppliedTypeTree(path("scala.Option", sp), d.tpt :: Nil), term("scala.None", sp)).withSpan(sp).withMods(d.mods.withFlags(d.mods.flags &~ Method))
+        val tweak = Apply(Select(Ident(name), ":=".toTermName), Apply(term("scala.Some", sp), Ident(x) :: Nil) :: Nil)
+        val handler = DefDef((d.name.toString + "_:=").toTermName, (ValDef(x, d.tpt, EmptyTree).withSpan(sp).withMods(Modifiers(Param)) :: Nil) :: Nil,
+          TypeTree(), Apply(term("optimus.platform.Tweaks", sp), tweak :: Nil)).withSpan(sp).withMods(Modifiers(d.mods.flags, d.mods.privateWithin, Nil))
+        val rhs = If(Select(Ident(name), "isDefined".toTermName), Select(Ident(name), "get".toTermName), d.rhs).withSpan(d.rhs.span)
+        untpd.cpy.DefDef(d)(d.name, d.paramss, d.tpt, rhs) :: value :: handler :: Nil
+      case s => s :: Nil })
 
   /** The nodes of these names have a method foo_:=, which replaces a tweak of foo by others. */
   private def tweakHandlers(stats: List[Tree])(using Context): Set[String] =
