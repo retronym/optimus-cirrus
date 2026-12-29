@@ -850,7 +850,8 @@ private[buildtool] trait OptimusBuildToolCmdLineT
   val postInstallApps: Boolean = false
 
   @args.Argument(usage = "Scopes to build")
-  private val scopesToBuildArg: ju.List[String] = new ju.ArrayList[String]()
+  // Not private: Scala 3 would leave out the type argument in the class file, and args4j needs it.
+  protected val scopesToBuildArg: ju.List[String] = new ju.ArrayList[String]()
 
   // Non-@Option vals need to be lazy so that they pick up the fully initialized state of this class
   lazy val scopesToBuild: Set[String] =
