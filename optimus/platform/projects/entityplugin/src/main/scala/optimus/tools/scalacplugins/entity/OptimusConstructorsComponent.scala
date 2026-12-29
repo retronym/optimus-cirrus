@@ -44,6 +44,7 @@ class OptimusConstructorsComponent(val plugin: EntityPlugin, val phaseInfo: Opti
     with TransformGrep
     with TypingTransformers
     with TypedUtils
+    with ClassRecords
     with TreeDuplicator
     with WithOptimusPhase {
   import global._
@@ -69,6 +70,7 @@ class OptimusConstructorsComponent(val plugin: EntityPlugin, val phaseInfo: Opti
 
         case ClassDef(_, _, _, Template(_, _, stats)) =>
           populateLoomArgs(tree)
+          addClassRecord(tree.symbol)
           tryMakeCtor(tree, stats)
           super.transform(tree)
         // transform stats inside primary constructor:

@@ -52,6 +52,7 @@ final case class TypeDesc(
    * the name of the object.
    */
   def key: String = form match {
+    case Parameter(_, bounds) => bounds.key
     case EnumValue(owner) => owner.name
     case Intersection(parents) =>
       parents.find(_.form.isInstanceOf[EnumValue]).fold(parents.map(_.key).mkString(" with "))(_.key)
@@ -62,6 +63,7 @@ final case class TypeDesc(
   def bounds: List[Class[_]] = form match {
     case Intersection(parents) => parents.flatMap(_.bounds)
     case Wildcard(_, high)     => high.bounds
+    case Parameter(_, bounds)  => bounds.bounds
     case _                     => cls :: Nil
   }
 
@@ -76,6 +78,7 @@ final case class TypeDesc(
     case _ if name == AnyName     => Manifest.Any
     case Intersection(parents)    => Manifest.intersectionType(parents.map(_.manifest): _*)
     case Wildcard(low, high)      => Manifest.wildcardType(low.manifest, high.manifest)
+    case Parameter(_, bounds)     => bounds.manifest
     case EnumValue(owner)         => owner.manifest
     case Existential              => Manifest.classType(cls)
     case Plain | ValueClass(_) =>
@@ -85,10 +88,26 @@ final case class TypeDesc(
       }
   }
 
+  /**
+   * This type as seen from an instance of a generic class, whose own type parameters it may mention. Without arguments,
+   * each parameter is replaced by its bounds, which is what [[TypeDesc.of]] makes of one.
+   */
+  def instantiate(typeArgs: List[TypeDesc]): TypeDesc = {
+    def in(desc: TypeDesc) = desc.instantiate(typeArgs)
+    form match {
+      case Parameter(index, bounds)          => typeArgs.lift(index).getOrElse(in(bounds))
+      case Wildcard(low, high)               => wildcard(in(low), in(high))
+      case Intersection(parents)             => copy(form = Intersection(parents.map(in)))
+      case _ if cls.isArray && args.nonEmpty => array(in(args.head))
+      case _                                 => copy(args = args.map(in))
+    }
+  }
+
   override def toString: String = form match {
     case Intersection(parents) => parents.mkString(" with ")
     case EnumValue(owner)      => s"$owner.Value"
     case Wildcard(_, high)     => s"_ <: $high"
+    case Parameter(index, _)   => s"#$index"
     case _                     => if (args.isEmpty) name else args.mkString(s"$name[", ",", "]")
   }
 }
@@ -103,8 +122,11 @@ object TypeDesc {
   /** `A with B`. The class and name are those of the erasure. */
   final case class Intersection(parents: List[TypeDesc]) extends Form
 
-  /** An unknown type argument, or a type parameter. The class is that of the upper bound. */
+  /** An unknown type argument, or a type parameter outside of a [[ClassDesc]]. The class is that of the upper bound. */
   final case class Wildcard(low: TypeDesc, high: TypeDesc) extends Form
+
+  /** A type parameter of the class whose [[ClassDesc]] this belongs to. `bounds` is a [[Wildcard]]. */
+  final case class Parameter(index: Int, bounds: TypeDesc) extends Form
 
   /** A value of the Scala enumeration `owner`. */
   final case class EnumValue(owner: TypeDesc) extends Form
@@ -127,6 +149,29 @@ object TypeDesc {
 
   /** An unknown type argument. Its own name means nothing outside the type. */
   def wildcard(low: TypeDesc, high: TypeDesc): TypeDesc = TypeDesc(high.cls, "_", Nil, Wildcard(low, high))
+
+  private[pickling] def parameter(index: Int, bounds: TypeDesc): TypeDesc =
+    TypeDesc(bounds.cls, "_", Nil, Parameter(index, bounds))
+
+  /** The types that have no class of the same name. */
+  private[pickling] def named(name: String): Option[TypeDesc] = name match {
+    case NothingName          => Some(Nothing)
+    case NullName             => Some(Null)
+    case AnyName | AnyValName => Some(TypeDesc(classOf[Object], name))
+    case _                    => primitives.get(name).map(TypeDesc(_, name))
+  }
+
+  private lazy val primitives: Map[String, Class[_]] = Map(
+    "scala.Boolean" -> classOf[Boolean],
+    "scala.Byte" -> classOf[Byte],
+    "scala.Char" -> classOf[Char],
+    "scala.Double" -> classOf[Double],
+    "scala.Float" -> classOf[Float],
+    "scala.Int" -> classOf[Int],
+    "scala.Long" -> classOf[Long],
+    "scala.Short" -> classOf[Short],
+    "scala.Unit" -> classOf[Unit]
+  )
 
   /** Describes a type that is known only to reflection. */
   def of(tpe: Type): TypeDesc = reflection.of(tpe)
@@ -204,6 +249,7 @@ private object reflection {
   def toType(desc: TypeDesc): Type = desc.form match {
     case Intersection(parents) => internal.refinedType(parents.map(_.tpe), NoSymbol)
     case Wildcard(_, high)     => high.tpe
+    case Parameter(_, bounds)  => bounds.tpe
     case EnumValue(owner) if desc.cls == classOf[Enumeration#Value] =>
       internal.typeRef(owner.tpe, enumValue.typeSymbol, Nil)
     case _ =>
