@@ -1,0 +1,182 @@
+{
+ "compilers": {
+  "scala2": "2.13.18",
+  "scala3": "3.9.0",
+  "source": "3.9"
+ },
+ "modules": {
+  "core": {
+   "scala_files": 24,
+   "scala_lines": 1802,
+   "files_touched": 0,
+   "added": 0,
+   "removed": 0,
+   "scala3_errors_unchanged": 0,
+   "status": "both"
+  },
+  "format": {
+   "scala_files": 110,
+   "scala_lines": 14057,
+   "files_touched": 6,
+   "added": 14,
+   "removed": 21,
+   "scala3_errors_unchanged": 8,
+   "status": "both"
+  },
+  "runconf": {
+   "scala_files": 38,
+   "scala_lines": 4110,
+   "files_touched": 2,
+   "added": 2,
+   "removed": 2,
+   "scala3_errors_unchanged": 6,
+   "status": "both"
+  },
+  "app_and_rest": {
+   "scala_files": 315,
+   "scala_lines": 51552,
+   "files_touched": 34,
+   "added": 139,
+   "removed": 153,
+   "committed": {
+    "files": 9,
+    "added": 15,
+    "removed": 15
+   },
+   "trial": {
+    "files": 26,
+    "added": 124,
+    "removed": 138
+   },
+   "lines_cut": 1726,
+   "files_cut": 22,
+   "status": "213, trial on 3"
+  },
+  "htmlreport": {
+   "java_lines": 3943,
+   "status": "not started"
+  }
+ },
+ "version_folder_files": 0,
+ "unchanged_errors_by_cause": {
+  "format": {
+   "private_constructor": 4,
+   "do_while": 1,
+   "reflection": 1,
+   "lambda_parentheses": 1,
+   "overloaded_tostring": 1
+  },
+  "runconf": {
+   "lambda_parentheses": 6
+  }
+ },
+ "app_error_waves": [
+  {
+   "after": "nothing",
+   "errors": 294
+  },
+  {
+   "after": "lint fixes",
+   "errors": 274
+  },
+  {
+   "after": "spread arguments",
+   "errors": 38
+  },
+  {
+   "after": "typer errors",
+   "errors": 42
+  },
+  {
+   "after": "projections and wildcard",
+   "errors": null,
+   "note": "compiler crash"
+  },
+  {
+   "after": "structural call",
+   "errors": 3
+  },
+  {
+   "after": "scala-reflect on the class path",
+   "errors": 0
+  }
+ ],
+ "app_sites_by_cause": {
+  "abstract_projection": 41,
+  "lambda_parentheses": 5,
+  "infix_spread": 4,
+  "private_constructor_classes": 4,
+  "java8_compat_files": 4,
+  "reflect_internal_files": 3,
+  "using_argument": 2,
+  "array_seq": 4,
+  "structural_call_types": 2,
+  "implicits": 2,
+  "wildcard_type_lambda": 1
+ },
+ "lint_hits": {
+  "20403": {
+   "core": 26,
+   "format": 191,
+   "runconf": 23,
+   "app": 405
+  },
+  "20404": {
+   "format": 3,
+   "app": 5
+  },
+  "20409_false_positives": {
+   "app": 2
+  },
+  "20413": {
+   "app": 2
+  },
+  "20414": {
+   "format": 1
+  },
+  "20415": {
+   "format": 1
+  },
+  "20416": {
+   "format": 9,
+   "runconf": 1,
+   "app": 6
+  },
+  "20417": {
+   "app": 4
+  },
+  "20418": {
+   "app": 41
+  }
+ },
+ "new_lints": [
+  20414,
+  20415,
+  20416,
+  20417,
+  20418
+ ],
+ "tests": {
+  "format": {
+   "213": "2/2",
+   "3": "2/2",
+   "identical": true
+  },
+  "runconf": {
+   "213": "1/1",
+   "3": "1/1",
+   "identical": true,
+   "lines_differing_before_fix": "72 of 217"
+  }
+ },
+ "silent_changes": [
+  "empty varargs call passes an empty ArraySeq instead of Nil"
+ ],
+ "entity_plugin_bugs": [
+  "node whose signature names a type of its class (fixed)"
+ ],
+ "compiler_problems": [
+  "crash on a structural call with an array argument",
+  "-Ycheck:typer failure on a default argument of Vector.empty"
+ ]
+}

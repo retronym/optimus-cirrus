@@ -38,7 +38,7 @@ One commit per kind of report, with rewrites apart from edits made by hand.
 
 Compile through every phase, with Scala 3's default rules. Don't use `-source:3.0-migration`: an import can lose to a class of the same name in the enclosing package, so code can compile there and mean something else (`probes/obt/repros`).
 
-Errors arrive in waves, because later phases only run when earlier ones pass. For each error, ask first why step 2 didn't report it:
+Fix syntax errors before reading any others. One of them stops the parser before the entity plugin runs, and every member that the plugin adds is then reported as missing: in the buildtool, 294 errors became 38. Errors arrive in waves, because later phases only run when earlier ones pass. For each error, ask first why step 2 didn't report it:
 
 - The lint exists but was missed: fix step 2.
 - A lint could find it: fix the code, and add the lint before the next module.
