@@ -1,0 +1,32 @@
+applications {
+  Server {
+    mainClass = "acme.Server"
+    mainClassArgs = ["--port 80", "--name \"my server\"", "$USER"]
+    javaOpts = ["-Dx=1", "-Xmx2g -ea", "-D11+:-Dnew=yes", "-Duser=%USER%"]
+    env { HOME_DIR = "$HOME/${USER}", LIST = [one, two] }
+    appendableEnv { PATH = "/opt/bin" }
+    parents = [Big]
+  }
+  Client = ${applications.Server} { mainClass = "acme.Client", launcher = grid, credentialGuardCompatibility = true }
+  Py { python = true, mainClass = "acme/run.py", interopPython = true, debugPreload = true, additionalScope = acme.web.extra.main }
+  Native { mainClass = acme.N, nativeLibraries { includes = ["acme.lib.native"], excludes = [x], reorder = [[a, b], [c, d]] } }
+  Modules { mainClass = acme.M, javaModule { meta = msjava, project = openjdk, version = "17.0.1" }, moduleLoads = ["fsf/gcc"] }
+  Scripts { mainClass = acme.S, scriptTemplates { templates { "run.sh" = "templates/run.sh.ftl" }, customVariables { a = b }, baseDir = bin } }
+  Strict { mainClass = acme.T, strictRuntime { enabled = true, envNames = [HOME], sysPropNames = [a], javaOptNames = ["-Xmx"] } }
+  Substituted { mainClass = acme.I, javaOpts = ["-Dhome="${?nothing}], env { V = "v"${versions.a}, OS = "os-"${os.windows}, H = ${env.HOME} } }
+}
+tests {
+  AllInModule { includes = ["**/*Test.class"], excludes = ["**/Slow*"], maxParallelForks = 4, forkEvery = 1 }
+  OnePackage { package = acme.p, extractTestClasses = false, moduleName = uiTest }
+  OneMethod { mainClass = acme.p.ATest, method = works }
+  Suited {
+    suites {
+      fast { includes = ["**/Fast*"], javaOpts = ["-Dfast=1"], env { A = b } }
+      slow { includes = ["**/Slow*"], treadmillOpts { cpu = "10%" }, category = weekly }
+    }
+    treadmillOpts { cpu = "50%", mem = 4G, priority = 3 }
+    extraExecOpts { preReg = "echo hi", postBas = "echo bye" }
+    jacoco { minCoveragePct = 50, includes = ["acme.*"] }
+    category = nightly, owner = team, flags { a = b }
+  }
+}

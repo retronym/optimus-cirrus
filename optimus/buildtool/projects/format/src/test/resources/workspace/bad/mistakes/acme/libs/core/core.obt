@@ -1,0 +1,7 @@
+main {
+  colour = red
+  compile { libs = ["no.such", "ossscala.scala", "google.guava", "google.guava"], scopes = [acme.libs.gone.main], shade = 1 }
+  native = [unknown]
+  allowUnorderedAndDuplicateDependencies = false
+}
+other.compile.scopes = [too.short]

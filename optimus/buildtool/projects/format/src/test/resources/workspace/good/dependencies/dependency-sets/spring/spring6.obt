@@ -1,0 +1,4 @@
+boms."org.springframework".spring-bom.version = "6.1"
+jvm-dependencies {
+  spring-core { noAfs = true, maven."org.springframework".spring-core.version = "6.1" }
+}

@@ -1,0 +1,13 @@
+main {
+  compile { scopes = [acme.libs.core.main], libs = ["acme.multi.full"] }
+  implementsMacros = true
+  tokens { version = "1.2", name = util }
+  copyFiles = [
+    { from = "scripts", into = "bin", fileMode = "755", dirMode = "700", includes = ["*.sh"], filters { b = 2, a = 1 } }
+    { fromResources = "res", into = "res", targetBundle = acme.web }
+  ]
+  extensions { sh { mode = "755", type = script }, "''" { mode = "644" } }
+  postInstallApps = [ first, [ { name = second, args = [a, b], afterInstall = true }, third ] ]
+  forbiddenDependencies = [ { dependencyId = "acme.web", transitive = true }, { dependencyRegex = "log4j.*", isExternal = true, allowedIn { ids = [acme.tools], patterns = ["x.*"] } } ]
+  substitutions = [ { fromGroup = a, fromName = b, toGroup = c, toName = d } ]
+}

@@ -1,0 +1,3 @@
+dependencies."org.slf4j".slf4j-api.version = "2.0"
+mavenIncludes { all.conditionals = [libdefaults], release-main.conditionals = [testdefaults] }
+mavenExcludes { maven-only-exclude.conditionals = [webdefaults] }

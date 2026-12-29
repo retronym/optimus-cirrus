@@ -1,0 +1,3 @@
+colour = red
+groups = [ { name = "", file-paths = [a] }, { name = twice, file-paths = [a] }, { name = twice, file-paths = [b], in-scopes = ["acme.libs"] }, { name = nowhere, in-scopes = ["x.y"] }, { name = many, in-scopes = ["acme.libs", "acme.web"] }, { name = nothing } ]
+filters = [ { name = f, all = [many] }, { name = twice, any = [nowhere] }, { name = g, any = [unknown] }, { name = empty } ]

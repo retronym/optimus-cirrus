@@ -1,0 +1,2 @@
+allowList { env = [HOME, USER], sys = [user.home] }
+ignoreList { env = [TMP] }

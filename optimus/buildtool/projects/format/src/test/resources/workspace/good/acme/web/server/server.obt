@@ -1,0 +1,10 @@
+all.scalac.options = ["-feature"]
+main {
+  compile { scopes = [acme.libs.core.main, acme.libs.util.main], mavenLibs = ["org.springframework.spring-core"] }
+  runtime.customScopes { includes = ["acme\\.libs\\..*\\.main"], excludes = [".*util.*"], excludeCircularDownstreams = true }
+  processors.velocity { type = velocity, template = "t.vm", objects = "o.json", installLocation = "etc/x", configuration { k = v } }
+}
+web { root = "src/web", web { mode = prod, libs = [], npmBuildCommands = [build], npmCommandTemplate { linux = "x" } } }
+py { root = "src/py", python { libs = [internal], type = afs } }
+pypi { root = "src/pypi", python { libs = [numpy], variant = py312, type = pypi } }
+interop { root = "src/interop", interop { py-module = acme.web.server, jvm-module = acme.libs.core } }

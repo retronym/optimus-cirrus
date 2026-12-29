@@ -1,0 +1,1 @@
+jdks { 17.home = "/jdks/17", 21.home = "/jdks/21" }

@@ -1,0 +1,2 @@
+a { name = same, poms = [p], artifacts = [a], size = 1 }
+b { name = same, poms = [p], artifacts = [a] }

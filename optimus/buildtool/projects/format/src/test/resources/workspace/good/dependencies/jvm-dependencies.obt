@@ -1,0 +1,18 @@
+dependencies {
+  guava {
+    afs.google.guava { version = ${versions.guava}, variants.old { version = "20", reason = "Old users" } }
+    maven."com.google.guava".guava.version = ${versions.guava}
+  }
+  multi {
+    afs.acme.multi.version = "1"
+    maven."com.example".multi-core.version = "1"
+    ivyConfigurations {
+      api.maven."com.example".multi-api.version = "1"
+      full { extends = ["api"], maven."com.example".multi-extra.version = "1" }
+    }
+  }
+  scalatest { scala = true, noAfs = true, maven."org.scalatest".scalatest.version = "3.2.19" }
+}
+excludes = [ { group = "com.example", name = "nope" } ]
+substitutions = [ { fromGroup = a, fromName = b, fromConfig = c, toGroup = d, toName = e } ]
+extraLibs.acme.extra.version = "7"

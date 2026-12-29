@@ -1,0 +1,5 @@
+main {
+  copyFiles = [ { from = a, fromExternal = "/b", into = c }, { from = a, into = b, speed = 1 } ]
+  postInstallApps = [ 3, { name = x, afterInstall = true, z = 1 } ]
+  forbiddenDependencies = [ {}, { dependencyId = a, dependencyRegex = b, isExternal = true }, { dependencyRegex = c }, { dependencyId = d, allowedIn.who = 1 } ]
+}

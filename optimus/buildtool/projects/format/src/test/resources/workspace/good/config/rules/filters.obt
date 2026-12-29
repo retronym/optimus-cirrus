@@ -1,0 +1,5 @@
+groups = [
+  { name = scala-files, file-paths = [".*\\.scala"] }
+  { name = core-scopes, in-scopes = ["acme.libs.core.main"] }
+]
+filters = [ { name = core-scala, all = [scala-files, core-scopes] }, { name = not-core, any = [scala-files], exclude = [core-scopes] } ]

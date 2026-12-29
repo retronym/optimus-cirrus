@@ -1,0 +1,1 @@
+main { cpp { toolchain = nope }, archive.type = rar }

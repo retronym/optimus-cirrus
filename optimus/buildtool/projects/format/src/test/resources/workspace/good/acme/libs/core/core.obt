@@ -1,0 +1,16 @@
+main {
+  open = true
+  compile { libs = ["google.guava", "ossscala.scala"], mavenLibs = ["org.slf4j.slf4j-api"] }
+  runtime.libs = ["acme.legacy.variant.next"]
+  hasMacros = true
+  native = [blas, mkl]
+  sourceExcludes = [".*Generated.*"]
+  javac.release = 17
+  scalac.warnings.overrides = ["nonfatal:optimus:5"]
+  jar.manifest { Built-By = acme, Main-Class = "acme.Main" }
+  generators {
+    proto { templates = ["proto", "/abs/proto"], files = ["a.proto"], includes = ".*", configuration { b = 2, a = one } }
+    second { type = avro, templates = [avro], excludes = "x" }
+  }
+}
+test { compile.scopes = [acme.libs.core.main], runtime.libs = [both] }
