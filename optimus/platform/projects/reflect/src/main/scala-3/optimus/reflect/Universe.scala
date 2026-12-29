@@ -162,6 +162,7 @@ object universe:
     def name: Name
     def isTerm = false; def isType = false; def isClass = false; def isMethod = false
     def isModule = false; def isModuleClass = false; def isConstructor = false
+    def isPackageClass: Boolean = sym != null && sym.isPackage
     def asTerm: TermSymbol = cast(classOf[TermSymbol], "a term")
     def asType: TypeSymbol = cast(classOf[TypeSymbol], "a type")
     def asClass: ClassSymbol = cast(classOf[ClassSymbol], "a class")
@@ -760,6 +761,17 @@ object universe:
   def appliedType(tycon: Type, args: Type*)(using DummyImplicit): Type = appliedType(tycon, args.toList)
   def appliedType(sym: Symbol, args: List[Type]): Type = appliedType(sym.asType.toType, args)
   def appliedType(sym: Symbol, args: Type*): Type = appliedType(sym.asType.toType, args.toList)
+  object internal:
+    def refinedType(parents: List[Type], owner: Symbol): Type =
+      val m = parents.head.mirror
+      Type(m.query(parents.map(_.asArg).collect { case t: tt.Type => t }.reduceLeft(tt.AndType(_, _))), m)
+    def thisType(sym: Symbol): Type = new ThisType(sym.mirror.nothing, sym, sym.mirror)
+    def singleType(pre: Type, sym: Symbol): Type =
+      val term = sym.sym.asTerm
+      Type(sym.mirror.query(if sym.isStatic then term.staticRef else tt.TermRef(pre.proper.get, term)), sym.mirror)
+    def typeRef(pre: Type, sym: Symbol, args: List[Type]): Type = pre.proper match
+      case Some(p) => appliedType(Type(pre.mirror.query(tt.TypeRef(p, sym.sym.asInstanceOf[ts.TypeSymbol])), pre.mirror), args)
+      case None => appliedType(sym, args)
   object definitions:
     private def d[A](f: tc.Context ?=> tastyquery.Definitions => A): A = defaultMirror.query(f(summon[tc.Context].defn))
     lazy val AnyClass: ClassSymbol = new ClassSymbol(d(_.AnyClass), defaultMirror)
