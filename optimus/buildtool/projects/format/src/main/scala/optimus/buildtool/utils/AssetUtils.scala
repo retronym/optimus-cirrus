@@ -372,11 +372,11 @@ object AssetUtils {
 
     try {
       var complete = false
-      do {
+      while (!complete) {
         val buffer = nextBuffer
         val readBytes = channel.read(buffer)
         complete = readBytes < buffer.capacity
-      } while (!complete)
+      }
       val output = ByteBuffer.allocate(buffers.map(_.position()).sum)
       buffers.foreach { b =>
         if (b.position() > 0) {
