@@ -13,10 +13,15 @@ object CheckLoom:
       ups(owner).exists(_.methods.asScala.exists(q => (q.name == m + "$queued" || q.name == clean(owner, m) + "$queued") && Type.getArgumentTypes(q.desc).sameElements(Type.getArgumentTypes(d))))
     var calls, bad, lambdas = 0
     // Mirror classes only hold forwarders for a module, and foo$ is the static form of a trait method foo.
+    def metadata(c: ClassNode) = Option(c.invisibleAnnotations).toList.flatMap(_.asScala).filter(_.desc == "Lopt/loom;")
+      .flatMap(a => Option(a.values).toList.flatMap(_.asScala.grouped(2).map(x => x(0).toString -> x(1).asInstanceOf[java.util.List[Any]].asScala.toList))).toMap
+    def listedNodes(c: ClassNode) =
+      var owner = ""; metadata(c).getOrElse("nodes", Nil).map(_.toString).flatMap(s => if s.contains('/') then { owner = s; Nil } else List(owner -> s)).toSet
+    // The agent queues every call that is listed, which gives invalid bytecode for one that leaves no value.
+    for c <- classes.values; listed = listedNodes(c); m <- c.methods.asScala; case i: MethodInsnNode <- m.instructions.iterator.asScala
+      if Type.getReturnType(i.desc) == Type.VOID_TYPE && listed((i.owner, i.name)) do { bad += 1; println(s"  ${c.name}.${m.name}: @loom lists ${i.name}, which returns no value") }
     for c <- classes.values if !classes.contains(c.name + "$") do
-      val anns = Option(c.invisibleAnnotations).toList.flatMap(_.asScala).filter(_.desc == "Lopt/loom;")
-      val kv = anns.flatMap(a => Option(a.values).toList.flatMap(_.asScala.grouped(2).map(x => x(0).toString -> x(1).asInstanceOf[java.util.List[Any]].asScala.toList))).toMap
-      var owner = ""; val listed = kv.getOrElse("nodes", Nil).map(_.toString).flatMap(s => if s.contains('/') then { owner = s; Nil } else List(owner -> s)).toSet
+      val kv = metadata(c); val listed = listedNodes(c)
       val used = (for m <- c.methods.asScala if !m.name.endsWith("$"); i <- m.instructions.iterator.asScala.collect { case i: MethodInsnNode => i } if !i.name.contains("inline$") && isNode(i.owner, i.name, i.desc) yield (i.owner, i.name)).toSet
       val own = c.methods.asScala.map(_.name).toSet
       calls += used.size

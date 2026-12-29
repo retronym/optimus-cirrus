@@ -17,6 +17,12 @@ import opt.Api._
 }
 object Other { def n = 7 }
 
+// The agent has nothing to wait for where a node returns no value, so @loom must not list these calls.
+@entityA class NoValue(x: Int) {
+  @nodeA def check(i: Int): Unit = if (i > x) sys.error("too big")
+  @nodeA def twice(i: Int): Int = { check(i); check(i + 1); i * 2 }
+}
+
 @entityA class Over {
   @nodeA def f(i: Int): String = "int" + i
   @nodeA def f(s: String): String = "str" + s

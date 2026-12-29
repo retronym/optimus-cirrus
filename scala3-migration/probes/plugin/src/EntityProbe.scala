@@ -750,7 +750,9 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
               val m = s.symbol
               // Calls to inline accessors are left out, so they run one after another. The agent drops the class prefix from a
               // name before it adds $queued. Without the prefix, accessors of a class and its subclass could clash.
-              val isCall = isLibraryNode(m) || atPhase(ctx.base.typerPhase.next)(isDirect(m) && (!isAsync(m) || m.name.is(DefaultGetterName))) || isSuperAccessor(m)
+              // As on 2.13, a node that returns Unit isn't listed: the agent can't queue a call that leaves no value.
+              val isCall = !m.info.finalResultType.isRef(defn.UnitClass) &&
+                (isLibraryNode(m) || atPhase(ctx.base.typerPhase.next)(isDirect(m) && (!isAsync(m) || m.name.is(DefaultGetterName))) || isSuperAccessor(m))
               if !isCall then (if m.is(Method) then others += ((bin(recv), m.name.mangledString)))
               else
                 nodes += ((bin(recv), m.name.mangledString))
