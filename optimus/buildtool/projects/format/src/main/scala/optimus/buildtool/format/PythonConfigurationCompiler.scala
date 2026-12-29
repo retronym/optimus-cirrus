@@ -84,7 +84,7 @@ object PythonConfigurationCompiler {
             .getList(LibsKey)
             .asScala
             .toSet
-            .flatMap { configValue: ConfigValue =>
+            .flatMap { (configValue: ConfigValue) =>
               resolveLibrary(configValue, moduleType)
             }
         else Set()

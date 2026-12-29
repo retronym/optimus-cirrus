@@ -1077,7 +1077,7 @@ class Compiler(
       installOverride: Option[Path],
       typedRunConfs: Seq[ResolvedRunConfCompilingState]
   ): Unit = {
-    typedRunConfs.foreach { conf: ResolvedRunConfCompilingState =>
+    typedRunConfs.foreach { (conf: ResolvedRunConfCompilingState) =>
       scopeDependentReferences.resolve(conf, installOverride)
       dtcSupport.apply(conf)
       testSuitesSupport.apply(conf)
