@@ -166,7 +166,7 @@
 <div class="s3">
   <header>
     <h1 class="s3-title" id="top">Optimus can move to Scala 3, once reflection and incremental builds are fixed</h1>
-    <p class="s3-lede">All modules from the bottom up to the example programs now build on Scala 3, apart from code the public export can't compile. Queries and entities stored in a DAL give the same results from both compilers, and all 46 example runs print the same. Runtime reflection must go before any process can start on the new library, and Scala 3 incremental builds are not yet safe for a large monorepo.</p>
+    <p class="s3-lede">All modules from the bottom up to the example programs now build on Scala 3, apart from code the public export can't compile. Queries and entities stored in a DAL give the same results from both compilers, and all 46 example runs print the same. Code here now reflects through a shim that works on both compilers; code in the monorepo still has to move to it before its processes can start on the new library. Scala 3 incremental builds are not yet safe for a large monorepo.</p>
   </header>
   <section class="s3-card" id="status" data-embeddable>
     <h2 class="s3-h">Where we are</h2>
@@ -224,7 +224,7 @@
       <section class="s3-page" id="reflection" hidden>
         <div class="s3-card" id="shim" data-embeddable>
           <h2 class="s3-h">Old reflection code keeps its source and changes its imports</h2>
-          <p class="s3-lede">scala-reflect crashes on the current Scala 3 library. The shim offers the part of its API that Optimus uses, on both compilers. core uses it on both compilers. The other modules come next.</p>
+          <p class="s3-lede">scala-reflect crashes on the current Scala 3 library. The shim offers the part of its API that Optimus uses, on both compilers. Every module in this repo now uses it. The monorepo's own imports come next.</p>
           <div class="s3-fork">
             <div class="s3-part"><b>Code that reflects</b><code class="s3-cmd">import optimus.reflect.universe._
 
@@ -337,7 +337,7 @@ mirror.classSymbol(c).toType
     <p class="s3-muted">Compiled with 3.9.0 in migration mode. The second count is after porting each module in the probes, with its macros.</p>
     <div class="s3-legend"><span><i class="s3-key s3-key-a"></i>Before</span><span><i class="s3-key s3-key-b"></i>Ported</span></div>
     <div class="s3-chart" data-draw="modules-chart" data-source="modules"></div>
-    <p class="s3-muted">All of these modules now compile through every phase. The first count comes from typechecking against dependencies built by 2.13, except for priql, where it is the first build on the Scala 3 core.</p>
+    <p class="s3-muted">All of these modules now compile through every phase, and so do the eight dal, platform and profiler modules above them and the example programs, which had no count before porting. The first count comes from typechecking against dependencies built by 2.13, except for priql, where it is the first build on the Scala 3 core.</p>
   </section>
 
 
@@ -556,7 +556,7 @@ dash.draw('now', (box) => {
   const steps = g.data.filter((r) => r.kind === 'step'), log = g.data.filter((r) => r.kind === 'log');
   const when = (s) => { const d = new Date(s), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); return el('time', '', t); };
   const last = log.length ? new Date(log[0].at).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : '';
-  box.replaceChildren(...(steps.length ? [stepLine('Working on now' + (last ? ', updated ' + last : ''), steps)] : []),
+  box.replaceChildren(...(steps.length ? [stepLine((steps.some((r) => STATES[r.state] === 'In progress') ? 'Working on now' : 'Latest work, nothing in progress') + (last ? ', updated ' + last : ''), steps)] : []),
     el('ul', 's3-log', ...log.slice(0, 4).map((r) => el('li', '', when(r.at), el('span', '', r.note)))));
 });
 dash.draw('timeline', (box) => {

@@ -124,7 +124,7 @@ Flags, parents and children already come from the metadata files. Reflection add
 
 A `ClassDesc` covers these if annotation arguments are recorded with the defaults filled in. The list has to hold what the schema counts as a field, which includes `@key` defs that aren't stored.
 
-One thing to decide first: the code's comment says that `@indexed` and `@projected` defs count as fields too, but they are left out. The test for them comes after a case that already matches every method. The round trip shows this on both compilers: the schema of `Deal` has no `byMoney`. A record can keep that or put it right.
+The schema lists stored vals and `@key` defs. Other defs are left out, even if they are `@indexed` or `@projected`, and `SchemaFieldsTest` keeps it that way. A record has to do the same.
 
 **Both compilers:** the order of fields changes. Today it is the order of `members`, which on Scala 3 is lost for classes built by 2.13. The record would keep source order everywhere.
 

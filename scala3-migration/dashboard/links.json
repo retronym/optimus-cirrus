@@ -1,5 +1,13 @@
 [
 {
+"source": "display",
+"target": "f-display"
+},
+{
+"source": "display",
+"target": "f-accessors"
+},
+{
 "source": "plugin",
 "target": "f-plugin"
 },
@@ -142,6 +150,10 @@
 {
 "source": "platformfull",
 "target": "f-valuecompanion"
+},
+{
+"source": "dalroundtrip",
+"target": "f-aliasannot"
 },
 {
 "source": "dalroundtrip",
@@ -1060,6 +1072,18 @@
 "target": "r-reflect"
 },
 {
+"source": "f-aliasannot",
+"target": "r-behaviour"
+},
+{
+"source": "f-aliasannot",
+"target": "w-lints"
+},
+{
+"source": "f-aliasannot",
+"target": "w-plugin"
+},
+{
 "source": "f-order",
 "target": "r-facade"
 },
@@ -1180,6 +1204,10 @@
 "target": "w-facade"
 },
 {
+"source": "r-reflect",
+"target": "w-imports"
+},
+{
 "source": "r-mixed",
 "target": "w-golden"
 },
@@ -1257,11 +1285,7 @@
 },
 {
 "source": "d-reflect",
-"target": "w-facade"
-},
-{
-"source": "d-reflect",
-"target": "w-jackson"
+"target": "w-inventory"
 },
 {
 "source": "d-given",

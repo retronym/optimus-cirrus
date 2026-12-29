@@ -94,8 +94,8 @@
   "kind": "Won't compile or start",
   "construct": "scala.reflect.runtime, TypeTag, ToolBox",
   "problem": "Crashes on the Scala 3.8+ library",
-  "found_by": "New 20404: 178 hits in 23 files",
-  "fix": "Compile-time type descriptor, ClassTag or Java reflection"
+  "found_by": "New 20404: 178 hits in 23 files before the move to the shim",
+  "fix": "Import the reflection shim. Then a compile-time descriptor, ClassTag or Java reflection where it pays"
  },
  {
   "kind": "Won't compile or start",
@@ -327,5 +327,12 @@
   "problem": "The object finds itself when it looks for the manifest",
   "found_by": "Not covered; one in the examples",
   "fix": "Make the member non-implicit"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "type a = b @getter, an alias that says where an annotation goes",
+  "problem": "Scala 3 ignores the @getter in the alias, so reflection does not find the annotation on the member",
+  "found_by": "Not covered; three aliases in platform and one in core, found by a schema test",
+  "fix": "Put @getter on the annotation class. A Java annotation can't have it, so there the plugin does it"
  }
 ]

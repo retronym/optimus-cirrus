@@ -53,14 +53,14 @@ Some problems appear only after typechecking, so a typecheck is not enough to ca
 - **Overriding and erased signatures** are checked later: three classes failed there.
 - **javac rejects one class file.** Scala 3 writes an undeclared type variable into the signature of a method that takes a value class with a wildcard argument, `G[_]`. 3.10.1 does the same.
 
-Not shown: distribution, and OBT's own tests. The Scala 3 partial-function macro does not yet reject handlers for exceptions that aren't referentially transparent, which 2.13 reports as error 71002.
+Not shown: distribution, and OBT's own tests.
 
 ### The dal, platform and profiler modules build on Scala 3, and entities survive the DAL
 
 `probes/platform-full` takes all eight modules (129,000 lines) through every Scala 3 phase with `-Ycheck:all`. The public export lacks libraries and generated classes that they use, so code that 2.13 can't compile is cut from both builds: 9,776 lines, mostly protobuf conversions in `dal_core`. That part is unmeasured.
 
-- The rest needed edits in the repo's own files, which 2.13 also accepts. Macros, and the few classes that drive the Scala 2 compiler or REPL, have a definition in `scala-2.13/` and one in `scala-3/`. Three files still change on the way, and all three wait for the reflection library.
-- **Entities go to the DAL and come back the same.** The real resolver, picklers and serializers write entities and events to an in-memory server and read them again. What is stored is identical, and so are the queries sent, when references load, and lookups by key and index. `copyUnique`, `DAL.modify`, back references and tweakable functions also match: 66 of 66 results. Queries built by macros are barely covered: one index lookup and one rejected table scan.
+- The rest needed edits in the repo's own files, which 2.13 also accepts. Macros, and the few classes that drive the Scala 2 compiler or REPL, have a definition in `scala-2.13/` and one in `scala-3/`. The probe's build script still replaces one call in one file for Scala 3.
+- **Entities go to the DAL and come back the same.** The real resolver, picklers and serializers write entities and events to an in-memory server and read them again. What is stored is identical, and so are the queries sent, when references load, and lookups by key and index. `copyUnique`, `DAL.modify`, back references and tweakable functions also match: 89 of 89 results. Queries built by macros are barely covered: one index lookup and one rejected table scan.
 - A stored entity's fields and methods have the names and types that 2.13 gives them, which the pickler depends on. The one difference is intended: a val inherited from a trait gets a real field, where 2.13 keeps it in a node.
 - Of 208 property infos in the eight modules and `priql`, 206 have the same class and flags as on 2.13. The other two have types that depend on a parameter, for which the plugin uses the general class.
 
@@ -218,6 +218,7 @@ Not shown: `reactive` is missing from the export, so the talk runs on a small st
 - A contravariant implicit resolves to the most specific instance instead of the most general. `-Xsource:3-cross` gives 2.13 the new behaviour. It does not cover the type that Scala 3 infers for such an implicit's own type parameter, which can become `Any`.
 - Computed `serialVersionUID`s, and the field names in Java-serialized data. See below.
 - Names of lambdas and lazy val fields, and the order of declared fields.
+- An alias such as `type projected = _projected @getter` no longer puts its annotation on the getter. Scala 3 heeds `@getter` only where it is written out, so reflection misses the annotation. The Scala 3 plugin handles the aliases of Optimus; aliases in user code need the lint.
 
 Running 2.13 classes on the 3.9 library changed nothing, so these come from the compiler.
 
@@ -305,7 +306,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Fix the `IterableLike` family in `scala_compat`.
 - Decide the `given` spelling.
 
-### 2. Replace runtime reflection, on 2.13: TODO
+### 2. Replace runtime reflection, on 2.13: STARTED
 
 - DONE: today's stored and transmitted names are recorded as golden files. The tests have not run under OBT.
 - Take an inventory in the monorepo, by running tests and applications with `-Doptimus.monitor.scalaReflection=<directory>`. The entity agent then counts every call to `scala-reflect` in the classes that are loaded, libraries included, and each process writes a CSV file on exit. Calls whose type is known at compile time are listed apart, because a descriptor can replace them. Three limits:
@@ -314,14 +315,13 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
   - `RuntimeMirror.moduleByName` tries Java reflection first, and only its fallback counts.
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design. For 74 types on 2.13, a descriptor made by a macro gave the same registered types, pickler keys and manifests as reflection does.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables, through an annotation in the class file.
-- Decide whether the DAL schema should list `@indexed` and `@projected` defs. The code means to, but leaves them out on both compilers.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
 - DONE: the reflection shim is a module, every module here uses it on both compilers, and it is safe to use from several threads.
 - Move the monorepo's imports to the shim. Lint 20404 finds them.
 - Upgrade Jackson, and compare its JSON output on both compilers.
 - Delete the unused ToolBox paths. The REPL can stay on 2.13 for longer.
 
-### 3. Build: TODO
+### 3. Build: compiler fixes STARTED, OBT TODO
 
 - OBT builds a module for both versions, with `scala-2.13/` and `scala-3/` folders and an allowlist of modules that must pass on 3.
 - Every shared module is built twice. 2.13 can read Scala 3 output only up to 3.7, so a 2.13 module cannot depend on a 3.9 one.
@@ -332,7 +332,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Compare incremental output with a clean build after random edits, in CI, for both compilers.
 - Each version gets its own third-party classpath. Audit libraries without a `_3` artifact; `kafka` core is one.
 
-### 4. Macros: STARTED (prototypes)
+### 4. Macros: STARTED
 
 151 definitions in 29 files. Keep the signature the same in both version folders and put only the implementation behind the split.
 

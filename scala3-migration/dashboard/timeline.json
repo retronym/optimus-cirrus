@@ -66,7 +66,7 @@
   "row": "Spike: can it work?",
   "step": "Stored entities",
   "state": "Done",
-  "note": "78 of 78 DAL results match",
+  "note": "89 of 89 DAL results match",
   "item": "dalroundtrip"
  },
  {
@@ -87,21 +87,21 @@
   "row": "Migration: the real work",
   "step": "2. Replace reflection",
   "state": "Started",
-  "note": "Shim and golden files",
+  "note": "Shim done, descriptors designed",
   "item": "w-facade"
  },
  {
   "row": "Migration: the real work",
   "step": "3. Build",
-  "state": "To do",
-  "note": "Both versions in OBT",
+  "state": "Started",
+  "note": "Compiler fixes; OBT to do",
   "item": "w-obt"
  },
  {
   "row": "Migration: the real work",
   "step": "4. Macros",
   "state": "Started",
-  "note": "In every module",
+  "note": "145 of 151, in every module",
   "item": "w-macros"
  },
  {

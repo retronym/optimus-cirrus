@@ -61,7 +61,7 @@
   "share": 9,
   "when": "On 2.13 now",
   "basis": "About 30 files here reflect on a runtime class or value, such as JSON and picklers. Monorepo count unknown",
-  "action": "Log every use in production, then replace each kind. A source-compatible library can cover the long tail"
+  "action": "Count uses with the agent, move imports to the shim, then replace each kind where it pays"
  },
  {
   "group": "Won't compile",
@@ -76,23 +76,23 @@
   "factor": "Entity plugin",
   "share": 8,
   "when": "With the Scala 3 build",
-  "basis": "Probes pass, but about 10,000 lines need porting",
-  "action": "Start with one real entity"
+  "basis": "The port covers entities, the DAL, automatic async and the checks that stop wrong results. Staging, coding standards and the monorepo's own uses are left",
+  "action": "Try it on a real monorepo module"
  },
  {
   "group": "Platform port",
   "factor": "Platform macros and PriQL",
   "share": 5,
   "when": "With the Scala 3 build",
-  "basis": "104 macro definitions; the main kinds are prototyped",
-  "action": "Keep signatures, add a second version"
+  "basis": "145 of 151 macro definitions have a Scala 3 version; queries give the same results",
+  "action": "Run the rest, then queries on a real DAL"
  },
  {
   "group": "Platform port",
   "factor": "Platform reflection",
   "share": 4,
   "when": "On 2.13 now",
-  "basis": "Used by core for properties, pickling and embeddables",
+  "basis": "Every module here uses the shim on both compilers. Descriptors for the heaviest classes are designed",
   "action": "Compile-time type descriptor"
  },
  {
@@ -108,7 +108,7 @@
   "factor": "Libraries without Scala 3",
   "share": 6,
   "when": "With the Scala 3 build",
-  "basis": "Not audited beyond core",
+  "basis": "One is known, Kafka core. The monorepo's class path is not audited",
   "action": "Audit early, isolate or replace"
  },
  {
