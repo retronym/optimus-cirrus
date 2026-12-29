@@ -8,6 +8,8 @@ Most of the work happens on 2.13, before Scala 3 is involved. Changes made there
 
 Compile the module on 2.13, unchanged, with the options that production uses. Everything the module depends on must already build on both compilers.
 
+Fetch missing libraries rather than leaving out the code that uses them. In the buildtool, cutting that code first also cut what the main test needed.
+
 **Check:** 2.13 compiles without errors. Whatever has to be left out is listed, with the reason.
 
 ## 1. Pin the behaviour
@@ -15,6 +17,8 @@ Compile the module on 2.13, unchanged, with the options that production uses. Ev
 Run the module's tests on 2.13. Where coverage is thin, add tests that record what the code does today: parsed and printed forms, orderings, hashes, error messages, stored or transmitted bytes. Do this before any edit, or the tests record the edits too.
 
 Prefer a few integration tests that push real input through the whole module to many tests of single classes. They reach more of the code that can change silently, and need little work to run on both compilers.
+
+For an application, start at least one test from its real `main`. Parsing the command line is code too, and in the buildtool it was the first thing to fail on Scala 3.
 
 Write them so that both compilers can compile them, and print results to a file that can be compared. A test that only passes or fails hides a difference that nobody thought to assert.
 
@@ -49,6 +53,10 @@ Prefer one source that both compilers accept. Use `scala-2.13/` and `scala-3/` f
 **Check:** both compilers finish, `LinkCheck` finds no broken references, and 2.13 still gives the results of step 1.
 
 ## 4. Compare behaviour
+
+Do this as soon as step 3 passes. A module without compile errors can still fail to start: `app` of the buildtool did so four times.
+
+For modules with nodes, first load every class with the agent and look for errors that it prints. That takes seconds (`probes/obt/load_app.py`) and finds methods that the test doesn't reach.
 
 Run the tests of step 1 on Scala 3 and compare the results with those of 2.13. For modules with entities, also compare the property infos (`InfoCheck`).
 
