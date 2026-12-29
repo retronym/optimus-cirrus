@@ -29,7 +29,7 @@
  },
  {
   "row": "Spike: can it work?",
-  "step": "Reflection shim",
+  "step": "Cross-version reflection",
   "state": "Done",
   "note": "2,646 of 2,747 classes match",
   "item": "facade-scale"
@@ -94,7 +94,7 @@
   "row": "Migration: the real work",
   "step": "2. Replace reflection",
   "state": "Started",
-  "note": "Shim done, storage needs no reflection",
+  "note": "One API for both compilers, and storage needs no reflection",
   "item": "w-facade"
  },
  {

@@ -1,8 +1,8 @@
 # Type descriptors for pickling, versioning and the DAL schema
 
-Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on the reflection shim. All four steps are done, except for the field lists of the DAL schema: storing and reading an entity on 2.13 or Scala 3 no longer needs reflection.
+Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on cross-version reflection (`optimus.reflect`). All four steps are done, except for the field lists of the DAL schema: storing and reading an entity on 2.13 or Scala 3 no longer needs reflection.
 
-**The proposal:** one small descriptor of a type, and one record per stored class that lists its members with their descriptors. The entity plugin writes the record into the class file as a Java annotation. Storing data, and working out shapes for versioning, then need no Scala reflection for classes that carry the record. Code that takes any class, or hands out reflection types, stays on the shim.
+**The proposal:** one small descriptor of a type, and one record per stored class that lists its members with their descriptors. The entity plugin writes the record into the class file as a Java annotation. Storing data, and working out shapes for versioning, then need no Scala reflection for classes that carry the record. Code that takes any class, or hands out reflection types, stays on `optimus.reflect`.
 
 ## Who uses the five classes
 
@@ -79,11 +79,11 @@ For code that names its type, such as `picklerOf[T]`, a macro makes the `TypeDes
 | A `Manifest` | Built from the descriptor |
 | Constructor parameters of an embeddable, with `T` replaced in `Box[T]` | The members of its `ClassDesc`. `parameter(index)` is replaced from the arguments |
 | The encoded short name that is stored as `_tag` | Derived from the class, and compared with the golden files |
-| A companion | Java reflection first, as now. The fallback for embeddables inside a class or trait stays on the shim |
+| A companion | Java reflection first, as now. The fallback for embeddables inside a class or trait stays on `optimus.reflect` |
 
 **Both compilers:** the registry, factories and embeddable picklers are shared source, and work on descriptors on both.
 
-**Stays on the shim:** types that a program builds at run time (`picklerOfAppliedType`), and custom picklers that ask for a `Type`.
+**Stays on `optimus.reflect`:** types that a program builds at run time (`picklerOfAppliedType`), and custom picklers that ask for a `Type`.
 
 **Callers notice** two public signatures, but the same source compiles:
 
@@ -100,7 +100,7 @@ An entity can't be recognised at run time by `@entity`, which is dropped from th
 
 On 2.13 the versioning macros also need the answer while compiling, to check transformers. `VersioningUtilsBase` stays for them until 2.13 is dropped. A test over the golden types has to hold the two copies together.
 
-**Stays on the shim:** nothing.
+**Stays on `optimus.reflect`:** nothing.
 
 **Callers notice** nothing. The registered types are stored, so the golden files must not change.
 
@@ -112,7 +112,7 @@ With a `ClassDesc`, the plugin records each stored property once, under its real
 
 **Both compilers:** both plugins must record the same members. This is the main risk. Without the plugin's `@stored` marks, Scala 3 gave every entity an empty shape and no error. A stored class without a record should be an error, not an empty shape.
 
-**Stays on the shim:** `getFieldType`, which returns a `Type`. Nothing in this repo calls it from outside.
+**Stays on `optimus.reflect`:** `getFieldType`, which returns a `Type`. Nothing in this repo calls it from outside.
 
 **Callers notice** nothing if they use `shapeOf` or `getRegisteredFieldType`. Generic parents need care: a field of type `T` declared in a generic entity is not resolved for the subclass today, and stored names may depend on that.
 
@@ -126,9 +126,9 @@ The schema lists stored vals and `@key` defs. Other defs are left out, even if t
 
 **Both compilers:** the order of fields changes. Today it is the order of `members`, which on Scala 3 is not available for classes built by 2.13. The record would keep source order everywhere.
 
-**Stays on the shim:** `TypeClassInfo`, the sibling for all other types. It accepts any class, including ones the plugin never saw.
+**Stays on `optimus.reflect`:** `TypeClassInfo`, the sibling for all other types. It accepts any class, including ones the plugin never saw.
 
-**Callers notice** the most here. `ClassInfo.classSymbol`, `AnnotationInfo.a`, `AnnotationInfo.isType(tpe)` and `SymbolFieldInfo` expose symbols, types and trees. They can stay as lazy values on the shim, so that callers who don't use them don't load it. `isType[A]` with a `ClassTag` can stand beside `isType(typeOf[A])`.
+**Callers notice** the most here. `ClassInfo.classSymbol`, `AnnotationInfo.a`, `AnnotationInfo.isType(tpe)` and `SymbolFieldInfo` expose symbols, types and trees. They can stay as lazy values on `optimus.reflect`, so that callers who don't use them don't load it. `isType[A]` with a `ClassTag` can stand beside `isType(typeOf[A])`.
 
 ### `ReflectionHelper`
 
@@ -137,13 +137,13 @@ Two halves:
 | Part | Outcome |
 |---|---|
 | `isKey`, `isIndexed`, `isProjected`, annotation arguments, `typeString` | Answered by the descriptor for stored classes. Finding default arguments by calling the annotation's companion goes away |
-| `candidateMembersFor`, `reflectValue`, `reflectValueOrException`, `mirror`, `getClassSymbolFromName` | Take or return symbols, for any class. Stay on the shim |
+| `candidateMembersFor`, `reflectValue`, `reflectValueOrException`, `mirror`, `getClassSymbolFromName` | Take or return symbols, for any class. Stay on `optimus.reflect` |
 
 **Both compilers:** the second half compiles on both but wasn't run by any test here, because nothing in this repo calls it. A comment names a monorepo project with a similar helper, so callers are likely there.
 
 **Callers notice** nothing.
 
-## What is left on the shim
+## What is left on `optimus.reflect`
 
 - Types built at run time, and custom picklers that ask for a `Type`
 - Any class the entity plugin didn't compile: `TypeClassInfo`, `candidateMembersFor`, `reflectValue`
@@ -192,7 +192,7 @@ parts s scala.collection.immutable.Map[java.lang.String,scala.Option[Leg]]
 - **The record names its own class** where that is more than the name of the class file: for nested classes, objects and generic classes. Without it, a lookup that starts from a class would need reflection to find the stored name.
 - **Generic embeddables work.** A type parameter is recorded by its index and its bounds, and `instantiate` replaces it. The result equals the constructor types that reflection gives for `Pair[Int, String]`.
 - **Class files grow by about 5%** for the classes that have a record, 320 bytes each on average. One record takes about 20 microseconds to read. Nothing that is stored or sent changes.
-- **Only some annotations are recorded:** `@stored`, `@entity`, `@event` and `@embeddable` on the class, and `@key`, `@indexed`, `@projected` and `@stored(childToParent = true)` on members, with boolean and integer arguments. A schema client that looks for other annotations still needs the shim.
+- **Only some annotations are recorded:** `@stored`, `@entity`, `@event` and `@embeddable` on the class, and `@key`, `@indexed`, `@projected` and `@stored(childToParent = true)` on members, with boolean and integer arguments. A schema client that looks for other annotations still needs `optimus.reflect`.
 - **A `@backed` def is recorded under its own name.** The schema and the stored entity have the property `backed$name` instead, which both plugins add for the tweaked value. A reader of the record has to derive that name.
 
 The test classes exposed two faults in the Scala 3 plugin, both fixed. A stored `val held: T` in a generic entity was loaded lazily, as if `T` were an entity, and a subclass with `val held: Int` was rejected. An `@event` inside an object was accepted, which 2.13 rejects.
@@ -209,7 +209,7 @@ The test classes exposed two faults in the Scala 3 plugin, both fixed. A stored 
 
 Two uses of reflection had nothing to do with types. `RuntimeMirror` started reflection even for an object that Java can find, and the companion of an embeddable used it to find the primary constructor. Java now answers both, unless the class has several constructors.
 
-**Left on the shim: the field lists of the schema.** `ClassInfo` takes names and the `projected` and `contained` flags from the record, but `fields()` still uses reflection. A field hands out the type, symbols and annotation trees, and the record has neither its visibility nor annotations other than the storage ones. The order of the fields would also change, which callers can see. Nothing in this repo calls it outside tests.
+**Left on `optimus.reflect`: the field lists of the schema.** `ClassInfo` takes names and the `projected` and `contained` flags from the record, but `fields()` still uses reflection. A field hands out the type, symbols and annotation trees, and the record has neither its visibility nor annotations other than the storage ones. The order of the fields would also change, which callers can see. Nothing in this repo calls it outside tests.
 
 ### Custom pickling and the order of use
 

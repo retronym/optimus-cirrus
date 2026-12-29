@@ -39,7 +39,7 @@ Not shown: F-bounded entities and Metals.
 
 ### `core` and everything below it build and run on Scala 3
 
-`probes/core3` compiles all of `core` with 3.9.0, through every phase: 417 Scala and 169 Java files, from the repo's own sources. 2.13 still builds the same sources. No `scala-reflect` is on the class path when it runs; the reflection shim takes its place. This is the first run of the shim, the ported macros, the plugin and the loom agent together.
+`probes/core3` compiles all of `core` with 3.9.0, through every phase: 417 Scala and 169 Java files, from the repo's own sources. 2.13 still builds the same sources. No `scala-reflect` is on the class path when it runs; cross-version reflection (`optimus.reflect`) takes its place. This is the first run of that module, the ported macros, the plugin and the loom agent together.
 
 - All 13 modules below `core` compile on Scala 3 too, so nothing on the class path is Scala built by 2.13. They needed edits in 11 files, mostly result types on implicits.
 - The unchanged `SimpleCalcs` entity gives the same 25 results on an all-2.13 and an all-Scala 3 stack.
@@ -136,24 +136,24 @@ Java reflection gave the same answers on both compilers for every case tried, in
 
 Jackson's Scala module uses Java reflection too, but two things change. Version 2.17.2 can't write an `Enumeration` value on the Scala 3 library, even from 2.13 classes, because a private field was renamed; 2.23.1 can. Writing a bare case object gives `{}` on 2.13 and an error on Scala 3, with either version.
 
-**A reflection shim takes `scala-reflect` out of the way.** The module `optimus.platform.reflect` is source-compatible with the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it is `scala-reflect` under another name, so types from the two are interchangeable; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. Every module imports it on both compilers, except files that only 2.13 compiles. On 2.13 that changed no signature, and in the bytecode only where the reflection universe is fetched from, so code compiled earlier still links. `probes/reflect-facade` compares the two sides. The four DAL schema files that hold `ClassInfo` compile against it once two lines that Scala 3 rejects for other reasons are changed.
+**Cross-version reflection takes `scala-reflect` out of the way.** The module `optimus.platform.reflect` is source-compatible with the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it is `scala-reflect` under another name, so types from the two are interchangeable; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. Every module imports it on both compilers, except files that only 2.13 compiles. On 2.13 that changed no signature, and in the bytecode only where the reflection universe is fetched from, so code compiled earlier still links. `probes/reflect-facade` compares the two sides. The four DAL schema files that hold `ClassInfo` compile against it once two lines that Scala 3 rejects for other reasons are changed.
 
 - 345 of 349 answers about the test classes match 2.13. Three of the four that differ are a type parameter's name in one label and a refinement type shown as its first parent. The fourth is the set of `Product` methods on a case class.
-- Of 333 answers from operations the schema code doesn't use, such as `baseType`, `reflectMethod` and `asSeenFrom`, 312 match. Most of the rest are aliases that Scala 3 resolves before they reach the shim, parents added by the 3.9 library, and specialised classes.
+- Of 333 answers from operations the schema code doesn't use, such as `baseType`, `reflectMethod` and `asSeenFrom`, 312 match. Most of the rest are aliases that Scala 3 resolves before they reach `optimus.reflect`, parents added by the 3.9 library, and specialised classes.
 - For the 2,747 classes of `core`, built by 2.13, 2,646 give the same list of members as `scala-reflect`. The other 101 all have a known cause:
-  - 35 are classes the compiler made, with no Scala signature. The shim can't list their members and says so. This is its only real gap here.
+  - 35 are classes the compiler made, with no Scala signature. `optimus.reflect` can't list their members and says so. This is its only real gap here.
   - In at least 42, `scala-reflect` has the odd answer: it lists Java bridge methods, omits Java constructors that aren't public, or misnames inner classes.
   - 3 fail only in `scala-reflect`. The rest are printed names and a parent added by the 3.9 library.
-- `core` built by Scala 3 runs on the shim, in `probes/core3`.
+- `core` built by Scala 3 runs on `optimus.reflect`, in `probes/core3`.
 - Starting takes about half a second, as with `scala-reflect`. Reading all of `core` adds about 110 MB of heap, against 40 MB.
 - Field order is lost for classes built by 2.13, because `tasty-query` keeps their members in a hash map. Classes built by Scala 3 keep it.
-- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. The fix is proposed upstream in [scalacenter/tasty-query PR 484](https://github.com/scalacenter/tasty-query/pull/484). Until a release has it, the shim runs one query at a time, under a lock that all mirrors share, as `scala-reflect` does. In `probes/reflect-facade/run-shim-race.sh`, eight threads got wrong answers in 28 of 114 rounds without the lock and in none of 63 with it. The lock costs nothing on one thread, but eight threads read all of `core` in 0.9 s, where they took 0.5 s without it.
+- `tasty-query` 1.9.0 is documented as thread-safe, but a class loaded by another thread at the wrong moment is reported missing: 72 of 1,204 rounds in a stress test, and 0 of 1,188 with a three-line fix. The fix is proposed upstream in [scalacenter/tasty-query PR 484](https://github.com/scalacenter/tasty-query/pull/484). Until a release has it, `optimus.reflect` runs one query at a time, under a lock that all mirrors share, as `scala-reflect` does. In `probes/reflect-facade/run-shim-race.sh`, eight threads got wrong answers in 28 of 114 rounds without the lock and in none of 63 with it. The lock costs nothing on one thread, but eight threads read all of `core` in 0.9 s, where they took 0.5 s without it.
 
 The DAL schema (`ClassInfo`) and the shapes registered for versioning (`TypeInfoRuntime`) find an entity's fields by annotations that the entity plugin adds, `@stored` and `@valAccessor`. Without them Scala 3 gave every entity an empty shape and a schema with only its keys, and no error. The Scala 3 plugin adds them now, and `probes/platform-full` compares both on the two compilers.
 
 `tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: members of compiler-made classes, and class loaders that don't list their URLs. `ToolBox` is out of scope.
 
-**The compiler itself could stand behind the shim, but `tasty-query` is the better backend.** On 2.13, `scala-reflect` is the compiler's own symbol table with locks around it, and the same works on Scala 3. `probes/reflect-dotc` has the shim on the 3.9.0 compiler, with the same public API, and passes the shim's tests.
+**The compiler itself could stand behind `optimus.reflect`, but `tasty-query` is the better backend.** On 2.13, `scala-reflect` is the compiler's own symbol table with locks around it, and the same works on Scala 3. `probes/reflect-dotc` has `optimus.reflect` on the 3.9.0 compiler, with the same public API, and passes the same tests.
 
 | | tasty-query | compiler |
 |---|---|---|
@@ -170,13 +170,13 @@ The DAL schema (`ClassInfo`) and the shapes registered for versioning (`TypeInfo
 
 The port stays useful as a second opinion on `tasty-query`, and as a fallback if that library is abandoned.
 
-What blocks the Scala 3 build is code that names `scala-reflect` directly. Once that code imports the shim, compile-time descriptors can follow one at a time. Stored types and picklers use them already; for other code the shim can stay.
+What blocks the Scala 3 build is code that names `scala-reflect` directly. Once that code imports `optimus.reflect`, compile-time descriptors can follow one at a time. Stored types and picklers use them already; for other code `optimus.reflect` can stay.
 
 Three things to know when moving code:
 
 - Code in a file with `package optimus` as its own clause, or that imports `optimus._`, can no longer write `reflect.ClassTag` for `scala.reflect.ClassTag`. It fails to compile. Nothing here does this.
 - A type tag names an inherited type through the object it belongs to, as 2.13 does, so `picklerOf[Day.Day]` finds the enumeration `Day`. Inside a local class it names the class that declares the type instead.
-- `currentMirror` uses the class loader of its caller on both compilers. On Scala 3 a type tag still uses the shim's loader, so with nested class loaders the shim must be in the same one as the classes it describes, or a child of it.
+- `currentMirror` uses the class loader of its caller on both compilers. On Scala 3 a type tag still uses `optimus.reflect`'s loader, so with nested class loaders `optimus.reflect` must be in the same one as the classes it describes, or a child of it.
 
 The files here that use runtime reflection, apart from tests:
 
@@ -196,7 +196,7 @@ The files here that use runtime reflection, apart from tests:
 - Most query methods became one-line `inline` definitions, where only the lambda goes through a macro. `map`, `on` and the default aggregation rules still need macros of their own.
 - **Equality on anonymous rows needs compiler internals.** The 2.13 macro adds `equals` and `hashCode` to a user's `new { }` row. The Scala 3 macro API can only add members to classes the macro itself creates.
 - **`priql` needs the entity plugin to compile.** Its classes implement abstract nodes. This found a bug in the prototype, now fixed: a node that implements a method without `override`.
-- **The first real use of the shim exposed an error that no test had shown.** `isAbstract` was false for every method, which broke every generated proxy class. The shim's test now compares the flags of 27,680 classes and members of `core`: 98% match, and none differ on `isAbstract`.
+- **The first real use of `optimus.reflect` exposed an error that no test had shown.** `isAbstract` was false for every method, which broke every generated proxy class. `optimus.reflect`'s test now compares the flags of 27,680 classes and members of `core`: 98% match, and none differ on `isAbstract`.
 
 - **Queries that call nodes run concurrently, as on 2.13.** A second test has 15 queries whose lambdas call nodes. A small plugin phase after inlining picks the node version of the query method. The same lambdas become nodes on both compilers, rows run at the same time, and the results match.
 - **The agent can skip a class without stopping the program.** The prototype plugin made no counterparts for `@async` methods, so the agent logged an error for each class with one and left it untransformed. The plugin is fixed, and the test scripts now fail on that message. Production should too.
@@ -333,8 +333,8 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design and four steps. DONE: all four, except the schema's field lists. Pickler lookup and registered field types use descriptors, a macro writes one where code names a type, and both plugins record each stored class. Picklers and versioning shapes read that record, so entities, events and embeddables are stored and read without reflection. Classes compiled before the plugins wrote records still use it. TODO: decide whether to move the schema's field lists, which would change their order.
 - DONE: make the descriptor reachable from a runtime `Class`, for stored entities, events and embeddables, through an annotation in the class file.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
-- DONE: the reflection shim is a module, every module here uses it on both compilers, and it is safe to use from several threads.
-- Move the monorepo's imports to the shim. Lint 20404 finds them.
+- DONE: cross-version reflection is a module, every module here uses it on both compilers, and it is safe to use from several threads.
+- Move the monorepo's imports to `optimus.reflect`. Lint 20404 finds them.
 - Upgrade Jackson, and compare its JSON output on both compilers.
 - Delete the unused ToolBox paths. The REPL can stay on 2.13 for longer.
 

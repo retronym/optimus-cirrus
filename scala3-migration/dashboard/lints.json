@@ -94,8 +94,8 @@
   "kind": "Won't compile or start",
   "construct": "scala.reflect.runtime, TypeTag, ToolBox",
   "problem": "Crashes on the Scala 3.8+ library",
-  "found_by": "New 20404: 178 hits in 23 files before the move to the shim",
-  "fix": "Import the reflection shim. Then a compile-time descriptor, ClassTag or Java reflection where it pays"
+  "found_by": "New 20404: 178 hits in 23 files before the move to optimus.reflect",
+  "fix": "Import optimus.reflect instead. Then a compile-time descriptor, ClassTag or Java reflection where it pays"
  },
  {
   "kind": "Won't compile or start",

@@ -65,7 +65,7 @@
  },
  {
   "kind": "step",
-  "step": "Reflection shim",
+  "step": "Cross-version reflection",
   "state": "Done",
   "note": "In every module, and safe to use from several threads",
   "item": "w-facade",
@@ -179,7 +179,7 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "Pickler lookup and registered field types now work from plain type descriptors, with the same answers as reflection on both compilers. The Scala 3 compiler was tried as the shim's backend: it works, but tasty-query stays",
+  "note": "Pickler lookup and registered field types now work from plain type descriptors, with the same answers as reflection on both compilers. The Scala 3 compiler was tried as the backend of cross-version reflection: it works, but tasty-query stays",
   "item": "",
   "at": "2026-12-29T04:03:56Z"
  },

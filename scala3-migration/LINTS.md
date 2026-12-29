@@ -78,7 +78,7 @@ A new lint should start as a warning with a count per module, become an error fo
 | Inherited method declared again without a body | Hides the concrete one, so `super.m` in a subclass fails | Not covered; 2 found | Delete the declaration |
 | `x.asInstanceOf[{ def m: T }].m` | Needs an import that 2.13 lacks | `-feature` lists structural calls | Java reflection |
 | `xs.minBy { case ... => n }` | Ambiguous `Ordering` when the result type is inferred | Not covered; one in `platform_profiler` | `minBy[Int]` |
-| `import u.{X => _}`, where `u` has no `X` | Error, even though the import only hides it | Not covered; needed for the reflection shim only | Delete the clause |
+| `import u.{X => _}`, where `u` has no `X` | Error, even though the import only hides it | Not covered; needed for `optimus.reflect` only | Delete the clause |
 | `BitSet.map` with a closure that calls nodes | Works. The 2.13 plugin fails with an internal error, as `AutoAsyncComponent` asks `BuildFrom` for `buildFromBitSetOps`, which is called `buildFromBitSet` | Internal error on 2.13 | `toSeq.map(...)`, or fix the name in the plugin |
 | `scala.tools.nsc.interpreter`, `ToolBox` | No Scala 3 counterpart with the same API | New 20404 for the toolbox | Decide per use. Here: the profiler's console and one test utility |
 
