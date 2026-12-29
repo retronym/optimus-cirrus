@@ -184,6 +184,10 @@
 "target": "f-privatesig"
 },
 {
+"source": "obt",
+"target": "f-obtplugin"
+},
+{
 "source": "examples",
 "target": "f-examples"
 },
@@ -858,6 +862,10 @@
 {
 "source": "f-obt",
 "target": "w-lints"
+},
+{
+"source": "f-obtplugin",
+"target": "w-plugin"
 },
 {
 "source": "f-privatesig",

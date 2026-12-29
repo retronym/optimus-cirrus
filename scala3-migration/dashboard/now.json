@@ -90,8 +90,8 @@
  {
   "kind": "step",
   "step": "Port OBT",
-  "state": "Started",
-  "note": "core, format and runconf match on both. Next is app, 51,552 lines, in its own session",
+  "state": "Done",
+  "note": "463 of 463 recorded lines match",
   "item": "f-obt",
   "at": ""
  },
@@ -102,6 +102,22 @@
   "note": "Needs access to the monorepo",
   "item": "w-imports",
   "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "OBT's plugin fixes",
+  "state": "Working",
+  "note": "Full rebuild and all probes with the changed plugin are running",
+  "item": "f-obtplugin",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "OBT is ported: compiled with Scala 3 it builds a small workspace with the same results as on 2.13, down to the hash of every class file. It exposed three faults in the Scala 3 entity plugin, now fixed, and led to six new lints",
+  "item": "",
+  "at": "2026-12-29T06:09:28Z"
  },
  {
   "kind": "log",
@@ -190,13 +206,5 @@
   "note": "The reflection shim is now a module, and core uses it on both compilers. On 2.13 no signature changed. Every probe passes",
   "item": "",
   "at": "2026-12-28T21:51:50Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Fixed the 2.13 entity plugin's metadata files: a crash on personal data in traits, internal field names, and @meta entries dropped by incremental compiles",
-  "item": "",
-  "at": "2026-12-28T21:27:44Z"
  }
 ]

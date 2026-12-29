@@ -334,5 +334,47 @@
   "problem": "On Scala 3 the @getter in an alias has no effect, so the annotation is not on the member that reflection reads",
   "found_by": "Not covered; three aliases in platform and one in core, found by a schema test",
   "fix": "Put @getter on the annotation class. A Java annotation can't have it, so there the plugin does it"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Annotated private val of a trait with a generic type",
+  "problem": "In classes that extend the trait, the field has a raw type in the class file. args4j then fails with \"No OptionHandler is registered\"",
+  "found_by": "New 20419: 3 hits in OBT, one of which failed",
+  "fix": "protected val"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Varargs call without arguments, such as f() where f(xs: String*)",
+  "problem": "The parameter is Nil on 2.13 and an empty ArraySeq on Scala 3. They are equal, but print and serialize differently",
+  "found_by": "New 20416: 10 hits in OBT, one of which changed a printed result",
+  "fix": "Pass Nil: _*, or leave it if the argument is never printed or stored"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "A#Out, where A is a type parameter or another abstract type",
+  "problem": "\"Not a legal path\", and only once every file type-checks",
+  "found_by": "New 20418: 41 hits in OBT, the lines rejected by Scala 3. -Xsource:3 gives no warning",
+  "fix": "Make the projected type the type parameter: get[T](k: Key { type Out = T }): T"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "s format (xs: _*), a spread argument after an infix method",
+  "problem": "Syntax error",
+  "found_by": "New 20417: 4 hits in OBT. -Xsource:3 gives no warning",
+  "fix": "Call with a dot"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "do ... while",
+  "problem": "Syntax error",
+  "found_by": "New 20414: 1 hit in OBT. -Xsource:3 gives no warning",
+  "fix": "while"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x.toString(), where the class declares toString without () and has overloads",
+  "problem": "On Scala 3 the () applies to an overload",
+  "found_by": "New 20415: 1 hit in OBT. It also reports overloaded methods declared with (), which are fine",
+  "fix": "Leave out the ()"
  }
 ]

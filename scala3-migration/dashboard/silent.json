@@ -3,7 +3,7 @@
   "difference": "Generic type of a trait's private val, read by reflection",
   "on_213": "In a class that extends the trait, the field has type List<String>",
   "on_3": "The field and its accessors have the raw type List. args4j, which reads the element type, fails with \"No OptionHandler is registered\"",
-  "catch": "No lint. Found by OBT's end-to-end test",
+  "catch": "Lint 20419, for annotated vals. Found by OBT's end-to-end test",
   "fix": "Make the val protected"
  },
  {
@@ -80,7 +80,7 @@
   "difference": "Varargs call without arguments",
   "on_213": "The parameter is Nil",
   "on_3": "The parameter is an empty ArraySeq, which is equal to Nil but prints differently",
-  "catch": "A lint on the OBT branch",
+  "catch": "Lint 20416. Found by OBT's run configuration test",
   "fix": "Pass Nil: _*, or don't print the collection"
  },
  {

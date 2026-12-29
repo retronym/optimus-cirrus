@@ -70,6 +70,13 @@
   "item": "dalroundtrip"
  },
  {
+  "row": "Spike: can it work?",
+  "step": "An application: OBT",
+  "state": "Done",
+  "note": "463 of 463 lines match, in PR 4",
+  "item": "obt"
+ },
+ {
   "row": "Migration: the real work",
   "step": "0. Drop 2.12",
   "state": "Done",
@@ -80,7 +87,7 @@
   "row": "Migration: the real work",
   "step": "1. Lints on 2.13",
   "state": "Started",
-  "note": "13 lints prototyped",
+  "note": "19 lints prototyped",
   "item": "w-lints"
  },
  {
@@ -94,7 +101,7 @@
   "row": "Migration: the real work",
   "step": "3. Build",
   "state": "Started",
-  "note": "Compiler fixes; OBT to do",
+  "note": "Compiler fixes; Scala 3 modules in OBT to do",
   "item": "w-obt"
  },
  {
