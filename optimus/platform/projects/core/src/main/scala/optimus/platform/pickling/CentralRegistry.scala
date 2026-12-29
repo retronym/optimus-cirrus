@@ -98,7 +98,7 @@ trait CentralRegistry[Value[_]] {
     hintMsg + docStr
   }
 
-  private val cache: ConcurrentHashMap[Type, LazyWrapper[Value[_]]] = new ConcurrentHashMap()
+  private val cache: ConcurrentHashMap[TypeDesc, LazyWrapper[Value[_]]] = new ConcurrentHashMap()
 
   final def lazyInstanceFor[T: TypeTag]: LazyWrapper[Value[T]] = {
     val tpe = typeOf[T]
@@ -114,15 +114,16 @@ trait CentralRegistry[Value[_]] {
   final def lazyInstanceFor(tpe: Type): LazyWrapper[Value[_]] = lazyInstanceFor(tpe, _ => None)
 
   final def lazyInstanceFor(tpe: Type, preResolve: Type => Option[Value[_]]): LazyWrapper[Value[_]] =
-    cache.computeIfAbsent(keyOf(tpe), t => new LazyWrapper[Value[_]](preResolve(tpe).getOrElse(generate(t))))
+    cache.computeIfAbsent(
+      TypeDesc.of(tpe),
+      desc => new LazyWrapper[Value[_]](preResolve(tpe).getOrElse(generate(tpeDeepDealias(tpe), desc))))
 
-  private def keyOf(tpe: Type): Type = tpeDeepDealias(tpe)
-
-  private def generate(tpe: Type): Value[_] = {
+  // The descriptor chooses the rule. The rule itself still gets the type, because custom factories take one.
+  private def generate(tpe: Type, desc: TypeDesc): Value[_] = {
     val generatedValues: List[Value[_]] = {
-      val highPriorityValues = applyHighPriorityRules(tpe)
+      val highPriorityValues = applyHighPriorityRules(tpe, desc)
       if (highPriorityValues.nonEmpty) highPriorityValues
-      else applyLowPriorityRules(tpe)
+      else applyLowPriorityRules(tpe, desc)
     }
     generatedValues match {
       case List(valueOfT) => valueOfT
@@ -132,19 +133,15 @@ trait CentralRegistry[Value[_]] {
     }
   }
 
-  private def applyHighPriorityRules(tpe: Type): List[Value[_]] = {
-    val classKey = extractName(tpe)
-    factories.flatMap(_.createInstanceFromClass(tpe, classKey))
-  }
+  private def applyHighPriorityRules(tpe: Type, desc: TypeDesc): List[Value[_]] =
+    factories.flatMap(_.createInstanceFromClass(tpe, desc.key))
 
-  private def applyLowPriorityRules(tpe: Type): List[Value[_]] = {
-    val superclasses = getSuperclassKeys(tpe)
+  private def applyLowPriorityRules(tpe: Type, desc: TypeDesc): List[Value[_]] = {
+    val superclasses = desc.superclasses
     factories.flatMap { factory =>
-      factory.createInstanceFromSuperclass(tpe, superclasses)
+      factory.createInstanceFromSuperclass(tpe, superclasses.map(factory.superclassKeyOf))
     }
   }
-
-  private def getSuperclassKeys(tpe: Type): List[String] = baseClasses(tpe).map(extractName)
 }
 
 // The cache is a ConcurrentHashMap populated using `computeIfAbsent`, which requires computations to be

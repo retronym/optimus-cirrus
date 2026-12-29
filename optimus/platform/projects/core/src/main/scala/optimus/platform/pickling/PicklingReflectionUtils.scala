@@ -45,8 +45,6 @@ private[pickling] object PicklingReflectionUtils {
     }
   }
 
-  def baseClasses(tpe: Type): List[Symbol] = tpe.baseClasses
-
   def companionObjectInstance(tpe: Type): Any = {
     val tpeName = tpe.typeSymbol.fullName
     // [SEE_INNER_EMBEDDABLE_TRAIT] avoid recursive update during initialisation triggered by RuntimeMirror.forClass
@@ -87,35 +85,7 @@ private[pickling] object PicklingReflectionUtils {
     }
   }
 
-  def manifestOf[T](tp: Type): Manifest[T] = {
-
-    def createManifestFromClassType(tpe: Type, targs: List[Manifest[_]] = Nil) = targs match {
-      case Nil          => Manifest.classType(mirror.runtimeClass(tpe))
-      case head :: tail => Manifest.classType(mirror.runtimeClass(tpe), head, tail: _*)
-    }
-
-    def createManifestFromTypeSymbolInfo(tpe: Type, targs: List[Manifest[_]] = Nil) = tpe.typeSymbol.info match {
-      case TypeBounds(lo, hi) =>
-        val lowerBound = loop(lo)
-        val upperBound = loop(hi)
-        Manifest.wildcardType(lowerBound = lowerBound, upperBound = upperBound)
-      case _ => createManifestFromClassType(tpe, targs)
-    }
-
-    def loop(tpe: Type): Manifest[_] = tpe match {
-      case RefinedType(parents, decls) if decls.isEmpty =>
-        val parentManifests = parents.map(loop)
-        Manifest.intersectionType(parentManifests: _*)
-      case ExistentialType(_, underlying) => createManifestFromTypeSymbolInfo(underlying)
-      case t if t =:= typeOf[Nothing]     => Manifest.Nothing
-      case t if t =:= typeOf[Any]         => Manifest.Any
-      case t if isScalaEnum(t)            => manifestOf(getOwnerCompanion(t))
-      case TypeRef(_, _, targs)           => createManifestFromTypeSymbolInfo(tpe, targs.map(loop))
-      case _                              => createManifestFromClassType(tpe)
-    }
-
-    loop(tp).asInstanceOf[Manifest[T]]
-  }
+  def manifestOf[T](tp: Type): Manifest[T] = TypeDesc.of(tp).manifest.asInstanceOf[Manifest[T]]
 
   private val enumerationTpe = typeOf[Enumeration#Value]
   def isScalaEnum(tpe: Type): Boolean = tpe <:< enumerationTpe

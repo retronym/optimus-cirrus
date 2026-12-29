@@ -11,6 +11,8 @@
  */
 package optimus.platform.pickling
 
+import java.util.concurrent.ConcurrentHashMap
+
 import optimus.reflect.universe._
 import PicklingReflectionUtils._
 import optimus.platform.storable
@@ -126,9 +128,19 @@ trait Factory[Value[_]] {
   }
 
   protected def classKeyOf[T: TypeTag]: ClassKey = {
-    val tpe = typeOf[T]
-    if (tpe =:= typeOf[Enumeration#Value]) "scala.Enumeration.Value" // enums have a custom key in factories
-    else extractName(tpe)
+    val desc = TypeDesc.of(typeOf[T])
+    // enums have a custom key in factories
+    val key = if (desc.cls == classOf[Enumeration#Value]) "scala.Enumeration.Value" else desc.key
+    keysOfClasses.put(desc.cls, key)
+    key
+  }
+
+  // A class doesn't know its Scala name, so the names come from the rules that use them. A rule whose key was written
+  // as a string is still found, unless its class is in a package object.
+  private val keysOfClasses = new ConcurrentHashMap[Class[_], ClassKey]
+  private[pickling] final def superclassKeyOf(cls: Class[_]): ClassKey = {
+    allowedSuperclasses // calls classKeyOf
+    keysOfClasses.getOrDefault(cls, cls.getName.replace('$', '.'))
   }
 
   protected def typesMatch(tpeA: Type, tpeB: Type): Boolean = tpeA =:= tpeB

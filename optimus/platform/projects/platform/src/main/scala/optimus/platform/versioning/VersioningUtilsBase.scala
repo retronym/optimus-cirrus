@@ -30,6 +30,9 @@ import scala.collection.immutable.TreeMap
 private[optimus] trait VersioningUtilsBase extends VersioningUniverse {
   import u._
 
+  /** How a stored shape names a type. RegisteredFieldTypeOf has the same rules, and has to give the same answers. */
+  protected def registeredFieldTypeOf(t: Type): RegisteredFieldType = t.reflectedFieldType
+
   implicit class TypeOps(val t: Type) {
     def getUnderlying: Type = t match {
       case n: NullaryMethodTypeApi =>
@@ -43,7 +46,9 @@ private[optimus] trait VersioningUtilsBase extends VersioningUniverse {
       case o => o
     }
 
-    def fieldType: RegisteredFieldType = {
+    def fieldType: RegisteredFieldType = registeredFieldTypeOf(t)
+
+    private[platform] def reflectedFieldType: RegisteredFieldType = {
       val typeSig = getUnderlying.dealias
       val typeSym = typeSig.erasure.typeSymbol
       val typeArgs = typeSig.typeArgs.toVector

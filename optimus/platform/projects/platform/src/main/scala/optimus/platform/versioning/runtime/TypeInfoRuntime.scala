@@ -12,6 +12,9 @@
 package optimus.platform.versioning.runtime
 
 import optimus.platform._
+import optimus.platform.pickling.TypeDesc
+import optimus.platform.versioning.RegisteredFieldType
+import optimus.platform.versioning.RegisteredFieldTypeOf
 import optimus.platform.versioning.RegisteredFieldTypeT
 import optimus.platform.versioning.RftShape
 import optimus.platform.versioning.TypeInfoApiBase
@@ -49,6 +52,9 @@ object TypeInfoRuntime {
 class TypeInfoRuntime(val mirror: ru.Mirror) extends VersioningUtilsBase with TypeInfoApiBase {
   type U = ru.type
   override val u: U = ru
+
+  override protected def registeredFieldTypeOf(t: u.Type): RegisteredFieldType =
+    RegisteredFieldTypeOf(TypeDesc.of(t.getUnderlying.asInstanceOf[ru.Type]))
 
   def getType(symbol: ru.Symbol) = symbol.typeSignature.asInstanceOf[u.Type].fieldType
 
