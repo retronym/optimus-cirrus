@@ -34,23 +34,17 @@
   },
   "app_and_rest": {
    "scala_files": 315,
-   "scala_lines": 51552,
-   "files_touched": 34,
-   "added": 139,
-   "removed": 153,
-   "committed": {
-    "files": 9,
-    "added": 15,
-    "removed": 15
-   },
-   "trial": {
-    "files": 26,
-    "added": 124,
-    "removed": 138
-   },
-   "lines_cut": 1726,
-   "files_cut": 22,
-   "status": "213, trial on 3"
+   "scala_lines": 51567,
+   "files_touched": 39,
+   "added": 193,
+   "removed": 178,
+   "lines_cut": 328,
+   "files_cut": 4,
+   "status": "both",
+   "scala3_errors_after_lints_uncut": {
+    "errors": 30,
+    "files": 19
+   }
   },
   "htmlreport": {
    "java_lines": 3943,
@@ -112,14 +106,16 @@
   "array_seq": 4,
   "structural_call_types": 2,
   "implicits": 2,
-  "wildcard_type_lambda": 1
+  "wildcard_type_lambda": 1,
+  "entity_plugin_class": 2,
+  "private_trait_field": 1
  },
  "lint_hits": {
   "20403": {
    "core": 26,
    "format": 191,
    "runconf": 23,
-   "app": 405
+   "app": 408
   },
   "20404": {
    "format": 3,
@@ -140,13 +136,16 @@
   "20416": {
    "format": 9,
    "runconf": 1,
-   "app": 6
+   "app": 8
   },
   "20417": {
    "app": 4
   },
   "20418": {
    "app": 41
+  },
+  "20419": {
+   "app": 3
   }
  },
  "new_lints": [
@@ -154,7 +153,8 @@
   20415,
   20416,
   20417,
-  20418
+  20418,
+  20419
  ],
  "tests": {
   "format": {
@@ -167,16 +167,34 @@
    "3": "1/1",
    "identical": true,
    "lines_differing_before_fix": "72 of 217"
+  },
+  "app": {
+   "213": "1/1",
+   "3": "1/1",
+   "identical": true,
+   "lines": 463,
+   "command_line_builds": 2,
+   "in_process_builds": 6
   }
  },
  "silent_changes": [
-  "empty varargs call passes an empty ArraySeq instead of Nil"
+  "empty varargs call passes an empty ArraySeq instead of Nil",
+  "private val of a trait has no generic signature, so args4j rejects the command line"
  ],
  "entity_plugin_bugs": [
-  "node whose signature names a type of its class (fixed)"
+  "node whose signature names a type of its class (fixed)",
+  "nodes that return Unit listed in @loom: 35 methods not transformed, 5 classes that fail to load (fixed)",
+  "super accessors listed in @loom: NoSuchMethodError (fixed)"
  ],
  "compiler_problems": [
   "crash on a structural call with an array argument",
-  "-Ycheck:typer failure on a default argument of Vector.empty"
+  "-Ycheck:typer failure on a default argument of Vector.empty",
+  "no generic signature for a private val of a trait"
+ ],
+ "run_time_failures_after_app_compiled": [
+  "private val of a trait",
+  "plugin: Unit nodes",
+  "plugin: super accessors",
+  "scala-reflect missing from the class path"
  ]
 }

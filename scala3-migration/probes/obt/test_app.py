@@ -4,7 +4,8 @@ from app_common import *
 v=sys.argv[1]; app=sys.argv[2] if len(sys.argv)>2 else f'{W}/out{v}/app'; res=f'{W}/results/{v}'; d=f'{W}/test{v}/app'; src=PROJECTS+'/app/src/test'
 shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
 # The agent and the replacement for a class of args4j that the platform needs come from probes/examples.
-AGENT=W+'/agent.jar'; ARGS=W+'/args4j'
+ARGS=W+'/args4j'
+# Zinc has only a 2.13 build, and needs scala-reflect when it writes pickles.
 path=':'.join([d,ARGS,app,f'{W}/test{v}/core',app_cp(v,'app')]); reflect=next(l for l in LIBS['213'].split(':') if '/scala-reflect-' in l)
 if v=='213': cmd=['-cp',LIBS[v],'scala.tools.nsc.Main','-nowarn','-language:_','-Ymacro-annotations']+PLUGIN213('app')
 else: cmd=['-cp',LIBS[v],'dotty.tools.dotc.Main','-color:never','-nowarn','-source:3.9','-language:implicitConversions,postfixOps',f'-Xplugin:{W}/plug','-P:entityprobe:optimus','-P:entityprobe:loom']
@@ -24,7 +25,6 @@ if not os.path.isdir(repo):
                 if os.path.exists(p) and not os.path.exists(p.replace(root+'/maven2',repo)): take(p)
     for j in c: take(j); [take(p) for p in glob.glob(os.path.dirname(j)+'/*.pom')]
 # In loom mode a node that waits for another keeps its thread, and the buildtool stalls when it has few.
-opens=[a for p in 'exports=java.base/jdk.internal.vm exports=java.base/jdk.internal.misc exports=java.management/sun.management opens=java.base/java.lang opens=java.base/java.util.concurrent opens=java.management/sun.management'.split() for k,m in [p.split('=')] for a in ('--add-'+k,m+'=ALL-UNNAMED')]
-r=subprocess.run(['nice',J+'/java','-Xmx2g','-javaagent:'+AGENT]+opens+['-Doptimus.loom.transformations=true','-Doptimus.loom.compiler.level=1','-Doptimus.gthread.ideal=64','-Doptimus.graph.async.profiler=false','-Doptimus.logging.checkAsync=false','-Dfile.encoding=UTF-8','-Dgolden.out='+res,'-Dtest.maven.repo='+repo]+os.environ.get('TEST_JAVA_OPTS','').split()+['-cp',R+'/scala3-migration/probes/examples/resources:'+path,'org.junit.runner.JUnitCore','optimus.buildtool.BuildTest'],capture_output=True,text=True,timeout=300)
+r=subprocess.run(['nice',J+'/java','-Xmx2g']+AGENT+['-Doptimus.gthread.ideal=64','-Doptimus.logging.checkAsync=false','-Dfile.encoding=UTF-8','-Dgolden.out='+res,'-Dtest.maven.repo='+repo]+os.environ.get('TEST_JAVA_OPTS','').split()+['-cp',R+'/scala3-migration/probes/examples/resources:'+':'.join([path,reflect]),'org.junit.runner.JUnitCore','optimus.buildtool.BuildTest'],capture_output=True,text=True,timeout=300)
 write(f'{W}/log/test{v}.app',r.stdout+r.stderr)
 print(f'app {v}:',*re.findall(r'(?m)^(?:OK .*|Tests run.*|\d+\) .*|org\.junit\.\S*Failure.*|\S+(?:Exception|Error)\b.*|Caused by.*)$',r.stdout)[:14],sep='\n  '); sys.exit(r.returncode)

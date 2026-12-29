@@ -2,7 +2,7 @@
 import collections,shutil
 from app_common import *
 name=sys.argv[1]
-# coursier has only a 2.13 build. Its signatures mention macro types, so compiling against it needs scala-reflect; running doesn't.
+# coursier has only a 2.13 build. Its signatures mention macro types, so compiling against it needs scala-reflect.
 REFLECT=next(l for l in LIBS['213'].split(':') if '/scala-reflect-' in l)
 out=f'{W}/out3/{name}'; shutil.rmtree(out,ignore_errors=True); os.makedirs(out)
 src=os.environ.get('SRC',W+'/src213/app'); write(f'{W}/args3.{name}','\n'.join(files(src)))
