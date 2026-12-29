@@ -1,0 +1,2 @@
+all { root = "src/main", sources = ["scala", "java"], resources = ["resources"], javac { release = 21 }, scalac { options = ["-deprecation"] } }
+test { root = "src/test", extends = ["main"] }

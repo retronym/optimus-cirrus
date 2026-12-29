@@ -1,0 +1,2 @@
+main { compile { modules = ["acme.libs.base"], mavenLibs = ["org.scala-lang.scala-library"] } }
+test { compile { scopes = ["acme.libs.app.main"], mavenLibs = ["org.scala-lang.scala-library"] } }
