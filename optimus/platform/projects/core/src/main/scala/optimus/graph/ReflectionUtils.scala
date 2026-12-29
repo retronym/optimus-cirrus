@@ -12,6 +12,7 @@
 package optimus.graph
 
 import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 
 private[optimus] trait ReflectionUtils {
 
@@ -24,7 +25,10 @@ private[optimus] trait ReflectionUtils {
 
     val validMethodNames = List(methodName, expandedMethodName)
     val candidateMethods =
-      clss.getDeclaredMethods.filter(method => validMethodNames.contains(method.getName) && !method.isSynthetic)
+      clss.getDeclaredMethods.filter { method =>
+        // The class can have a static forwarder of the same name, for the property info in its companion
+        validMethodNames.contains(method.getName) && !method.isSynthetic && !Modifier.isStatic(method.getModifiers)
+      }
     candidateMethods match {
       case Array()       => explodeWithNoCandidateFound(clss, methodName)
       case Array(method) => reflect.ensureAccessible(method)

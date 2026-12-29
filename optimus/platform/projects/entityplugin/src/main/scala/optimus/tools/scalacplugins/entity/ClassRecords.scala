@@ -51,8 +51,8 @@ trait ClassRecords { this: TypedUtils =>
     val candidates = cls.info.decls.toList.filter(s => s.isTerm && !s.isSynthetic && s.info.paramss.flatten.isEmpty)
     candidates.sortBy(_.pos.pointOrElse(-1)).flatMap { s =>
       def member(role: String) = List(this.member(s, role, s.info, describe))
-      if (s.hasAnnotation(BackedAnnotation)) if (s.isMethod) member("b") else Nil
-      else if (s.name.startsWith("backed$")) Nil // The plugin made it for a @backed def, which says the same
+      if (s.name.startsWith("backed$")) Nil // The plugin made it for a @backed def, which says the same
+      else if (s.hasAnnotation(BackedAnnotation)) member("b")
       else if (s.hasAnnotation(StoredAnnotation)) member("s")
       else if (s.hasAnnotation(KeyAnnotation)) member("c")
       else Nil

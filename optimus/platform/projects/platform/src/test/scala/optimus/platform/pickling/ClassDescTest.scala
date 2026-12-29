@@ -169,10 +169,11 @@ class ClassDescTest {
 
   @Test def schema(): Unit =
     classes.filter(c => record(c).kind == ClassDesc.Entity && !c.isInterface).foreach { cls =>
-      // The schema has backed$spread for a @backed def, but only on 2.13: the Scala 3 plugin doesn't store these yet
-      val expected = ClassInfo.fromName(symbol(cls).fullName).fields().filterNot(_.name.startsWith("backed$"))
-      val actual = members(cls).filter(_.role != MemberDesc.Backed)
-      assertEquals(cls.getName, expected.map(_.name).toSet, actual.map(_.name).toSet)
+      val expected = ClassInfo.fromName(symbol(cls).fullName).fields()
+      val actual = members(cls)
+      // The schema has the val that stores a tweaked value of a @backed def, not the def
+      def stored(m: MemberDesc) = if (m.role == MemberDesc.Backed) s"backed$$${m.name}" else m.name
+      assertEquals(cls.getName, expected.map(_.name).toSet, actual.map(stored).toSet)
       def annotated(name: String) = actual.filter(_.annotations.exists(_.name == name))
       assertEquals(expected.filter(_.isKey).map(_.name).toSet, actual.filter(_.isKey).map(_.name).toSet)
       assertEquals(
