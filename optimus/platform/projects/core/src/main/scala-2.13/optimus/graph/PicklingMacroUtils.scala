@@ -23,9 +23,12 @@ class PicklingMacroUtils[C <: Context](val c: C) {
   import c.universe.internal.gen
   import c.universe._
 
-  def selectRegistryPicklerMethod(tpe: Type): c.Tree =
+  def selectRegistryPicklerMethod(tpe: Type): c.Tree = selectPicklerMethod("unsafePicklerOfClass", tpe)
+  def selectKeyPicklerMethod(tpe: Type): c.Tree = selectPicklerMethod("keyPicklerOfClass", tpe)
+
+  private def selectPicklerMethod(ofClass: String, tpe: Type): c.Tree =
     if (hasNoTypeParams(tpe) && !isScalaEnum(tpe))
-      gen.mkMethodCall(registryMethodNamed("unsafePicklerOfClass"), mkClassOf(tpe) :: Nil)
+      gen.mkMethodCall(registryMethodNamed(ofClass), mkClassOf(tpe) :: Nil)
     else gen.mkNullaryCall(registryMethodNamed("picklerOf"), tpe :: Nil)
 
   def selectRegistryUnpicklerMethod(tpe: Type): c.Tree =

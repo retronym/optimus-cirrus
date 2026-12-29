@@ -47,6 +47,15 @@ object Registry {
     runtimeOnly(picklerRegistry.unsafeLazyInstanceFor(clazz).eval)
   }
 
+  /**
+   * The pickler for a key that isn't a single property, if its class has no type parameters. It ignores custom pickling,
+   * because keys are looked up by their stored form.
+   */
+  final def keyPicklerOfClass[T](clazz: Class[T]): Pickler[T] = {
+    requireClassWithNoTypeParams(clazz, methodName = "keyPicklerOfClass", alternativeMethod = "picklerOf")
+    runtimeOnly(picklerRegistry.standardInstanceFor(clazz).eval)
+  }
+
   final def unpicklerOf[T](implicit of: TypeDescOf[T]): Unpickler[T] = {
     // Yes, we're casting but better than repeating the code.
     unpicklerOfDesc(of.desc).asInstanceOf[Unpickler[T]]

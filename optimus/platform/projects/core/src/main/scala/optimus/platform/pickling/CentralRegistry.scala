@@ -111,6 +111,14 @@ trait CentralRegistry[Value[_]] {
     lazyInstanceFor(tpe).asInstanceOf[LazyWrapper[Value[T]]]
   }
 
+  // Apart from the others, so that it doesn't matter whether a class is first asked for with its custom pickling
+  private val standardCache: ConcurrentHashMap[TypeDesc, LazyWrapper[Value[_]]] = new ConcurrentHashMap()
+
+  private[pickling] final def standardInstanceFor[T](clazz: Class[T]): LazyWrapper[Value[T]] =
+    standardCache
+      .computeIfAbsent(TypeDesc.of(classToType(clazz)), d => new LazyWrapper[Value[_]](generate(d)))
+      .asInstanceOf[LazyWrapper[Value[T]]]
+
   final def lazyInstanceFor(tpe: Type): LazyWrapper[Value[_]] = lazyInstanceFor(TypeDesc.of(tpe))
 
   final def lazyInstanceFor(desc: TypeDesc): LazyWrapper[Value[_]] = lazyInstanceFor(desc, _ => None)

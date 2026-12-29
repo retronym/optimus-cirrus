@@ -50,6 +50,14 @@ object TypeDescTest {
     override def pickler(desc: TypeDesc) = new Args[ByDesc[Any]](desc.args.map(_.cls))
     override def unpickler(desc: TypeDesc) = new Args[ByDesc[Any]](desc.args.map(_.cls))
   }
+  @embeddable(customPickling = classOf[KeyFirstSpec.type]) final case class KeyFirst(i: Int)
+  object KeyFirstSpec extends Doubled[KeyFirst](_.i, KeyFirst(_))
+  @embeddable(customPickling = classOf[FieldFirstSpec.type]) final case class FieldFirst(i: Int)
+  object FieldFirstSpec extends Doubled[FieldFirst](_.i, FieldFirst(_))
+  class Doubled[T](get: T => Int, make: Int => T) extends CustomPickling[T] {
+    def pickle(t: T, visitor: PickledOutputStream): Unit = visitor.writeRawObject(Int.box(get(t) * 2))
+    @nodeSync def unpickle(pickled: Any, ctxt: PickledInputStream): T = make(pickled.asInstanceOf[Int] / 2)
+  }
   @embeddable(customPickling = classOf[ByTypeSpec.type]) final case class ByType[T](value: T)
   object ByTypeSpec extends CustomPicklingSpec[ByType[Any]] {
     private def args(tpe: Type) = tpe.typeArgs.map(currentMirror.runtimeClass(_): Class[_])
@@ -293,6 +301,22 @@ class TypeDescTest {
     assertEquals(
       classOf[Comparable[_]],
       TypeDesc.of(typeOf[Ordered[String]].typeSymbol.asClass.typeParams.head.asType.toType).cls)
+
+  /** A key keeps the normal form and a field the custom one, whichever is asked for first. */
+  @Test def customPicklingOfKeys(): Unit = {
+    def written[T](t: T, pickler: Pickler[T]): Any = {
+      val out = new PropertyMapOutputStream
+      out.write(t, pickler)
+      out.value
+    }
+    def key(pickled: Any): Unit = assertEquals(3, pickled.asInstanceOf[PickledProperties].get("i").get)
+
+    key(written(KeyFirst(3), PicklingMacros.findPickler(KeyFirst(3))))
+    assertEquals(6, written(KeyFirst(3), Registry.picklerOf[KeyFirst]))
+
+    assertEquals(6, written(FieldFirst(3), Registry.picklerOf[FieldFirst]))
+    key(written(FieldFirst(3), PicklingMacros.findPickler(FieldFirst(3))))
+  }
 
   private def reflectedManifest(tpe: Type): Manifest[_] = {
     val mirror = runtimeMirror(getClass.getClassLoader)

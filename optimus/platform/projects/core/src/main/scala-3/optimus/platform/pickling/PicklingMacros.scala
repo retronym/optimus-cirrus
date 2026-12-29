@@ -16,13 +16,14 @@ import scala.language.`3.4`
 import scala.quoted.*
 
 object PicklingMacros {
+  /** The pickler for a key. The entity plugin calls this. */
   inline def findPickler[T](inline t: T): Pickler[T] = ${ findPicklerImpl[T] }
 
   def findPicklerImpl[T: Type](using q: Quotes): Expr[Pickler[T]] = {
     import q.reflect.*
     val tpe = TypeRepr.of[T].dealias
     if (tpe.typeArgs.isEmpty && !(tpe <:< TypeRepr.of[Enumeration#Value]))
-      '{ Registry.unsafePicklerOfClass(${ Literal(ClassOfConstant(tpe)).asExprOf[Class[T]] }).asInstanceOf[Pickler[T]] }
+      '{ Registry.keyPicklerOfClass(${ Literal(ClassOfConstant(tpe)).asExprOf[Class[T]] }).asInstanceOf[Pickler[T]] }
     else {
       val desc = Expr.summon[TypeDescOf[T]].getOrElse(report.errorAndAbort(s"No TypeDesc for ${tpe.show}"))
       '{ Registry.picklerOf[T](using $desc) }

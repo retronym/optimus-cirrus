@@ -16,12 +16,13 @@ import optimus.graph.PicklingMacroUtils
 object PicklingMacros {
   import scala.reflect.macros.blackbox.Context
 
+  /** The pickler for a key. The entity plugin calls this. */
   def findPickler[T](t: T): Pickler[T] = macro findPicklerImpl[T]
 
   def findPicklerImpl[T: c.WeakTypeTag](c: Context)(t: c.Expr[T]): c.Expr[Pickler[T]] = {
     val PicklingMacroUtils = new PicklingMacroUtils[c.type](c)
     c.Expr[Pickler[T]] {
-      PicklingMacroUtils.selectRegistryPicklerMethod(c.weakTypeOf[T])
+      PicklingMacroUtils.selectKeyPicklerMethod(c.weakTypeOf[T])
     }
   }
 
