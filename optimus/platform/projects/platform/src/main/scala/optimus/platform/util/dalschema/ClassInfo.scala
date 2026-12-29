@@ -331,6 +331,8 @@ final case class MetaDataClassInfo(meta: ClassMetaData, classLoader: ClassLoader
         .getOrElse(Seq.empty)
 
     } else {
+      // The fields of an entity are its stored vals and its @key defs. Other defs are left out, even if they are
+      // @indexed or @projected: a def is a TermSymbol, so the last case never sees one.
       classSymbol.typeSignature.members.filter(if (isEntity) { (s: Symbol) =>
         !s.isStatic &&
         (s match {
@@ -339,8 +341,6 @@ final case class MetaDataClassInfo(meta: ClassMetaData, classLoader: ClassLoader
               a.tree.tpe =:= typeOf[key] || a.tree.tpe =:= typeOf[valAccessor]
             }
           case _ =>
-            // Treat @key/@indexed/@projected defs as fields as they are important
-            // and persisted to DAL.
             s.annotations.exists { a =>
               a.tree.tpe =:= typeOf[key] || a.tree.tpe =:= typeOf[indexed] || a.tree.tpe =:= typeOf[projected]
             }
