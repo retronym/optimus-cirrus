@@ -111,6 +111,7 @@
 22312 | key inherited and defined | reported | reported
 22313 | embeddable that inherits a val | reported | reported
 22314 | event inside a class | reported | reported
+22314 | event inside an object | reported | reported
 22316 | event extends a plain class | reported | reported
 22321 | contained event extends another | reported | reported
 22400 | node in a method | reported | reported

@@ -277,7 +277,7 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
   private val nested = new NestedInfos
   private def checkOwner(md: MemberDef)(using Context): Unit =
     if nested.isLocal then alarm(if isEvent(md) then METHOD_LOCAL_EVENT() else METHOD_LOCAL_ENTITY(), md.srcPos)
-    else if nested.isNested && isEvent(md) then alarm(INNER_EVENT(), md.srcPos)
+    else if !nested.atTopLevel && isEvent(md) then alarm(INNER_EVENT(), md.srcPos)
     else if nested.isNested && isStoredClass(md) then alarm(INNER_ENTITY_MUST_TRANSIENT(md.name), md.srcPos)
 
   /** The nodes of these names have a method foo_:=, which replaces a tweak of foo by others. */
@@ -473,9 +473,11 @@ class Nodes(val api: ApiNames):
     def mentions(tp: Type): Boolean = new TypeAccumulator[Boolean] {
       def apply(found: Boolean, t: Type) =
         found || !t.isBottomType && !(holder.exists && t.derivesFrom(holder)) &&
-          (t.derivesFrom(entity) || embeddable(t.dealias.typeSymbol) || foldOver(false, t.dealias))
+          (t.derivesFrom(entity) || embeddable(t.dealias.typeSymbol) ||
+            // The prefix of a type parameter is the class that declares it, often an entity.
+            !t.dealias.typeSymbol.is(TypeParam) && foldOver(false, t.dealias))
     }.apply(false, tp)
-    mentions(tp)
+    mentions(tp) || mentions(tp.bounds.hi)
 
   /** A node val with a value, whose field the agent expects to be called foo$impl. */
   def isStoredNode(s: Symbol)(using Context) = isDirect(s) && !s.isOneOf(Method | Deferred | Lazy)

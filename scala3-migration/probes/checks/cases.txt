@@ -255,6 +255,8 @@ trait B { val m = 1 }
 @embeddable final case class A(n: Int) extends B
 //// 22314 event inside a class
 class O { @stored @event class A(val n: Int) }
+//// 22314 event inside an object
+object O { @stored @event class A(val n: Int) }
 //// 22316 event extends a plain class
 class B { def m = 1 }
 @stored @event class A(val n: Int) extends B
