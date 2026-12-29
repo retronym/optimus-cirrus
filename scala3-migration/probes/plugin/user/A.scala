@@ -66,3 +66,10 @@ trait Refl { type T; @nodeA def make: T }
 object Inl {
   @inline final def plain(f: Foo) = asNode(f.bar(5))
 }
+@entityA abstract class Members {
+  type M <: AnyRef
+  class Own
+  @nodeA def byMember[T <: M](t: T): Int = 1
+  @nodeA def byClass[T <: Own](t: T, n: Int): Int = n
+  @nodeA def byLists(m: M)(o: List[Own]): Int = 3
+}

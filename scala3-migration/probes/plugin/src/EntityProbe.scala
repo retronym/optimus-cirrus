@@ -319,7 +319,8 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
     val members = t.constr.paramss.flatten ++ t.body
     if api eq OptimusApi then checkOwner(cd)
     val handlers = tweakHandlers(members)
-    val infos0 = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "", stored = isStoredClass(cd) || isEvent(cd), handlers = handlers)) ++
+    val types = t.body.collect { case d: TypeDef => d.name: Name }.toSet
+    val infos0 = propertyNodes(members).filter(d => !defined(d.name.toString)).map(info(tps0, self, _, "", stored = isStoredClass(cd) || isEvent(cd), handlers = handlers, types = types)) ++
       propertyVals(members).filter(d => (isStoredClass(cd) || isEvent(cd) || keys.isKeyed(d) || hasAnnot(d, "optimus.platform.stored")) && !defined(d.name.toString)).map(info(tps0, self, _, "", isEvent(cd), isStoredClass(cd) || isEvent(cd))) ++
       keys.members(cd, members, self, defined) ++ (if api eq OptimusApi then queries.members(cd, self) else Nil)
     val infos = if (api eq OptimusApi) && nested.isNested then nested.share(cd, infos0, isObject = false) else infos0
@@ -373,25 +374,32 @@ class AdjustAst(api: ApiNames) extends PluginPhase:
 
   /** val foo = PropertyInfoN.mk((e: E) => e.foo). Eta expansion supplies the parameter types, so types that are only in
    *  scope inside the class work, and inferred results need no special support. Type parameters are pinned to their bounds. */
-  private def info(clsTps: List[TypeDef], self: Tree, d: ValOrDefDef, suffix: String, event: Boolean = false, stored: Boolean = false, handlers: Set[String] = Set.empty)(using Context): Tree =
+  private def info(clsTps: List[TypeDef], self: Tree, d: ValOrDefDef, suffix: String, event: Boolean = false, stored: Boolean = false, handlers: Set[String] = Set.empty, types: Set[Name] = Set.empty)(using Context): Tree =
     given SourceFile = ctx.source
     val sp = d.nameSpan.focus
     val (defTps, vss0) = d match
       case dd: DefDef => (dd.paramss.collect { case ps @ ((_: TypeDef) :: _) => ps.asInstanceOf[List[TypeDef]] }.flatten,
                           dd.paramss.collect { case vs @ ((_: ValDef) :: _) => vs.asInstanceOf[List[ValDef]]; case Nil => Nil })
       case _ => (Nil, Nil)
-    val pins = (clsTps ++ defTps).map(p => p.name -> bound(p)).toMap
+    val e = "e$".toTermName
+    // A type declared in the class is only in scope there, so what the info says about one has to go through the instance.
+    val viaInstance = new UntypedTreeMap:
+      override def transform(t: Tree)(using Context) = t match
+        case Ident(n: TypeName) if types(n) => Select(Ident(e), n)
+        case _ => super.transform(t)
+    def defBound(p: TypeDef) = if types.isEmpty then bound(p) else viaInstance.transform(bound(p))
+    val pins = (clsTps.map(p => p.name -> bound(p)) ++ defTps.map(p => p.name -> defBound(p))).toMap
     val pin = new UntypedTreeMap:
       override def transform(t: Tree)(using Context) = t match
         case Ident(n: TypeName) if pins.contains(n) => pins(n)
+        case Ident(n: TypeName) if types(n) => Select(Ident(e), n)
         case _ => super.transform(t)
     // A context bound is a parameter too.
     val evidence = defTps.flatMap(p => p.rhs match { case ContextBounds(_, cxs) => cxs.map(p -> _); case _ => Nil }).zipWithIndex.map { case ((p, c), i) =>
       ValDef(s"evidence$$$i".toTermName, AppliedTypeTree(c match { case ContextBoundTypeTree(t, _, _) => t; case t => t }, Ident(p.name) :: Nil), EmptyTree).withMods(Modifiers(Given)) }
     val vss = if evidence.isEmpty then vss0 else if vss0.nonEmpty && vss0.last.exists(_.mods.isOneOf(GivenOrImplicit)) then vss0.init :+ (evidence ++ vss0.last) else vss0 :+ evidence
-    val e = "e$".toTermName
     val sel0 = Select(Ident(e), d.name)
-    val sel = if defTps.isEmpty then sel0 else TypeApply(sel0, defTps.map(bound))
+    val sel = if defTps.isEmpty then sel0 else TypeApply(sel0, defTps.map(defBound))
     val arity = vss.map(_.size)
     val explicit = vss.flatten.exists(v => v.mods.isOneOf(GivenOrImplicit) || v.tpt.isInstanceOf[ByNameTypeTree]) || vss.size > 1 || arity == List(0)
     val body =
