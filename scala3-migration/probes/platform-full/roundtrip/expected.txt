@@ -8,6 +8,7 @@
 ### schema of Owner = lent: OneToMany optimus.platform.CovariantSet[optimus.dalroundtrip.Pet] (node,stored,valAccessor); lost: OneToMany scala.collection.immutable.Set[optimus.dalroundtrip.Pet] (node,stored,valAccessor); name key: Inline java.lang.String (key,stored,valAccessor); pets: OneToMany scala.collection.immutable.Set[optimus.dalroundtrip.Pet] (stored,valAccessor)
 ### schema of Booked = by private: OneToOne optimus.dalroundtrip.Desk (stored); label private: Inline java.lang.String (stored); on private: Inline java.time.LocalDate (stored); ticket private: Inline java.lang.String (stored); validTime private: Inline java.time.Instant ()
 ### schema of Quote = at: OneToOne optimus.dalroundtrip.Money (); on: OneToOne optimus.dalroundtrip.Desk ()
+### enumeration by its alias = (Tue,true)
 ### not stored = (111,200,101,deal,None,true)
 ### equal = true
 ### write = ()

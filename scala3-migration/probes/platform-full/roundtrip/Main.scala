@@ -31,6 +31,8 @@ object Status { @embeddable case object Open extends Status; @embeddable final c
 }
 @event class Booked(@key val ticket: String, val by: Desk, val on: LocalDate) { val label: String = ticket + "!" }
 
+object Day extends Enumeration { type Day = Value; val Mon, Tue = Value }
+
 object Main {
   def show(n: String)(v: => Any): Unit = println(s"### $n = ${try v catch { case t: Throwable => "THROWS " + t + (if (System.getenv("TRACE") != null) t.getStackTrace.take(25).mkString("\n  ", "\n  ", "") else "") }}")
   def plain(v: Any): Any = v match {
@@ -117,6 +119,11 @@ object Main {
     val resolver = DALEntityResolver.uniqueInstance(dsi)
     EvaluationContext.initialize(UntweakedScenarioState(new RuntimeEnvironment(null, resolver)))
     shapes(); schema()
+    show("enumeration by its alias")({
+      import optimus.platform.pickling._
+      val out = new PropertyMapOutputStream; out.write(Day.Tue, Registry.picklerOf[Day.Day])
+      val day = Registry.unpicklerOf[Day.Day].unpickle(out.value, new PickledMapWrapper(PickledProperties(Map.empty[String, Any]))); (day, day == Day.Tue)
+    })
     show("write")(write())
     show("write more")(writeMore())
     dsi.entities.values.toList.sortBy(e => e.className + e.keys.map(k => plain(k.properties.toMap)).toString).foreach(e => show("entity")((e.className, plain(e.serialized.properties), e.keys.map(k => (k.typeName, plain(k.properties.toMap), k.unique, k.indexed)).sortBy(_.toString), e.types, e.serialized.linkages.map(_.toList.map { case (p, l) => (p, l.size) }.sortBy(_.toString)))))

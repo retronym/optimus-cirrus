@@ -15,9 +15,9 @@ three() { $J -Xss8m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn -usejavac
 ( three -classpath $TQ:$L3 -d $W/f3 $M/scala-3/optimus/reflect/*.scala && three -classpath $W/f3:$TQ:$A:$L3 -d $W/3 $H/common/*.scala && three -classpath $W/3:$W/f3:$A:$L3 -d $W/m3 $H/model/*.scala &&
   three -classpath $W/m3:$W/3:$W/f3:$TQ:$A:$L3 -d $W/s3 $W/src/*.scala $H/test/*.scala $H/test-3/*.scala && $J -cp $W/s3:$W/m3:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Dump > $W/3.txt 2> $W/3.err && $J -cp $W/s3:$W/m3:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Ops > $W/ops3.txt ) &
 JU=$(find ~/Library/Caches/Coursier -name 'junit-4*.jar' | grep -v sources | tail -1):$(find ~/Library/Caches/Coursier -name 'hamcrest-core-1.3.jar' | head -1); wait; mkdir $W/{t2,t3}
-two -cp $W/2:$JU:$L2 -d $W/t2 $M/../test/scala/optimus/reflect/*.scala && $J -cp $W/t2:$W/2:$JU:$L2 org.junit.runner.JUnitCore optimus.reflect.CurrentMirrorTest > $W/loader2.txt &
-three -classpath $W/f3:$TQ:$JU:$L3 -d $W/t3 $M/../test/scala/optimus/reflect/*.scala && $J -cp $W/t3:$W/f3:$TQ:$JU:$L3 org.junit.runner.JUnitCore optimus.reflect.CurrentMirrorTest > $W/loader3.txt &
-wait; for r in 2 3; do grep -q "^OK" $W/loader$r.txt || { echo "class loader test $r failed"; cat $W/loader$r.txt; exit 1; }; done
+two -cp $W/2:$JU:$L2 -d $W/t2 $M/../test/scala/optimus/reflect/*.scala && $J -cp $W/t2:$W/2:$JU:$L2 org.junit.runner.JUnitCore optimus.reflect.CurrentMirrorTest optimus.reflect.InheritedTypeTagTest > $W/loader2.txt &
+three -classpath $W/f3:$TQ:$JU:$L3 -d $W/t3 $M/../test/scala/optimus/reflect/*.scala && $J -cp $W/t3:$W/f3:$TQ:$JU:$L3 org.junit.runner.JUnitCore optimus.reflect.CurrentMirrorTest optimus.reflect.InheritedTypeTagTest > $W/loader3.txt &
+wait; for r in 2 3; do grep -q "^OK" $W/loader$r.txt || { echo "shim unit tests $r failed"; cat $W/loader$r.txt; exit 1; }; done
 for r in 2 3; do [ -s $W/$r.txt ] || { echo "run $r produced nothing"; tail -5 $W/$r.err 2>/dev/null; exit 1; }; done
 $J -cp $W/s3:$W/m2:$W/3:$W/f3:$TQ:$A:$L3 optimus.t.Dump > $W/32.txt 2> $W/32.err
 echo "work dir $W"

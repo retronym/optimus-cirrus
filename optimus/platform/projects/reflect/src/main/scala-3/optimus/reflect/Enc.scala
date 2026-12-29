@@ -73,9 +73,11 @@ object TagMacro:
       else if s.isClassDef && s.flags.is(Flags.Module) then '{ Enc.TermSel(${ static(s.owner) }, ${ Expr(s.name.stripSuffix("$")) }) }
       else if s.isClassDef then '{ Enc.Sel(${ static(s.owner) }, ${ Expr(s.name) }, false) }
       else report.errorAndAbort(s"No TypeTag for local type ${s.name}")
+    def isStatic(s: Symbol): Boolean = s.isPackageDef || s.isClassDef && isStatic(s.owner)
     def pre(t: TypeRepr, s: Symbol, env: List[TypeRepr]): Expr[Enc] = t match
       case NoPrefix() => report.errorAndAbort(s"No TypeTag for local type ${s.name}")
-      case ThisType(_) => static(s.owner)
+      // An inherited member belongs to the class it is reached through. A local class can't be named, so there it stays with its owner.
+      case ThisType(c) => static(if isStatic(c.typeSymbol) then c.typeSymbol else s.owner)
       case t => enc(t, env)
     // The type parameter of a method is not a member of anything.
     def bounds(t: TypeRef): TypeRepr = t.qualifier match
