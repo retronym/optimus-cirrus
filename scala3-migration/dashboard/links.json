@@ -33,7 +33,7 @@
 },
 {
 "source": "objects",
-"target": "f-links"
+"target": "f-portfaults"
 },
 {
 "source": "exchange",
@@ -49,7 +49,7 @@
 },
 {
 "source": "calls",
-"target": "f-stubs"
+"target": "f-portfaults"
 },
 {
 "source": "checks",
@@ -57,7 +57,7 @@
 },
 {
 "source": "checks",
-"target": "f-defaults"
+"target": "f-portfaults"
 },
 {
 "source": "autoasync",
@@ -81,15 +81,11 @@
 },
 {
 "source": "data",
-"target": "f-projected"
+"target": "f-portfaults"
 },
 {
 "source": "data",
 "target": "f-equality"
-},
-{
-"source": "data",
-"target": "f-monotemporal"
 },
 {
 "source": "nested",
@@ -101,11 +97,7 @@
 },
 {
 "source": "nested",
-"target": "f-links"
-},
-{
-"source": "nested",
-"target": "f-byname"
+"target": "f-portfaults"
 },
 {
 "source": "loom",
@@ -133,7 +125,7 @@
 },
 {
 "source": "platformfull",
-"target": "f-siflag"
+"target": "f-portfaults"
 },
 {
 "source": "platformfull",
@@ -161,19 +153,11 @@
 },
 {
 "source": "dalroundtrip",
-"target": "f-siflag"
+"target": "f-portfaults"
 },
 {
 "source": "dalroundtrip",
 "target": "f-valuecompanion"
-},
-{
-"source": "dalroundtrip",
-"target": "f-shapes"
-},
-{
-"source": "dalroundtrip",
-"target": "f-backed"
 },
 {
 "source": "dalroundtrip",
@@ -193,7 +177,7 @@
 },
 {
 "source": "obt",
-"target": "f-obtplugin"
+"target": "f-portfaults"
 },
 {
 "source": "examples",
@@ -229,7 +213,7 @@
 },
 {
 "source": "platform3",
-"target": "f-package"
+"target": "f-portfaults"
 },
 {
 "source": "platform3",
@@ -262,10 +246,6 @@
 {
 "source": "priql3",
 "target": "f-priql"
-},
-{
-"source": "priql3",
-"target": "f-isabstract"
 },
 {
 "source": "priql3",
@@ -425,15 +405,11 @@
 },
 {
 "source": "descriptors",
-"target": "f-enumalias"
-},
-{
-"source": "descriptors",
 "target": "f-keyorder"
 },
 {
 "source": "descriptors",
-"target": "f-backed"
+"target": "f-portfaults"
 },
 {
 "source": "reflcount",
@@ -596,14 +572,6 @@
 "target": "w-plugin"
 },
 {
-"source": "f-isabstract",
-"target": "r-reflect"
-},
-{
-"source": "f-isabstract",
-"target": "w-facade"
-},
-{
 "source": "f-examples",
 "target": "w-lints"
 },
@@ -688,18 +656,6 @@
 "target": "w-equiv"
 },
 {
-"source": "f-siflag",
-"target": "r-behaviour"
-},
-{
-"source": "f-siflag",
-"target": "r-scope"
-},
-{
-"source": "f-siflag",
-"target": "w-equiv"
-},
-{
 "source": "f-deadcode",
 "target": "r-speed"
 },
@@ -728,48 +684,12 @@
 "target": "w-plugin"
 },
 {
-"source": "f-projected",
-"target": "w-plugin"
-},
-{
-"source": "f-projected",
-"target": "r-behaviour"
-},
-{
 "source": "f-equality",
 "target": "w-plugin"
 },
 {
 "source": "f-equality",
 "target": "r-behaviour"
-},
-{
-"source": "f-monotemporal",
-"target": "w-plugin"
-},
-{
-"source": "f-monotemporal",
-"target": "r-behaviour"
-},
-{
-"source": "f-defaults",
-"target": "r-behaviour"
-},
-{
-"source": "f-defaults",
-"target": "w-plugin"
-},
-{
-"source": "f-byname",
-"target": "r-behaviour"
-},
-{
-"source": "f-byname",
-"target": "w-plugin"
-},
-{
-"source": "f-stubs",
-"target": "w-plugin"
 },
 {
 "source": "f-meta213",
@@ -800,16 +720,20 @@
 "target": "r-behaviour"
 },
 {
-"source": "f-links",
-"target": "r-scope"
-},
-{
-"source": "f-links",
+"source": "f-portfaults",
 "target": "r-behaviour"
 },
 {
-"source": "f-links",
+"source": "f-portfaults",
+"target": "r-scope"
+},
+{
+"source": "f-portfaults",
 "target": "w-plugin"
+},
+{
+"source": "f-portfaults",
+"target": "w-equiv"
 },
 {
 "source": "f-agentskip",
@@ -874,18 +798,6 @@
 {
 "source": "f-obt",
 "target": "w-lints"
-},
-{
-"source": "f-obtplugin",
-"target": "w-plugin"
-},
-{
-"source": "f-backed",
-"target": "w-plugin"
-},
-{
-"source": "f-backed",
-"target": "r-scope"
 },
 {
 "source": "f-privclash",
@@ -978,10 +890,6 @@
 {
 "source": "f-inferred",
 "target": "r-behaviour"
-},
-{
-"source": "f-package",
-"target": "w-plugin"
 },
 {
 "source": "f-always",
@@ -1120,14 +1028,6 @@
 "target": "w-descriptor"
 },
 {
-"source": "f-enumalias",
-"target": "r-reflect"
-},
-{
-"source": "f-enumalias",
-"target": "w-facade"
-},
-{
 "source": "f-reflcount",
 "target": "r-reflect"
 },
@@ -1138,10 +1038,6 @@
 {
 "source": "f-reflcount",
 "target": "w-descriptor"
-},
-{
-"source": "f-shapes",
-"target": "r-reflect"
 },
 {
 "source": "f-keyorder",

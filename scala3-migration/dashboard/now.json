@@ -60,7 +60,7 @@
   "step": "Projected queries and equality",
   "state": "Done",
   "note": "33 of 33 results match",
-  "item": "f-projected",
+  "item": "data",
   "at": ""
  },
  {
@@ -108,7 +108,7 @@
   "step": "OBT's plugin fixes",
   "state": "Done",
   "note": "Every probe passes with the changed plugin",
-  "item": "f-obtplugin",
+  "item": "obt",
   "at": ""
  },
  {
