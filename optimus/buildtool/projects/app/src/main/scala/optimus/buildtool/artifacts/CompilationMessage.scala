@@ -17,8 +17,6 @@ import optimus.buildtool.utils.TypeClasses._
 import optimus.tools.scalacplugins.entity.reporter.OptimusNonErrorMessages
 
 import scala.compat.java8.OptionConverters._
-import scala.reflect.internal.util.NoPosition
-import scala.reflect.internal.util.Position
 
 final case class CompilationMessage(
     pos: Option[MessagePosition],
@@ -54,7 +52,7 @@ object CompilationMessage {
   val Warning = Severity.Warning
   val Info = Severity.Info
 
-  def message(msg: String, severity: Severity) = apply(MessagePosition(NoPosition), msg, severity)
+  def message(msg: String, severity: Severity) = apply(None, msg, severity)
   def message(t: Throwable, severity: Severity): CompilationMessage =
     message(StackUtils.multiLineStacktrace(t), severity)
   def message(msg: String, t: Throwable, severity: Severity): CompilationMessage =
@@ -130,28 +128,6 @@ object MessagePosition {
   def apply(filepath: String, line: Int): MessagePosition = MessagePosition(filepath, line, line, 0, 0, 0, 0)
   def apply(filepath: String, line: Int, column: Int): MessagePosition =
     MessagePosition(filepath, line, line, column, column, 0, 0)
-  def apply(posIn: Position): Option[MessagePosition] = {
-    val pos = if (posIn eq null) NoPosition else posIn
-    pos match {
-      case NoPosition => None
-      case p =>
-        val src = p.source.file.path.replace('\\', '/')
-        val start = p.focusStart
-        val end = p.focusEnd
-        Some(
-          MessagePosition(
-            src,
-            startLine = start.line,
-            startColumn = start.column,
-            endLine = end.line,
-            endColumn = end.column,
-            startPoint = start.point,
-            endPoint = end.point
-          )
-        )
-    }
-  }
-
   def apply(pos: xsbti.Position): Option[MessagePosition] =
     if (pos.sourcePath.isPresent) {
       val fname = pos.sourcePath.get.replace('\\', '/')
