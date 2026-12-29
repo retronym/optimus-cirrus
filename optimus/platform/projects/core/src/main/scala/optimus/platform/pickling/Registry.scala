@@ -44,7 +44,7 @@ object Registry {
   // NOTE: Use only for classes with no type parameters!
   final def unsafePicklerOfClass[T](clazz: Class[T]): Pickler[T] = {
     requireClassWithNoTypeParams(clazz, methodName = "unsafePicklerOfClass", alternativeMethod = "picklerOf")
-    runtimeOnly(picklerRegistry.unsafeLazyInstanceFor(clazz).eval)
+    runtimeOnly(picklerRegistry.unsafeLazyInstanceFor(clazz, CustomPicklingSpec.picklerOf).eval)
   }
 
   /**
@@ -76,7 +76,7 @@ object Registry {
   // NOTE: Use only for classes with no type parameters!
   final def unsafeUnpicklerOfClass[T](clazz: Class[T]): Unpickler[T] = {
     requireClassWithNoTypeParams(clazz, methodName = "unsafeUnpicklerOfClass", alternativeMethod = "unpicklerOf")
-    runtimeOnly(unpicklerRegistry.unsafeLazyInstanceFor(clazz).eval)
+    runtimeOnly(unpicklerRegistry.unsafeLazyInstanceFor(clazz, CustomPicklingSpec.unpicklerOf).eval)
   }
 
   final def orderingOfDesc(desc: TypeDesc): Ordering[_] = runtimeOnly(orderingRegistry.lazyInstanceFor(desc).eval)

@@ -106,10 +106,10 @@ trait CentralRegistry[Value[_]] {
   }
 
   // NOTE: Use only for classes with no type parameters!
-  final def unsafeLazyInstanceFor[T](clazz: Class[T]): LazyWrapper[Value[T]] = {
-    val tpe = classToType(clazz)
-    lazyInstanceFor(tpe).asInstanceOf[LazyWrapper[Value[T]]]
-  }
+  final def unsafeLazyInstanceFor[T](
+      clazz: Class[T],
+      preResolve: TypeDesc => Option[Value[_]]): LazyWrapper[Value[T]] =
+    lazyInstanceFor(TypeDesc.of(classToType(clazz)), preResolve).asInstanceOf[LazyWrapper[Value[T]]]
 
   // Apart from the others, so that it doesn't matter whether a class is first asked for with its custom pickling
   private val standardCache: ConcurrentHashMap[TypeDesc, LazyWrapper[Value[_]]] = new ConcurrentHashMap()

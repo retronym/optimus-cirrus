@@ -21,6 +21,7 @@ import optimus.platform.versioning.runtime.TypeInfoRuntime
 import optimus.reflect.currentMirror
 import optimus.reflect.universe.{Tree => _, _}
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -54,6 +55,10 @@ object TypeDescTest {
   object KeyFirstSpec extends Doubled[KeyFirst](_.i, KeyFirst(_))
   @embeddable(customPickling = classOf[FieldFirstSpec.type]) final case class FieldFirst(i: Int)
   object FieldFirstSpec extends Doubled[FieldFirst](_.i, FieldFirst(_))
+  @embeddable(customPickling = classOf[ClassFirstSpec.type]) final case class ClassFirst(i: Int)
+  object ClassFirstSpec extends Doubled[ClassFirst](_.i, ClassFirst(_))
+  @embeddable(customPickling = classOf[TypeFirstSpec.type]) final case class TypeFirst(i: Int)
+  object TypeFirstSpec extends Doubled[TypeFirst](_.i, TypeFirst(_))
   class Doubled[T](get: T => Int, make: Int => T) extends CustomPickling[T] {
     def pickle(t: T, visitor: PickledOutputStream): Unit = visitor.writeRawObject(Int.box(get(t) * 2))
     @nodeSync def unpickle(pickled: Any, ctxt: PickledInputStream): T = make(pickled.asInstanceOf[Int] / 2)
@@ -316,6 +321,22 @@ class TypeDescTest {
 
     assertEquals(6, written(FieldFirst(3), Registry.picklerOf[FieldFirst]))
     key(written(FieldFirst(3), PicklingMacros.findPickler(FieldFirst(3))))
+  }
+
+  /** Asking by class gives the custom pickling too, whichever is asked for first, and leaves keys alone. */
+  @Test def customPicklingByClass(): Unit = {
+    assertSame(ClassFirstSpec, Registry.unsafePicklerOfClass(classOf[ClassFirst]))
+    assertSame(ClassFirstSpec, Registry.picklerOf[ClassFirst])
+    assertSame(ClassFirstSpec, Registry.unsafeUnpicklerOfClass(classOf[ClassFirst]))
+    assertSame(ClassFirstSpec, Registry.unpicklerOf[ClassFirst])
+
+    assertSame(TypeFirstSpec, Registry.picklerOf[TypeFirst])
+    assertSame(TypeFirstSpec, Registry.unsafePicklerOfClass(classOf[TypeFirst]))
+    assertSame(TypeFirstSpec, Registry.unpicklerOf[TypeFirst])
+    assertSame(TypeFirstSpec, Registry.unsafeUnpicklerOfClass(classOf[TypeFirst]))
+
+    assertNotSame(ClassFirstSpec, PicklingMacros.findPickler(ClassFirst(3)))
+    assertNotSame(TypeFirstSpec, PicklingMacros.findPickler(TypeFirst(3)))
   }
 
   private def reflectedManifest(tpe: Type): Manifest[_] = {
