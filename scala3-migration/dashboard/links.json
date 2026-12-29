@@ -380,6 +380,14 @@
 "target": "f-race"
 },
 {
+"source": "descriptors",
+"target": "f-descriptor"
+},
+{
+"source": "descriptors",
+"target": "f-enumalias"
+},
+{
 "source": "reflcount",
 "target": "f-reflcount"
 },
@@ -1018,6 +1026,22 @@
 {
 "source": "f-toolbox",
 "target": "w-descriptor"
+},
+{
+"source": "f-descriptor",
+"target": "r-reflect"
+},
+{
+"source": "f-descriptor",
+"target": "w-descriptor"
+},
+{
+"source": "f-enumalias",
+"target": "r-reflect"
+},
+{
+"source": "f-enumalias",
+"target": "w-facade"
 },
 {
 "source": "f-reflcount",

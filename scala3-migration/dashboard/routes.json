@@ -4,7 +4,7 @@
   "use_for": "Property types, picklers, embeddables, versioning shapes",
   "why": "Fast at startup, and the names that are stored stay under our control",
   "effort": "Each use is rewritten",
-  "state": "Not started"
+  "state": "Designed"
  },
  {
   "route": "Java reflection",

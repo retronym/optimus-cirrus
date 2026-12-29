@@ -121,7 +121,7 @@ Compile-time metadata covers code that names its type, such as `f[T: TypeTag]`. 
 
 | What it starts from | Examples | Replacement |
 |---|---|---|
-| The class of an entity, event or embeddable | Pickler lookup, `EmbeddableCompanionBase.fromArray`, `TypeInfoRuntime.shapeOf`, `MetaDataClassInfo` | The entity plugin writes a type descriptor into the companion on both compilers, found from the class at run time |
+| The class of an entity, event or embeddable | Pickler lookup, `EmbeddableCompanionBase.fromArray`, `TypeInfoRuntime.shapeOf`, `MetaDataClassInfo` | The entity plugin writes a type descriptor into the class file on both compilers, found from the class at run time |
 | A singleton or companion, by class or name | `JacksonSingletonSupport`, `EnumDeserializer`, `EnumOptionHandlers`, `RuntimeMirror.moduleByName` | Read the static `MODULE$` field. Objects nested in a class or trait have none and need another route |
 | The members of a sealed family | `Enum.values`, `ClassInfo.directChildren` | Generate the list at compile time, in source order |
 | Any other class | `ClassInfo`, `ReflectionUtils.reflectValue`, `TypeInfo.propertyParameterizedTypes` | Java reflection where erased types are enough. Otherwise a descriptor that the class opts in to |
@@ -311,8 +311,10 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
   - A process that is killed writes nothing. Sending the counts as breadcrumbs from `core` would cover those.
   - Calls count against the method that makes them, so uses through a helper show under the helper.
   - `RuntimeMirror.moduleByName` tries Java reflection first, and only its fallback counts.
-- Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it.
-- Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables.
+- Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design. For 74 types on 2.13, a descriptor made by a macro gave the same registered types, pickler keys and manifests as reflection does.
+- Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables, through an annotation in the class file.
+- Fix the shim's type tag for an alias of an enumeration's `Value`, as in `picklerOf[Day.Day]`. On Scala 3 it loses the enumeration, so reading the value back fails. Stored fields are not affected.
+- Decide whether the DAL schema should list `@indexed` and `@projected` defs. The code means to, but leaves them out on both compilers.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
 - DONE: the reflection shim is a module, every module here uses it on both compilers, and it is safe to use from several threads.
 - Move the monorepo's imports to the shim. Lint 20404 finds them.

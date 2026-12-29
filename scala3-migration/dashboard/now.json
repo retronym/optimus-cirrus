@@ -139,6 +139,14 @@
   "kind": "log",
   "step": "",
   "state": "",
+  "note": "DESCRIPTORS.md designs compile-time type descriptors for the five classes that reflect most. It found a bug: on Scala 3, a pickler asked for by an enumeration's alias can't read its values back",
+  "item": "",
+  "at": "2026-12-29T02:23:28Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
   "note": "The agent can now count uses of scala-reflect on 2.13 and list the code that makes them. Ready to run in the monorepo",
   "item": "",
   "at": "2026-12-28T23:14:23Z"
@@ -222,13 +230,5 @@
   "note": "All dal, platform and profiler modules compile on Scala 3. Entities written to a DAL and read back match 2.13 in 66 of 66 results.",
   "item": "",
   "at": "2026-12-28T07:34:11Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Stored entities and embeddables work in the Scala 3 plugin. The names that Optimus stores or sends match 2.13, except two inferred types",
-  "item": "",
-  "at": "2026-12-28T05:38:52Z"
  }
 ]
