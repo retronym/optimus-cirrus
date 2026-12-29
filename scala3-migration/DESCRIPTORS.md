@@ -27,8 +27,9 @@ TypeDesc(cls: Class[_], name: String, args: List[TypeDesc], form: Form)
 //     | valueClass(erased name) | parameter(index), which only a ClassDesc needs
 
 // A stored class: only what the class itself declares
-ClassDesc(name: String, kind: Kind, parents: List[TypeDesc], members: List[MemberDesc])
-MemberDesc(name: String, tpe: TypeDesc, flags: Set[Flag], annotations: List[AnnotationDesc])
+ClassDesc(kind: Kind, annotations: List[AnnotationDesc], parents: List[TypeDesc], members: List[MemberDesc])
+MemberDesc(name: String, role: Role, tpe: TypeDesc, annotations: List[AnnotationDesc])
+// Role: stored | backed | computed, a @key def | extra, a val of an embeddable outside its first parameter list
 ```
 
 Four of these choices are forced by what the five classes ask:
@@ -107,7 +108,7 @@ On 2.13 the versioning macros also need the answer while compiling, to check tra
 
 It walks the parents of a stored class, picks the members marked `@stored`, `@backed` or `@key`, and handles the extra members that the plugin made, such as `foo$impl`. Most of its calls look at annotations, names and flags. The plugin knew all of this when it made those members.
 
-With a `ClassDesc`, the plugin records each stored property once, under its real name, marked as a key, a backed def or tweakable. Matching on `$impl` and `$backing`, and on the synthetic flag, goes away at run time. A property that is declared more than once keeps today's rule, which takes it from the first class in linearisation order. That is why parents are recorded in order.
+With a `ClassDesc`, the plugin records each stored property once, under its real name, with its role and whether it is a key. Matching on `$impl` and `$backing`, and on the synthetic flag, goes away at run time. A property that is declared more than once keeps today's rule, which takes it from the first class in linearisation order. That is why parents are recorded in order.
 
 **Both compilers:** both plugins must record the same members. This is the main risk. Without the plugin's `@stored` marks, Scala 3 gave every entity an empty shape and no error. A stored class without a record should be an error, not an empty shape.
 
@@ -119,7 +120,7 @@ With a `ClassDesc`, the plugin records each stored property once, under its real
 
 Flags, parents and children already come from the metadata files. Reflection adds the class's name, its fields with their types, and the annotations of each field with their arguments, such as `@indexed(unique = true)`.
 
-A `ClassDesc` covers these if annotation arguments are recorded with the defaults filled in. The list has to hold what the schema counts as a field, which includes `@key` defs that aren't stored.
+A `ClassDesc` covers these. It has the annotation arguments that the source gives, and defaults come from the annotation class. The list has to hold what the schema counts as a field, which includes `@key` defs that aren't stored.
 
 The schema lists stored vals and `@key` defs. Other defs are left out, even if they are `@indexed` or `@projected`, and `SchemaFieldsTest` keeps it that way. A record has to do the same.
 
@@ -157,7 +158,7 @@ Each step works on 2.13 alone and leaves stored data unchanged.
 
 1. **Done.** `TypeDesc`, a way to make one from a reflection `Type`, and the two functions that use it: pickler lookup and `fieldType`. No plugin change. The golden files and a comparison with the reflection code check it.
 2. **Done.** The macro that makes a `TypeDesc` for a named type, and the changed `picklerOf` and `CustomPicklingSpec`.
-3. The class record, written by both plugins. In tests, compare it with what reflection finds for every stored class.
+3. **Done.** The class record, written by both plugins. Tests compare it with what reflection finds for every stored class. No production code reads it yet.
 4. Embeddable picklers, then shapes, then the schema, each reading the record.
 
 Steps 1 and 2 cover pickling of types that code names. Startup only gets faster when no path in a process uses reflection, which needs step 4.
@@ -173,9 +174,30 @@ Steps 1 and 2 cover pickling of types that code names. Startup only gets faster 
 - **A type that code names needs no reflection to pickle**, unless it is or contains an embeddable, personal data or a sorted collection, whose rules still take a reflection type. `probes/platform-full` stores and reads a map, a set of enumeration values, a tuple, a date and Java enums, and checks that neither `scala-reflect` nor `tasty-query` is loaded, on both compilers.
 - **The rules for picklers and unpicklers take descriptors.** Those for orderings still take a `Type`, because `OrderingFactory` is the one that users can write.
 - **Where the type is unknown, `T` with neither a tag nor a descriptor, it is still a compile error**, with a new message.
-- **Entities still start reflection.** The pickler of a stored field starts from the type that `PropertyInfo` finds at run time, and the pickler of a key without type arguments starts from its class. Both need the class record of step 3.
+- **Entities still start reflection.** The pickler of a stored field starts from the type that `PropertyInfo` finds at run time, and the pickler of a key without type arguments starts from its class. Both can use the class record of step 3, but do not yet.
 - A type made back from a descriptor has the upper bound where the original had an unknown argument: `Option[Tree]` for `Option[_ <: Tree]`. Only code that asks for the reflection type sees this.
 - Code that calls `picklerOf` or extends `Factory` has to be recompiled.
+
+### What step 3 changed
+
+Both plugins add `@ClassRecord` to stored entities, events and embeddables. `ClassDesc.of(cls)` reads it, and its comment describes the format, one string for each member:
+
+```
+entity optimus.platform.entity optimus.platform.stored(projected=true)
+Priced|Holder$Priced
+id s scala.Int optimus.platform.key
+ref s java.lang.String optimus.platform.indexed(unique=true)
+parts s scala.collection.immutable.Map[java.lang.String,scala.Option[Leg]]
+```
+
+- **Both compilers write the same text.** `ClassDescTest` compares it with a golden file, and `probes/platform-full` compares all stored classes of the DAL and platform modules. All 95 are identical, with 190 members. Members are written in source order, because the order in which 2.13 holds them changes with the other files of the compilation.
+- **The record agrees with reflection** on the type of every member, the shapes for versioning, and the names, keys, indexes and projections that the schema lists.
+- **Generic embeddables work.** A type parameter is recorded by its index and its bounds, and `instantiate` replaces it. The result equals the constructor types that reflection gives for `Pair[Int, String]`.
+- **Class files grow by about 5%** for the classes that have a record, 250 bytes each on average. One record takes about 20 microseconds to read. Nothing that is stored or sent changes.
+- **Only some annotations are recorded:** `@stored`, `@entity`, `@event` and `@embeddable` on the class, and `@key`, `@indexed`, `@projected` and `@stored(childToParent = true)` on members, with boolean and integer arguments. A schema client that looks for other annotations still needs the shim.
+- **Scala 3 records a `@backed` def but does not store its value.** The Scala 3 plugin lacks the `backed$name` property that 2.13 adds for the tweaked value, so a tweaked value has nowhere to be stored.
+
+The test classes exposed two faults in the Scala 3 plugin, both fixed. A stored `val held: T` in a generic entity was loaded lazily, as if `T` were an entity, and a subclass with `val held: Int` was rejected. An `@event` inside an object was accepted, which 2.13 rejects.
 
 ### Custom pickling and the order of use
 
@@ -193,8 +215,5 @@ A test asks in both orders on both compilers. The macros that write transformers
 
 ## Not known yet
 
-- **How much the monorepo uses the schema and versioning classes.** This decides whether steps 3 and 4 are worth more than leaving those classes on the shim. The agent's counter would answer it.
-- **Whether both plugins can write the annotation.** They already add other annotations to members. Writing this one wasn't tried.
-- **The size of the record.** An entity with hundreds of fields may need it split, since one string in a class file holds at most 65,535 bytes.
-- **Generic embeddables.** The check covered `Box[Int]` as a type, not the replacement of `T` in its constructor parameters.
-- **Time and memory of the later steps.** Steps 1 and 2 are measured above.
+- **How much the monorepo uses the schema and versioning classes.** This decides whether step 4 is worth more than leaving those classes on the shim. The agent's counter would answer it.
+- **Time and memory of step 4.** Steps 1 to 3 are measured above.

@@ -43,7 +43,7 @@
   "kind": "step",
   "step": "Compile-time checks",
   "state": "Done",
-  "note": "204 of 207 programs get the same result",
+  "note": "205 of 208 programs get the same result",
   "item": "f-checks",
   "at": ""
  },
@@ -83,7 +83,7 @@
   "kind": "step",
   "step": "Type descriptors",
   "state": "Started",
-  "note": "Pickler lookup, field types and the macro work. The class record is next",
+  "note": "Three of four steps done. Next is reading the class record",
   "item": "w-descriptor",
   "at": ""
  },
@@ -106,10 +106,18 @@
  {
   "kind": "step",
   "step": "OBT's plugin fixes",
-  "state": "Working",
-  "note": "Full rebuild and all probes with the changed plugin are running",
+  "state": "Done",
+  "note": "Every probe passes with the changed plugin",
   "item": "f-obtplugin",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Both entity plugins now record the members of each stored class in its class file, with the same text on both compilers for all 95 stored classes here. Nothing reads the records yet. It exposed two faults in the Scala 3 plugin, now fixed, and one gap that is left: tweaked values of @backed properties are not stored",
+  "item": "",
+  "at": "2026-12-29T07:24:37Z"
  },
  {
   "kind": "log",
@@ -198,13 +206,5 @@
   "note": "Every module now imports the reflection shim, which several threads can use. A new test found that entities had empty versioning shapes on Scala 3; fixed",
   "item": "",
   "at": "2026-12-28T22:37:28Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "The reflection shim is now a module, and core uses it on both compilers. On 2.13 no signature changed. Every probe passes",
-  "item": "",
-  "at": "2026-12-28T21:51:50Z"
  }
 ]

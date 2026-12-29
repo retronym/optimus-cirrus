@@ -424,6 +424,10 @@
 "target": "f-keyorder"
 },
 {
+"source": "descriptors",
+"target": "f-backed"
+},
+{
 "source": "reflcount",
 "target": "f-reflcount"
 },
@@ -866,6 +870,14 @@
 {
 "source": "f-obtplugin",
 "target": "w-plugin"
+},
+{
+"source": "f-backed",
+"target": "w-plugin"
+},
+{
+"source": "f-backed",
+"target": "r-scope"
 },
 {
 "source": "f-privatesig",
