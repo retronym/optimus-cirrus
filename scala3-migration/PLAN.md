@@ -170,7 +170,7 @@ The DAL schema (`ClassInfo`) and the shapes registered for versioning (`TypeInfo
 
 The port stays useful as a second opinion on `tasty-query`, and as a fallback if that library is abandoned.
 
-What blocks the Scala 3 build is code that names `scala-reflect` directly. Once that code imports the shim, compile-time descriptors can follow one at a time. Stored types and picklers still need them; for other code the shim can stay.
+What blocks the Scala 3 build is code that names `scala-reflect` directly. Once that code imports the shim, compile-time descriptors can follow one at a time. Stored types and picklers use them already; for other code the shim can stay.
 
 Three things to know when moving code:
 

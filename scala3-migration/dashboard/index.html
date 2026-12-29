@@ -99,6 +99,7 @@
 .s3-fork .s3-part { display:flex; flex-direction:column; gap:6px; }
 .s3-fork .s3-list { margin:0; padding-left:1.2em; }
 .s3-fork .s3-is3 { border-color:var(--s3-new); }
+.s3-fork .s3-alt { border-style:dashed; }
 .s3-forks::before { content:""; position:absolute; left:calc(-1 * var(--cds-gap-lg)); width:calc(var(--cds-gap-lg) - 2px); top:14%; bottom:26%; border:1px solid var(--color-fg-muted); border-right:0; box-sizing:border-box; opacity:.6; }
 @container (max-width:719px) { .s3-fork { grid-template-columns:minmax(0,1fr); } .s3-forks::before { display:none; } }
 @media print { .s3-tabs, .s3-tools, .s3-colpick { display:none; } .s3-page[hidden] { display:flex; } .s3-page { break-before:page; } }
@@ -233,9 +234,29 @@ mirror.classSymbol(c).toType
             <div class="s3-forks">
               <div class="s3-part"><b>On 2.13</b>A small module that forwards to scala-reflect<span class="s3-small">Behaviour can't change, so code can move today</span></div>
               <div class="s3-part s3-is3"><b>On Scala 3</b>About 1,000 lines, with three sources
-                <ul class="s3-list"><li>A macro records types written in the source</li><li>tasty-query reads classes, members and annotations</li><li>Java reflection loads classes, reads fields and calls methods</li></ul></div>
+                <ul class="s3-list"><li>A macro records types written in the source</li><li>tasty-query reads classes, members and annotations</li><li>Java reflection loads classes, reads fields and calls methods</li></ul>
+                <div class="s3-part s3-alt"><b>Alternative to tasty-query: the compiler itself</b>The compiler's own symbol table, behind the same API<span class="s3-small">An experiment that passes the shim's tests. A second opinion on tasty-query, and a fallback if it is abandoned</span></div></div>
             </div>
           </div>
+        </div>
+        <div class="s3-card" id="shim-backends" data-embeddable>
+          <h2 class="s3-h">tasty-query or the compiler</h2>
+          <p class="s3-muted">Both read classes for the shim on Scala 3.9.0. tasty-query is the better choice: it is faster and smaller, and it is a public library. The compiler backend is tied to internals that change in patch releases.</p>
+          <div class="s3-scroll" tabindex="0" role="region" aria-label="tasty-query compared with the compiler"><table class="s3-table">
+            <thead><tr><th></th><th>tasty-query (used)</th><th>Compiler (experiment)</th></tr></thead>
+            <tbody>
+              <tr><td>Schema answers unlike 2.13, for classes built by Scala 3</td><td>4 of 349</td><td>4 of 349</td></tr>
+              <tr><td>Schema answers unlike 2.13, for classes built by 2.13</td><td>11 of 349</td><td>22 of 349. One compiler bug causes 19, and 3.10.2-RC1 has a fix</td></tr>
+              <tr><td>Other answers unlike 2.13</td><td>21 of 333</td><td>34 of 333</td></tr>
+              <tr><td>Reading 400 classes built by Scala 3</td><td>1.4 s</td><td>2.6 s</td></tr>
+              <tr><td>Heap and metaspace</td><td>105 + 12 MB</td><td>84 + 30 MB</td></tr>
+              <tr><td>Jars at run time</td><td>2 MB</td><td>25 MB</td></tr>
+              <tr><td>Field order of classes built by 2.13</td><td>Lost</td><td>Kept</td></tr>
+              <tr><td>A class it can't read</td><td>The shim throws an error</td><td>One error, then later answers can be wrong</td></tr>
+              <tr><td>Compiler versions</td><td>Must match the minor version: 1.9 for 3.9</td><td>Uses 271 internal methods and fields. Compiles on 3.8.0 and 3.10.0, not on 3.10.2-RC3</td></tr>
+              <tr><td>Several threads</td><td>Needs a lock until a fix is released</td><td>Needs a lock</td></tr>
+            </tbody></table></div>
+          <p class="s3-small">Measured by probes/reflect-facade and probes/reflect-dotc. Pickling and the DAL were not run on the compiler backend.</p>
         </div>
         <div class="s3-card" id="shim-results" data-embeddable>
           <h2 class="s3-h">How its results compare with scala-reflect</h2>

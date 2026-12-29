@@ -4,7 +4,7 @@
   "use_for": "Property types, picklers, embeddables, versioning shapes",
   "why": "Fast at startup, and stored names do not depend on the compiler",
   "effort": "Each use is rewritten",
-  "state": "First step done"
+  "state": "Done for storage. The schema's field lists are left"
  },
  {
   "route": "Java reflection",
