@@ -112,7 +112,7 @@
   "workaround": "None"
  },
  {
-  "gap": "Private node loses @node, called from inline",
+  "gap": "@node removed from a private node that an inline method calls",
   "effect": "Stale",
   "also_on_213": "Not tested",
   "state": "Ours",

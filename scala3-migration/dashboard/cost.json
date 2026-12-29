@@ -1,7 +1,7 @@
 [
  {
   "group": "Runs differently",
-  "factor": "Different implicit chosen",
+  "factor": "Different implicit resolved",
   "share": 10,
   "when": "On 2.13 now",
   "basis": "Shown in a probe. Likely the closest match to hash order in the 2.13 move",

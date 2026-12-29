@@ -11,7 +11,7 @@
  },
  {
   "need": "Members, constructors, parameters, defaults",
-  "on_scala_3": "TASTy. Field order is lost for classes built by 2.13",
+  "on_scala_3": "TASTy. Field order is not available for classes built by 2.13",
   "state": "Works with limits"
  },
  {
@@ -56,7 +56,7 @@
  },
  {
   "need": "Use from several threads",
-  "on_scala_3": "One query at a time, as in scala-reflect, because tasty-query can report a class missing otherwise",
+  "on_scala_3": "One query at a time, as in scala-reflect, because concurrent queries in tasty-query can fail to find a class",
   "state": "Works"
  },
  {
@@ -76,7 +76,7 @@
  },
  {
   "need": "Members of compiler-made classes",
-  "on_scala_3": "These have no Scala signature. Finding the class and its parents works; listing members reports an error",
+  "on_scala_3": "These have no Scala signature. Finding the class and its parents works; listing members throws an error",
   "state": "Missing"
  },
  {

@@ -2,20 +2,20 @@
  {
   "route": "Compile-time descriptor",
   "use_for": "Property types, picklers, embeddables, versioning shapes",
-  "why": "Fast at startup, and the names that are stored stay under our control",
+  "why": "Fast at startup, and stored names do not depend on the compiler",
   "effort": "Each use is rewritten",
   "state": "First step done"
  },
  {
   "route": "Java reflection",
   "use_for": "Finding companions and singletons, calling constructors, erased types",
-  "why": "Gave the same answers on both compilers in every case tried",
+  "why": "Same results on both compilers in every case tried",
   "effort": "Small edits",
   "state": "Tested"
  },
  {
   "route": "Reflection shim",
-  "use_for": "First step for all code. It can stay for schema tools, diagnostics and code nobody wants to rewrite",
+  "use_for": "First step for all code. It can stay for schema tools, diagnostics and code that is not worth rewriting",
   "why": "The source stays the same, and 2.13 checks every answer",
   "effort": "Change the imports",
   "state": "In every module here"

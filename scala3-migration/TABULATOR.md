@@ -13,7 +13,7 @@ trait Tabulator[-T]
 implicit def staticTabulator[Row: TypeInfo]: Tabulator[Iterable[Row]]
 ```
 
-For a query of `Holding`, the compiler looks for a `Tabulator[Iterable[Holding]]`. By contravariance `staticTabulator[Row]` fits for any `Row >: Holding`, so the expected type gives only a lower bound. The compilers differ in when they turn that bound into a type.
+For a query of `Holding`, the implicit search is for a `Tabulator[Iterable[Holding]]`. By contravariance `staticTabulator[Row]` fits for any `Row >: Holding`, so the expected type gives only a lower bound. The compilers differ in when they turn that bound into a type.
 
 | | 2.13 | Scala 3 |
 |---|---|---|
@@ -41,8 +41,8 @@ Each option was tried on 22 kinds of call with both compilers, using the real `Q
 | Option | Same result on both compilers | What callers notice |
 |---|---|---|
 | **1. Ask for a `ClassTag` first** | 22 of 22, and the same as 2.13 today | Nothing |
-| 2. Make `Tabulator` invariant, with one instance per kind of query | 22 of 22, but two of those compile on neither | `display` of a user's own `Query` subclass, or of a `Range`, stops compiling. An instance a user wrote for a base class is silently no longer used for `List[Derived]` |
-| 3. Take the row type from the argument, `display[T](q: Query[T])` | 22 of 22 | Helpers with a `[S: TableDisplay.Tabulator]` bound, and explicit type arguments, stop compiling. The same silent change for base-class instances. Each of the 20 or so methods needs overloads, and `display2` to `display5` need one per combination |
+| 2. Make `Tabulator` invariant, with one instance per kind of query | 22 of 22, but two of those compile on neither | `display` of a user's own `Query` subclass, or of a `Range`, stops compiling. An instance a user wrote for a base class is no longer used for `List[Derived]`, with no error |
+| 3. Take the row type from the argument, `display[T](q: Query[T])` | 22 of 22 | Helpers with a `[S: TableDisplay.Tabulator]` bound, and explicit type arguments, stop compiling. The same change for base-class instances. Each of the 20 or so methods needs overloads, and `display2` to `display5` need one per combination |
 | 4. Find the instance with a macro on Scala 3 only | Right on all 22 on Scala 3 | Nothing, but there are two definitions of the priority rules to keep equal |
 
 Two further ideas do not work. An invariant `Tabulator` that finds the row through `S <:< Query[T]` leaves the same type open. Making `TypeInfo.ANY` non-implicit does not bring the columns back.
@@ -60,7 +60,7 @@ The existing instances stay as the fallback. A helper such as `def show[T: TypeI
 
 Both compilers use the same source, and the output on 2.13 does not change, so this can land on 2.13 before the migration.
 
-**What it rests on.** The `ClassTag` is never used at run time; it is there to make Scala 3 settle the type. The language specification does not promise that. The compiler's source describes it as intended behaviour and has kept it for compatibility, but a later release could change it, and the failure would again be silent. `TabulatorTest` is there to catch that, so it has to run on both compilers.
+**What it rests on.** The `ClassTag` is never used at run time; it is there so that the type is instantiated early on Scala 3. The language specification does not guarantee that. The compiler's source describes it as intended behaviour and has kept it for compatibility, but a later release could change it, and again there would be no error. `TabulatorTest` is there to catch that, so it has to run on both compilers.
 
 Option 2 is the better design if `Tabulator` is ever reworked, because it depends on nothing subtle. It is not worth breaking callers for now.
 

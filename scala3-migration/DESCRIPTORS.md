@@ -123,7 +123,7 @@ A `ClassDesc` covers these if annotation arguments are recorded with the default
 
 The schema lists stored vals and `@key` defs. Other defs are left out, even if they are `@indexed` or `@projected`, and `SchemaFieldsTest` keeps it that way. A record has to do the same.
 
-**Both compilers:** the order of fields changes. Today it is the order of `members`, which on Scala 3 is lost for classes built by 2.13. The record would keep source order everywhere.
+**Both compilers:** the order of fields changes. Today it is the order of `members`, which on Scala 3 is not available for classes built by 2.13. The record would keep source order everywhere.
 
 **Stays on the shim:** `TypeClassInfo`, the sibling for all other types. It accepts any class, including ones the plugin never saw.
 

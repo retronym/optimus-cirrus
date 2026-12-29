@@ -16,9 +16,9 @@ The repo has done this once already for 2.12 to 2.13: `scala-2.12/` and `scala-2
 
 `probes/plugin` is a small *standard* plugin that passes on released 3.9.0 and 3.10.1. The interactive compiler check runs on 3.9.0 only, and 3.3.7 lacks the plugin entry point it uses. A phase between `parser` and `typer` adds the `Entity` parent and companion; property infos get their types by inference from an eta-expanded lambda; `$queued` appears through a `DenotTransformer` after pickler; a late phase writes `@loom` once lambda names are final.
 
-It covers parameters, defaults, overloads, type parameters, access modifiers, overrides, trait super calls, user-written companions, separate compilation, the API that Zinc sees, and the interactive compiler. Things to know:
+It covers parameters, defaults, overloads, type parameters, access modifiers, overrides, trait super calls, user-written companions, separate compilation, the API that Zinc extracts, and the interactive compiler. Things to know:
 
-- dotc drops `@node` from `val` getters, where the agent looks for it, so the plugin has to restore it.
+- dotc drops `@node` from `val` getters, where the agent expects it, so the plugin has to restore it.
 - A private node called through an `inline` method works, but such calls run one after another until the agent handles inline accessor names.
 - `probes/simplecalcs` compiles `SimpleCalcs.scala` unchanged on 3.9.0 and runs it under the real agent, on `core` built by 2.13. All 25 results match 2.13, including tweaks. 2.13 code can't yet tweak a Scala 3 entity's properties, because the property infos are private fields there; the plugin would have to make them public.
 - `probes/objects` covers entity objects and nodes overridden in subclasses, on `core` built by each compiler, and an object that shares its name with an entity class. All 43 results match, including tweaks, caching, concurrency, and nodes called while an object or companion initialises.
@@ -64,7 +64,7 @@ Not shown: distribution, and OBT's own tests.
 - A stored entity's fields and methods have the names and types that 2.13 gives them, which the pickler depends on. The one difference is intended: a val inherited from a trait gets a real field, where 2.13 keeps it in a node.
 - Of 208 property infos in the eight modules and `priql`, 206 have the same class and flags as on 2.13. The other two have types that depend on a parameter, for which the plugin uses the general class.
 
-**Compiling was not enough here either.** Several plugin bugs passed every phase and all earlier tests, and only showed when an entity was written or read. The worst was silent: the plugin did not pass on `@scenarioIndependent`, so about 100 nodes would have been cached once per scenario instead of once. The round trip saw it as two copies of one entity. Comparing the property infos of both builds then listed every case. It takes seconds and needs no tests, so it should run on every module.
+**Compiling was not enough here either.** Several plugin bugs passed every phase and all earlier tests, and only showed when an entity was written or read. The worst gave no error: the plugin did not pass on `@scenarioIndependent`, so about 100 nodes would have been cached once per scenario instead of once. The round trip saw it as two copies of one entity. Comparing the property infos of both builds then listed every case. It takes seconds and needs no tests, so it should run on every module.
 
 **The loom agent skipped methods.** scalac removes code that can't be reached, such as what follows a call that returns `Nothing`. Scala 3 leaves it in. The loom compiler rejected it, printed a message and left the method unoptimised. It now drops such code first.
 
@@ -139,7 +139,7 @@ Jackson's Scala module uses Java reflection too, but two things change. Version 
 **A reflection shim takes `scala-reflect` out of the way.** The module `optimus.platform.reflect` is source-compatible with the part of `scala-reflect` that Optimus uses, about 65 operations. On 2.13 it is `scala-reflect` under another name, so types from the two are interchangeable; on Scala 3 it reads TASTy, through `tasty-query`, and pickles. Every module imports it on both compilers, except files that only 2.13 compiles. On 2.13 that changed no signature, and in the bytecode only where the reflection universe is fetched from, so code compiled earlier still links. `probes/reflect-facade` compares the two sides. The four DAL schema files that hold `ClassInfo` compile against it once two lines that Scala 3 rejects for other reasons are changed.
 
 - 345 of 349 answers about the test classes match 2.13. Three of the four that differ are a type parameter's name in one label and a refinement type shown as its first parent. The fourth is the set of `Product` methods on a case class.
-- Of 333 answers from operations the schema code doesn't use, such as `baseType`, `reflectMethod` and `asSeenFrom`, 312 match. Most of the rest are aliases that Scala 3 resolves before the shim sees them, parents added by the 3.9 library, and specialised classes.
+- Of 333 answers from operations the schema code doesn't use, such as `baseType`, `reflectMethod` and `asSeenFrom`, 312 match. Most of the rest are aliases that Scala 3 resolves before they reach the shim, parents added by the 3.9 library, and specialised classes.
 - For the 2,747 classes of `core`, built by 2.13, 2,646 give the same list of members as `scala-reflect`. The other 101 all have a known cause:
   - 35 are classes the compiler made, with no Scala signature. The shim can't list their members and says so. This is its only real gap here.
   - In at least 42, `scala-reflect` has the odd answer: it lists Java bridge methods, omits Java constructors that aren't public, or misnames inner classes.
@@ -164,7 +164,7 @@ The DAL schema (`ClassInfo`) and the shapes registered for versioning (`TypeInfo
 | Heap and metaspace, classes built by Scala 3 | 105 + 12 MB | 84 + 30 MB |
 | Jars at run time | 2 MB | 25 MB |
 
-- For the compiler: it knows everything that Scala 3 knows about a type, needs no second reader of TASTy, and keeps the field order of classes built by 2.13.
+- For the compiler: it has all the information that Scala 3 has about a type, needs no second reader of TASTy, and keeps the field order of classes built by 2.13.
 - Against it: each query depends on one compiler run that never ends. The compiler reports a class it can't read once, and answers later questions about it wrongly without an error. Without a lock it is unusable from several threads. The port uses 271 internal methods and fields. It compiles unchanged on 3.8.0 and 3.10.0, but not on 3.10.2-RC3.
 - 19 of the 22 differences for 2.13 classes are one bug of 3.9.0, which fails on some annotation arguments. It is fixed in 3.10.2-RC1; the fix wasn't tried here. The compiler also leaves out private members of Java classes.
 
@@ -196,7 +196,7 @@ The files here that use runtime reflection, apart from tests:
 - Most query methods became one-line `inline` definitions, where only the lambda goes through a macro. `map`, `on` and the default aggregation rules still need macros of their own.
 - **Equality on anonymous rows needs compiler internals.** The 2.13 macro adds `equals` and `hashCode` to a user's `new { }` row. The Scala 3 macro API can only add members to classes the macro itself creates.
 - **`priql` needs the entity plugin to compile.** Its classes implement abstract nodes. This found a bug in the prototype, now fixed: a node that implements a method without `override`.
-- **The first real use of the shim found a silent error.** `isAbstract` was false for every method, which broke every generated proxy class. The shim's test now compares the flags of 27,680 classes and members of `core`: 98% match, and none differ on `isAbstract`.
+- **The first real use of the shim exposed an error that no test had shown.** `isAbstract` was false for every method, which broke every generated proxy class. The shim's test now compares the flags of 27,680 classes and members of `core`: 98% match, and none differ on `isAbstract`.
 
 - **Queries that call nodes run concurrently, as on 2.13.** A second test has 15 queries whose lambdas call nodes. A small plugin phase after inlining picks the node version of the query method. The same lambdas become nodes on both compilers, rows run at the same time, and the results match.
 - **The agent can skip a class without stopping the program.** The prototype plugin made no counterparts for `@async` methods, so the agent logged an error for each class with one and left it untransformed. The plugin is fixed, and the test scripts now fail on that message. Production should too.
@@ -210,7 +210,7 @@ A query macro keeps the compiled function and also builds a tree of `RelationEle
 - The three differences come from how `for` is desugared. In one, `for (t <- q; n = ...) yield`, 2.13 reifies the query and Scala 3 does not.
 - A macro on 2.13 and an `inline` method on 3 can share a name with ordinary overloads, so user code does not change.
 - `new { }` rows work unchanged if `map` is a transparent inline method, at the cost of an implicit that allows structural selection wherever `optimus.platform._` is imported. A named `Row` parent is cleaner for new code.
-- **Reification failures are silent.** The filter moves to the client, so a Scala 3 gap shows up as a slow query, not a compile error.
+- **Reification failures give no error.** The filter moves to the client, so a Scala 3 gap shows up as a slow query, not a compile error.
 
 `probes/data` shows the SQL that the binder for projected queries makes, with `@reified` methods. Not shown: a real DAL.
 
@@ -219,8 +219,8 @@ A query macro keeps the compiled function and also builds a tree of `RelationEle
 `probes/examples` compiles `examples_platform` and the talk's build tool with both compilers, runs 49 programs, in 46 runs on each build, against an in-memory DAL, and compares what they print. This is the closest thing here to user code. All 46 runs print the same; three of them stop with the same error on both. All 125 property infos match, and no reference fails to link.
 
 - Two files needed an edit that 2.13 accepts. The `new { }` rows in queries got named types in a patch that only Scala 3 uses; 2.13 accepts it too.
-- **Scala 3 ignores `DelayedInit` without a warning.** `LegacyOptimusApp` depends on it, so the body of such an app would run before its command line is parsed. 34 of the 49 programs are such apps. A small plugin phase restores it; rewriting to `OptimusApp` with `run()` is better.
-- **`Query.display` lost its columns.** Its implicit is a contravariant type class, and Scala 3 infers `Any` as the row type, without a warning. Two more instances fix it with no change for callers. [TABULATOR.md](TABULATOR.md) has the cause and the options.
+- **`DelayedInit` has no effect on Scala 3, and there is no warning.** `LegacyOptimusApp` depends on it, so the body of such an app would run before its command line is parsed. 34 of the 49 programs are such apps. A small plugin phase restores it; rewriting to `OptimusApp` with `run()` is better.
+- **`Query.display` lost its columns.** Its implicit is a contravariant type class, and on Scala 3 the row type is inferred as `Any`, without a warning. Two more instances fix it with no change for callers. [TABULATOR.md](TABULATOR.md) has the cause and the options.
 - **Case class rows gained `_1`, `_2` columns.** Scala 3 gives case classes these public methods, and `TypeInfo` took them for properties. It now leaves them out. `probes/display` tests both fixes on both compilers.
 - `DAL.modify(x)(price = 5)` on a `Double`, and queries over an abstract row type, needed fixes in the ported macros.
 - An app that is the companion of its arguments class does not compile while `OptimusApp` has an implicit `manifest` member. It no longer has one.
@@ -235,7 +235,7 @@ Not shown: `reactive` is missing from the export, so the talk runs on a small st
 - A contravariant implicit resolves to the most specific instance instead of the most general. `-Xsource:3-cross` gives 2.13 the new behaviour. It does not cover the type that Scala 3 infers for such an implicit's own type parameter, which can become `Any`.
 - Computed `serialVersionUID`s, and the field names in Java-serialized data. See below.
 - Names of lambdas and lazy val fields, and the order of declared fields.
-- An alias such as `type projected = _projected @getter` no longer puts its annotation on the getter. Scala 3 heeds `@getter` only where it is written out, so reflection misses the annotation. The Scala 3 plugin handles the aliases of Optimus; aliases in user code need the lint.
+- An alias such as `type projected = _projected @getter` no longer puts its annotation on the getter. On Scala 3, `@getter` works only where it is written out, so reflection does not return the annotation. The Scala 3 plugin handles the aliases of Optimus; aliases in user code need the lint.
 
 Running 2.13 classes on the 3.9 library changed nothing, so these come from the compiler.
 
@@ -245,7 +245,7 @@ Running 2.13 classes on the 3.9 library changed nothing, so these come from the 
 
 - **27 of 54 values survive both ways.** Queries sent as relation trees are identical byte for byte. Collections with their own serialized form are fine. Entities, embeddables, `TypeInfo`, property infos, tweaks and lambdas fail.
 - **Most failures are loud**: the computed `serialVersionUID` differs, for 3,000 of the 4,600 serializable classes here, and for `Left`, `Success`, `BigDecimal` and `FiniteDuration` in the library.
-- **Declaring the ID is not enough.** 2.13 renames a private field that a companion or inner class uses; Scala 3 keeps its name. With equal IDs the field silently reads as zero or null. `private[pkg]` keeps the name on both. `TreeMap`, `TreeSet` and `1L to 3L` have this fault in the library, so no change here can fix them.
+- **Declaring the ID is not enough.** 2.13 renames a private field that a companion or inner class uses; Scala 3 keeps its name. With equal IDs the field deserializes to zero or null, with no error. `private[pkg]` keeps the name on both. `TreeMap`, `TreeSet` and `1L to 3L` have this fault in the library, so no change here can fix them.
 - **A reader that ignores the IDs** recovers all but these cases and lambdas.
 
 So all processes that exchange Java-serialized objects have to run the same build. That covers distribution and any stored Java-serialized data. DAL data is not affected: it goes through the picklers.
@@ -274,7 +274,7 @@ Errors when typechecking each module on Scala 3 in migration mode, against depen
 - The alias is `IterableLike` in `scala_compat`, which passes `Any` where a type constructor is expected. It breaks `.apar` and `.aseq`, used in 154 files. `type AnyK[X] = Any` in its place compiles on both.
 - `dal_core` and everything above it need generated and internal sources that the public export lacks. `probes/platform-full` cuts what depends on them.
 
-`priql`'s 742 is from the first build in `probes/priql3`, on the Scala 3 `core`. The first two counts stop at pickling, so later phases can add errors. The ported modules go through every phase. Nothing here measures silent changes in meaning.
+`priql`'s 742 is from the first build in `probes/priql3`, on the Scala 3 `core`. The first two counts stop at pickling, so later phases can add errors. The ported modules go through every phase. Nothing here measures changes in behaviour that give no error.
 
 ### Source incompatibilities users will meet
 
@@ -316,7 +316,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
 - Ban new uses first, so the backlog only shrinks: `scala-reflect`, macro definitions, dependence on generated names.
 - Turn on `-Wnumeric-widen`.
 
-- Turn on `-Xsource:3-cross` per module, with migration warnings as errors once clean. It also makes 2.13 adopt Scala 3's rules for implicit resolution and inferred override types, which reduces silent differences. It changes some class files (case companions stop extending `FunctionN`), so check Java callers.
+- Turn on `-Xsource:3-cross` per module, with migration warnings as errors once clean. It also applies Scala 3's rules on 2.13 for implicit resolution and inferred override types, which leaves fewer differences in behaviour. It changes some class files (case companions stop extending `FunctionN`), so check Java callers.
 - `collections` typechecks cleanly but has one error in a later phase: a class overrides a `var` from a trait. Expect more of these in other modules.
 - Compile shared code on Scala 3 under its default rules, not a migration mode, so nothing depends on transitional behaviour.
 - Use scalac's own quick fixes first. Extend `RewriteComponent` for what they miss.
@@ -397,7 +397,7 @@ DONE: `examples_platform/.../entities/SimpleCalcs.scala`, one entity with tweaka
 - DONE: `monoTemporal`, `fullTextSearch` and `slotNumber` are recorded for the store. Before, a mono-temporal entity would have been stored as a bitemporal one, with no error.
 - DONE: equality of `@embeddable` and `@stable` classes, which are cache keys. With the compiler's own `equals`, two values that hold `NaN` differ, so a node would run again for each. Hash codes equal 2.13's, and embeddables with `@node` constructors are interned.
 - DONE: `@impure` methods fail at run time when a node reaches them through a method that isn't marked. `@async @givenAnyRuntimeEnv lazy val` runs once and frees its captured scenario.
-- DONE: by-name tweaks. `Tweaks.byName(a := b)` has to keep `b` as code, or a tweak that is used in a later scenario silently gets an old value.
+- DONE: by-name tweaks. `Tweaks.byName(a := b)` has to keep `b` as code, or a tweak that is used in a later scenario gets an old value, with no error.
 - DONE: the checks that stop wrong results, and those on keys, indexes, embeddables and object initialisers. Both plugins take their messages and numbers from the same `alarms` sources. `probes/checks` holds 207 small programs, a few of them correct; both compilers give the same number, or none, for 204. The platform, `priql` and the examples compile without a false error. In the platform modules the ported warnings appear at the same lines as on 2.13, and at one more, where a scenario-independent node does call an `@async` method that isn't.
 - The three other programs: Scala 3 reports a `def` that overrides a `val` itself, and `return` and reserved parameter names in nodes just work, because loom generates no class per node. User code can't use either while 2.13 compiles it.
 - Not ported: failures inside the 2.13 plugin's own phases, which don't apply; coding standards and API rules (`CodingStandards`, `GeneralAPICheck`, `OAPICheck`), which can become lint rules. While 2.13 compiles the same sources it reports these.

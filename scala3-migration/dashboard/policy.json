@@ -42,7 +42,7 @@
  {
   "feature": "Structural new { }",
   "policy": "Query rows only",
-  "reason": "Find Usages misses the members"
+  "reason": "Find Usages does not list the members"
  },
  {
   "feature": "Capture checking, other experimental features",

@@ -233,12 +233,12 @@ mirror.classSymbol(c).toType
             <div class="s3-forks">
               <div class="s3-part"><b>On 2.13</b>A small module that forwards to scala-reflect<span class="s3-small">Behaviour can't change, so code can move today</span></div>
               <div class="s3-part s3-is3"><b>On Scala 3</b>About 1,000 lines, with three sources
-                <ul class="s3-list"><li>A macro records the types that code names</li><li>tasty-query reads classes, members and annotations</li><li>Java reflection loads classes, reads fields and calls methods</li></ul></div>
+                <ul class="s3-list"><li>A macro records types written in the source</li><li>tasty-query reads classes, members and annotations</li><li>Java reflection loads classes, reads fields and calls methods</li></ul></div>
             </div>
           </div>
         </div>
         <div class="s3-card" id="shim-results" data-embeddable>
-          <h2 class="s3-h">How its answers compare with scala-reflect</h2>
+          <h2 class="s3-h">How its results compare with scala-reflect</h2>
           <div data-draw="shim-items" data-source="items"></div>
         </div>
         <div class="s3-card" id="routes" data-embeddable>
@@ -278,7 +278,7 @@ mirror.classSymbol(c).toType
         <p class="s3-small">Line counts leave out blank lines and comments. They were made by a script from this branch, and each 2.13 line is counted once, under the part that uses it most. Definitions are defs, classes, traits and objects, including local ones. A part that runs still lacks what the last column lists, so its two line counts do not measure the same features. The kind of change is Claude's judgement, and an estimate wherever nothing is ported.</p>
       </section>
       <section class="s3-page" id="evidence" hidden>
-        <div class="s3-card" id="evidence-list" data-embeddable><h2 class="s3-h">What was tested, and what it doesn't show</h2><p class="s3-muted">Nearly all are scripts in the repository. Select one for its command and what it led to.</p><div data-draw="evidence" data-source="items"></div></div>
+        <div class="s3-card" id="evidence-list" data-embeddable><h2 class="s3-h">What was tested, and what the tests do not cover</h2><p class="s3-muted">Nearly all are scripts in the repository. Select one for its command and what it led to.</p><div data-draw="evidence" data-source="items"></div></div>
       </section>
       <section class="s3-page" id="system" hidden>
   <section class="s3-card" id="architecture" data-embeddable>
@@ -294,8 +294,8 @@ mirror.classSymbol(c).toType
     <div class="s3-arch" id="arch" data-step="0">
       <div class="s3-swap" aria-live="polite">
         <span data-on="0">Everything goes through the Scala 2.13 compiler. 2.12 support is still in the source.</span>
-        <span data-on="1">Users see no new compiler. Risky code is found and rewritten, and runtime reflection goes.</span>
-        <span data-on="2">One source tree is compiled twice. Production stays on 2.13 until the results match.</span>
+        <span data-on="1">The compiler does not change for users. Risky code is found and rewritten, and runtime reflection goes.</span>
+        <span data-on="2">One source tree is compiled twice. Production runs the 2.13 build until the results match.</span>
         <span data-on="3">The 2.13 side is removed. New syntax opens up where the tools handle it well.</span>
       </div>
       <div style="height:12px"></div>
@@ -323,7 +323,7 @@ mirror.classSymbol(c).toType
       <div class="s3-check">Nodes, calls and query trees compared</div>
       <div class="s3-link">loaded by</div>
       <div class="s3-runtime">
-        <div class="s3-part s3-agent" data-new="1 2"><b>Loom agent</b><div class="s3-swap"><span data-on="0">Optional</span><span data-on="1">Creates nodes at class load</span><span data-on="2">Accepts classes from both</span><span data-on="3">Creates nodes at class load</span></div></div>
+        <div class="s3-part s3-agent" data-new="1 2"><b>Loom agent</b><div class="s3-swap"><span data-on="0">Optional</span><span data-on="1">Creates nodes at class load</span><span data-on="2">Handles classes from both compilers</span><span data-on="3">Creates nodes at class load</span></div></div>
         <div class="s3-part" data-new="1"><b>Type information</b><div class="s3-swap"><span data-on="0">scala-reflect, at runtime</span><span data-on="1">Recorded by the compiler. Old code moves to the reflection shim</span><span data-on="2 3">Recorded by the compiler, or read from TASTy by the reflection shim</span></div></div>
         <div class="s3-part"><b>Scheduler and cache</b><div class="s3-swap"><span data-on="0 1 2 3">Same design throughout</span></div></div>
       </div>
@@ -349,8 +349,8 @@ mirror.classSymbol(c).toType
       <tbody data-draw="gaps-rows"></tbody></table></div>
   </section>
   <section class="s3-card" id="silent" data-embeddable>
-    <h2 class="s3-h" id="silent-title">Changes when run that no compiler reports</h2>
-    <p class="s3-muted">Code that compiles on both without an error or a warning by default, and behaves differently. Each one was seen in this repo or in a test. The list grows as more code runs on Scala 3.</p>
+    <h2 class="s3-h" id="silent-title">Behaviour changes without a compile error or warning</h2>
+    <p class="s3-muted">Code that compiles with default settings on both versions, with no error or warning, and gives a different result at run time. Each entry was observed in this repo or in a probe.</p>
     <div class="s3-scroll"><table class="s3-table" data-source="silent" data-row-key="difference">
       <thead><tr><th data-field="difference">Code</th><th data-field="on_213">On 2.13</th><th data-field="on_3">On Scala 3</th><th data-field="catch">How to find it</th><th data-field="fix">Fix for both</th></tr></thead>
       <tbody data-draw="silent-rows"></tbody></table></div>
@@ -390,7 +390,7 @@ const $$ = (q) => [...document.querySelectorAll(q)];
 const KIND = {evidence: 'Tested', finding: 'Found', risk: 'Risk', work: 'Work', decision: 'Decision'};
 const AREAS = ['Nodes and entities', 'Queries', 'Reflection', 'Source code', 'Behaviour', 'Build', 'IDE and language'];
 const LEVEL = ['', 'Low', 'Medium', 'High'];
-const DATA = {shim: ['How the reflection shim works', 'shim', 'reflection'], modules: ['Errors by module', 'modules'], gaps: ['All incremental compilation gaps', 'gaps'], silent: ['All silent changes', 'silent'], lints: ['All constructs and fixes', 'lints'], syntax: ['Syntax by compiler', 'syntax'], policy: ['Proposed feature limits', 'policy']};
+const DATA = {shim: ['How the reflection shim works', 'shim', 'reflection'], modules: ['Errors by module', 'modules'], gaps: ['All incremental compilation gaps', 'gaps'], silent: ['All behaviour changes without an error', 'silent'], lints: ['All constructs and fixes', 'lints'], syntax: ['Syntax by compiler', 'syntax'], policy: ['Proposed feature limits', 'policy']};
 const ready = () => ['items', 'links'].every((k) => dash.data(k).status === 'ok');
 const failed = (...ids) => ids.some((k) => dash.data(k).status === 'error');
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter((k) => k !== null && k !== undefined)); return e; };

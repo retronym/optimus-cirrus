@@ -107,7 +107,15 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "New list on the Data tab: 16 changes that no compiler reports, seen only when the code runs. The newest came from OBT: a private val of a trait loses its generic type, which broke its command line",
+  "note": "Reworded the dashboard and documents to state conditions and mechanisms",
+  "item": "",
+  "at": "2026-12-29T05:37:31Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "New table on the Data tab: 16 behaviour changes without a compile error or warning. The latest is from OBT: the generic type of a trait's private val is missing from the class file, which made command line parsing fail",
   "item": "",
   "at": "2026-12-29T05:27:37Z"
  },
@@ -147,7 +155,7 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "Fixed: on Scala 3 a type tag for an alias of an inherited type, such as Day.Day for Day.Value, lost the object it belongs to. Pickling by that name now reads back",
+  "note": "Fixed: on Scala 3 a type tag for an alias of an inherited type, such as Day.Day for Day.Value, had no reference to the enclosing object. Pickling by that name now reads back",
   "item": "",
   "at": "2026-12-29T02:38:38Z"
  },
@@ -155,7 +163,7 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "DESCRIPTORS.md designs compile-time type descriptors for the five classes that reflect most. It found a bug: on Scala 3, a pickler asked for by an enumeration's alias can't read its values back",
+  "note": "DESCRIPTORS.md designs compile-time type descriptors for the five classes that reflect most. Writing it exposed a bug: on Scala 3, a pickler for an enumeration's alias can't read its values back",
   "item": "",
   "at": "2026-12-29T02:23:28Z"
  },
@@ -187,16 +195,8 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "Fixed the 2.13 entity plugin's metadata files: a crash on personal data in traits, internal field names, and @meta entries lost by incremental compiles",
+  "note": "Fixed the 2.13 entity plugin's metadata files: a crash on personal data in traits, internal field names, and @meta entries dropped by incremental compiles",
   "item": "",
   "at": "2026-12-28T21:27:44Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "Morning check-in: macros now live in every module for both compilers. The Scala 3 plugin also covers metadata files, default arguments, projected queries, value equality and the remaining checks. Every probe passes",
-  "item": "",
-  "at": "2026-12-28T18:06:44Z"
  }
 ]
