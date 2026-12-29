@@ -63,3 +63,37 @@ object Macros {
   def m: Int = macro impl // 20410
   def impl(c: blackbox.Context): c.Tree = { import c.universe._; q"1" }
 }
+object Loops {
+  def until(n: Int) = { var i = 0; do i += 1 while (i < n); i } // 20414
+  def plain(n: Int) = { var i = 0; while (i < n) i += 1; i }
+}
+class Printed { override def toString = "p"; def toString(indent: Int) = " " * indent }
+object EmptyArguments {
+  def overloaded(p: Printed) = p.toString() // 20415
+  def without(p: Printed) = p.toString
+  def single(xs: List[Int]) = xs.toString()
+  def names(xs: String*) = xs
+  def none = names() // 20416
+  def one = names("a")
+  def spread(xs: Seq[String]) = names(xs: _*)
+  def library = List[Int]()
+}
+object Spread {
+  def infix(s: String, xs: Seq[Any]) = s format (xs: _*) // 20417
+  def dotted(s: String, xs: Seq[Any]) = s.format(xs: _*)
+  def create(xs: Seq[String]) = new ProcessBuilder(xs: _*)
+  def afterParens(s: String, xs: Seq[Any]) = (s + s).format(xs: _*)
+}
+trait HasOut { type Out }
+object Projection {
+  def abstractType[A <: HasOut](a: A, f: A#Out => Int) = f // 20418
+  def classType(f: HasOut#Out => Int) = f
+  def parameter[T](a: HasOut { type Out = T }, f: T => Int) = f
+}
+trait Arguments {
+  @deprecated private val scopes: java.util.List[String] = null // 20419
+  @deprecated protected val shared: java.util.List[String] = null
+  @deprecated private val name: String = null
+  private val unmarked: java.util.List[String] = null
+}
+class ArgumentsClass { @deprecated private val scopes: java.util.List[String] = null }

@@ -47,4 +47,22 @@ object Scala3MigrationMessages {
   val USING_ARGUMENT = Msg(
     20413,
     "Scala 3 reads `using` as a keyword at the start of an argument or parameter list. Put it in backquotes.")
+  val DO_WHILE = Msg(
+    20414,
+    "Scala 3 has no `do ... while`. Use a `while` loop.")
+  val INFIX_SPREAD = Msg(
+    20417,
+    "Scala 3 rejects a spread argument after an infix method. Call the method with a dot.")
+  val ABSTRACT_PROJECTION = Msg(
+    20418,
+    "Scala 3 rejects %s, because %s is an abstract type. Make the projected type a type parameter instead.")
+  val PRIVATE_TRAIT_FIELD = Msg(
+    20419,
+    "Scala 3 leaves the type arguments of %s out of the class file, because it is a private member of a trait. If a library reads them by reflection, make it protected.")
+  val EMPTY_ARGUMENTS = Msg(
+    20415,
+    "%s has overloads. If it is declared without `()`, Scala 3 applies the `()` to one of the overloads and fails. Leave it out.")
+  val EMPTY_VARARGS = Msg(
+    20416,
+    "%s gets Nil for its repeated parameter here, but an empty ArraySeq in Scala 3. They are equal, but print and serialize differently.")
 }

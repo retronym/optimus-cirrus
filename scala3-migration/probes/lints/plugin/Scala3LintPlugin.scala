@@ -90,11 +90,18 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
         override def traverse(t: Tree): Unit = {
           t match {
             case Apply(_, NamedArg(Ident(TermName("using")), _) :: _) => report(t.asInstanceOf[Apply].args.head.pos.start)
+            case Apply(f @ Select(q, n), args) if q.pos.isRange && args.exists { case Typed(_, Ident(tpnme.WILDCARD_STAR)) => true; case _ => false } && isInfix(q, f.pos.point, n) =>
+              runReporting.warning(t.pos, Scala3MigrationMessages.INFIX_SPREAD(), WarningCategory.Scala3Migration, NoSymbol)
+            case LabelDef(n, _, _) if n.startsWith(nme.DO_WHILE_PREFIX) =>
+              runReporting.warning(t.pos, Scala3MigrationMessages.DO_WHILE(), WarningCategory.Scala3Migration, NoSymbol)
             case d: DefDef => d.vparamss.foreach(_.headOption.foreach(p => if (p.name == TermName("using")) report(p.pos.point)))
             case _ =>
           }
           super.traverse(t)
         }
+        // XML literals and constructors are method calls too, but their names aren't in the source.
+        private def isInfix(qual: Tree, at: Int, name: Name) = unit.source.content.startsWith(name.decode, at) &&
+          unit.source.content.slice(qual.pos.end, at).forall(c => c.isWhitespace || c == ')')
         // A name that already has backquotes is fine.
         private def report(at: Int): Unit = if (unit.source.content.slice(at, at + 5).mkString == "using")
           runReporting.warning(
@@ -141,7 +148,7 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
     private lazy val StackFrame = rootMirror.getRequiredClass("java.lang.StackTraceElement")
     private lazy val MacroContext = rootMirror.getClassIfDefined("scala.reflect.macros.blackbox.Context")
     private lazy val reflectPackages =
-      List("scala.reflect.runtime", "scala.reflect.api", "scala.tools.reflect").map(rootMirror.getPackageIfDefined(_).moduleClass)
+      List("scala.reflect.runtime", "scala.reflect.api", "scala.reflect.internal", "scala.tools.reflect").map(rootMirror.getPackageIfDefined(_).moduleClass)
     private var enclosing: List[Symbol] = Nil
     private var reflectReported = Set.empty[Symbol]
 
@@ -194,6 +201,8 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
       case ExistentialTypeTree(tpt, where) =>
         if (where.exists(w => !w.name.startsWith("_$"))) alarm(t.pos, FOR_SOME())
         typeTree(tpt)
+      case SelectFromTypeTree(qual, name) if qual.tpe != null && qual.tpe.dealias.typeSymbol.isAbstractType =>
+        alarm(t.pos, ABSTRACT_PROJECTION(s"${qual.tpe}#$name", qual.tpe)); typeTree(qual)
       case AppliedTypeTree(tpt, args) =>
         if (tpt.tpe != null) tpt.tpe.typeSymbol.typeParams.zip(args).foreach {
           case (p, a) if p.typeParams.nonEmpty && written(a).symbol == AnyClass =>
@@ -226,6 +235,22 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
       case _ => false
     }
 
+    /** Library methods such as `Seq()` build a new collection from the argument, so only others can let it escape. */
+    private def emptyVarargs(fun: Tree, args: List[Tree]): Boolean = {
+      val s = fun.symbol
+      s != null && s.isMethod && !s.isJavaDefined && !s.hasTransOwner(ScalaPackageClass) && (fun.tpe match {
+        case MethodType(ps, _) => ps.nonEmpty && isScalaRepeatedParamType(ps.last.tpe) && args.size == ps.size - 1
+        case _                 => false
+      })
+    }
+    /**
+     * The typer adds `()` where the source has none, so the source decides. How the method was declared is lost: one
+     * without `()` that overrides a Java method gets the type of the Java method.
+     */
+    private def writtenEmptyArguments(t: Tree, qual: Tree, s: Symbol): Boolean =
+      s != null && !s.isJavaDefined && s.allOverriddenSymbols.exists(_.isJavaDefined) && t.pos.isRange && unit.source.content(t.pos.end - 1) == ')' &&
+        qual.tpe != null && qual.tpe.member(s.name).isOverloaded
+
     override def traverse(t: Tree): Unit = {
       t.attachments.get[Widened].foreach(_.operands.foreach(widening))
       val saved = enclosing
@@ -246,6 +271,12 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
             }
           }
           traverse(qual)
+        case Apply(fun @ Select(qual, _), Nil) if writtenEmptyArguments(t, qual, fun.symbol) =>
+          alarm(t.pos, EMPTY_ARGUMENTS(fun.symbol.name), "remove `()`", List(TextEdit(Position.range(unit.source, t.pos.end - 2, t.pos.end - 2, t.pos.end), "")))
+          super.traverse(t)
+        case Apply(fun, args) if emptyVarargs(fun, args) =>
+          alarm(t.pos, EMPTY_VARARGS(s"${fun.symbol.owner.name.decode}.${fun.symbol.name.decode}"))
+          super.traverse(t)
         case cd: ClassDef =>
           val c = cd.symbol
           if (
@@ -267,6 +298,9 @@ class Scala3LintPlugin(val global: Global) extends Plugin {
             alarm(self.pos, WILDCARD_SELF(), "name it `this`", List(TextEdit(Position.range(unit.source, start, start, start + 1), "this")))
           }
           super.traverse(t)
+        // An annotation is the sign that a library looks for the field.
+        case d: ValOrDefDef if d.symbol.isPrivate && d.symbol.owner.isTrait && d.symbol.isGetter && d.symbol.annotations.nonEmpty && d.symbol.tpe.finalResultType.dealias.typeArgs.nonEmpty =>
+          alarm(d.pos, PRIVATE_TRAIT_FIELD(d.symbol.name)); super.traverse(t)
         case dd: DefDef if dd.symbol.isTermMacro =>
           alarm(dd.pos, MACRO_DEFINITION(dd.name.decode))
         case td: TypeDef => typeTree(td.rhs); super.traverse(t)
