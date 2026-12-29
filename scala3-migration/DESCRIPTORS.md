@@ -1,6 +1,6 @@
 # Type descriptors for pickling, versioning and the DAL schema
 
-Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on the reflection shim. It is a design: nothing here is implemented.
+Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on the reflection shim. The first of four steps is done, and pickler lookup and registered field types use descriptors now. The rest is a design.
 
 **The proposal:** one small descriptor of a type, and one record per stored class that lists its members with their descriptors. The entity plugin writes the record into the class file as a Java annotation. Storing data, and working out shapes for versioning, then need no Scala reflection for classes that carry the record. Code that takes any class, or hands out reflection types, stays on the shim.
 
@@ -23,7 +23,8 @@ Two shapes, shown as Scala for reading:
 ```scala
 // A type, as far as storage cares
 TypeDesc(cls: Class[_], name: String, args: List[TypeDesc], form: Form)
-// Form: plain | intersection(parents) | wildcard(low, high) | enumeration(object) | parameter(index)
+// Form: plain | existential | intersection(parents) | wildcard(low, high) | enumeration(object)
+//     | valueClass(erased name) | parameter(index), which only a ClassDesc needs
 
 // A stored class: only what the class itself declares
 ClassDesc(name: String, kind: Kind, parents: List[TypeDesc], members: List[MemberDesc])
@@ -41,20 +42,16 @@ Four of these choices are forced by what the five classes ask:
 
 ### Checked on both compilers
 
-A scratch program, not in the repo, had a macro on each compiler write a `TypeDesc` for 74 types: the types of every stored field in the golden-name tests, and awkward ones such as `Option[_]`, `Tree with Trait` and `List[Nothing]`. It then worked out three answers from the descriptor alone: the registered field type, the key that picks a pickler, and the manifest that unpicklers use.
+`TypeDescTest` makes descriptors from reflection types: those of every stored field in the golden-name tests, and awkward ones such as `Option[_]`, `Tree with Trait` and `List[Nothing]`. For each, it compares four answers with those of the reflection code: the registered field type, the key that picks a pickler, the manifest that unpicklers use, and the order of superclasses, which decides between two rules that match. All are the same, on both compilers.
 
-| | Same answer as reflection gives today |
-|---|---|
-| 2.13 | 222 of 222 |
-| Scala 3 | 222 of 222 |
+A macro can write the same descriptors. A scratch program, not in the repo, did so for 74 types on each compiler, and got the same field types, keys and manifests as reflection for all of them.
 
-The descriptors gave the same 222 answers on both compilers.
-
-Three odd answers of today have to be kept on purpose, because shapes may be stored with them:
+Some odd answers have to be kept on purpose, because shapes may be stored with them:
 
 - `Any` registers as `java.lang.Object`, but its pickler key is `scala.Any`.
 - `Nothing` registers as `Boolean`, since it conforms to every type and `Boolean` is tested first.
-- An intersection takes its registered name from its erasure, the first parent in the two cases tried, but its kind from any parent.
+- An intersection takes its registered name from its erasure, the first parent in the cases tried, but its kind from any parent.
+- A class that extends `AnyVal` registers under the name of what it wraps: `Unknown(scala.Double)` for a class around a `Double`.
 
 ## Where the descriptor lives
 
@@ -98,7 +95,7 @@ One long method, `fieldType`, maps a type to one of about 50 registered types. T
 
 With a descriptor the rules become an ordinary function from `TypeDesc` to `RegisteredFieldType`, used at run time on both compilers. On Scala 3, `FieldTypeMacro` can go too: the macro makes a descriptor and calls the function.
 
-An entity can't be recognised at run time by `@entity`, which is dropped from the running program. Extending `Entity` gave the right answer for every type tried; the class's record would say so directly.
+An entity can't be recognised at run time by `@entity`, which is dropped from the running program. The annotation `@EntityMetaDataAnnotation`, which both plugins add, stands in for it. The hand-written base classes, such as `Entity`, have that one too and are left out by name. An event has no such annotation, so anything that extends `BusinessEvent` counts.
 
 On 2.13 the versioning macros also need the answer while compiling, to check transformers. `VersioningUtilsBase` stays for them until 2.13 is dropped. A test over the golden types has to hold the two copies together.
 
@@ -158,12 +155,19 @@ For the last group, the descriptor is made from reflection when the annotation i
 
 Each step works on 2.13 alone and leaves stored data unchanged.
 
-1. `TypeDesc`, a way to make one from a reflection `Type`, and the two functions that use it: pickler lookup and `fieldType`. No plugin change. The golden files and a comparison with today's code check it.
+1. **Done.** `TypeDesc`, a way to make one from a reflection `Type`, and the two functions that use it: pickler lookup and `fieldType`. No plugin change. The golden files and a comparison with the reflection code check it.
 2. The macro that makes a `TypeDesc` for a named type, and the changed `picklerOf` and `CustomPicklingSpec`.
 3. The class record, written by both plugins. In tests, compare it with what reflection finds for every stored class.
 4. Embeddable picklers, then shapes, then the schema, each reading the record.
 
-Step 1 shows whether the design holds, at little cost. Steps 1 and 2 cover pickling of types that code names. Startup only gets faster when no path in a process uses reflection, which needs step 4.
+Steps 1 and 2 cover pickling of types that code names. Startup only gets faster when no path in a process uses reflection, which needs step 4.
+
+### What step 1 changed
+
+- **Choosing a pickler uses the descriptor; making it still uses the reflection type.** The rules take a `Type`, and custom `OrderingFactory` classes may be written against that. No public signature changed, but code that extends `Factory` has to be recompiled.
+- **A repeated lookup is faster**, because the descriptor is kept for each reflection type: 9 ns where it took about 230 ns on 2.13, and 17 ns where it took 150 ns on Scala 3. That is one thread asking for the same eight types. The first lookup takes as long as before, since it still starts reflection.
+- **Every lookup now loads the class**, with the class loader of `core`. Before, some picklers were found without that, such as those for entities. A program that stores classes from another class loader could notice.
+- A structural type such as `A { def x: Int }` gets the manifest of its parents. It got that of its erased class before.
 
 ## Not known yet
 
@@ -171,4 +175,4 @@ Step 1 shows whether the design holds, at little cost. Steps 1 and 2 cover pickl
 - **Whether both plugins can write the annotation.** They already add other annotations to members. Writing this one wasn't tried.
 - **The size of the record.** An entity with hundreds of fields may need it split, since one string in a class file holds at most 65,535 bytes.
 - **Generic embeddables.** The check covered `Box[Int]` as a type, not the replacement of `T` in its constructor parameters.
-- **Time and memory.** Nothing was measured.
+- **Time and memory of the later steps.** Step 1 is measured above.

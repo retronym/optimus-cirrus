@@ -82,9 +82,17 @@
  {
   "kind": "step",
   "step": "Type descriptors",
-  "state": "To do",
-  "note": "Designed; waits for your decision",
-  "item": "d-reflect",
+  "state": "Started",
+  "note": "Pickler lookup and field types use them. The macro is next",
+  "item": "w-descriptor",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Port OBT",
+  "state": "Started",
+  "note": "71,500 lines, as a stand-in for user code. Runs in its own session",
+  "item": "",
   "at": ""
  },
  {
@@ -94,6 +102,14 @@
   "note": "Needs access to the monorepo",
   "item": "w-imports",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Pickler lookup and registered field types now work from plain type descriptors, with the same answers as reflection on both compilers. The Scala 3 compiler was tried as the shim's backend: it works, but tasty-query stays",
+  "item": "",
+  "at": "2026-12-29T04:03:56Z"
  },
  {
   "kind": "log",
@@ -182,13 +198,5 @@
   "note": "The example programs and the talk compile on both compilers, and 45 of 46 runs print the same. Scala 3 ignores DelayedInit silently, and Query.display loses its columns",
   "item": "",
   "at": "2026-12-28T10:46:28Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "2.13 loom mode now reports tweak handlers of the wrong type at compile time, with a unit test",
-  "item": "",
-  "at": "2026-12-28T10:05:26Z"
  }
 ]

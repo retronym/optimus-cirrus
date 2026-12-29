@@ -388,6 +388,10 @@
 "target": "f-reflect-odd"
 },
 {
+"source": "dotc",
+"target": "f-dotc"
+},
+{
 "source": "race",
 "target": "f-race"
 },
@@ -1097,6 +1101,14 @@
 },
 {
 "source": "f-facade-cost",
+"target": "w-facade"
+},
+{
+"source": "f-dotc",
+"target": "r-facade"
+},
+{
+"source": "f-dotc",
 "target": "w-facade"
 },
 {

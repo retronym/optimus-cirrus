@@ -116,6 +116,7 @@ implicits | optimus/platform/util/html/TweakMid | defaultContents | 2 | 1
 implicits | optimus/platform/util/html/TweakTargetStyle | defaultContents | 2 | 1
 implicits | optimus/platform/util/html/TweakVal | defaultContents | 2 | 1
 implicits | optimus/platform/versioning/TypeInfoApiBase | object Option | 0 | 1
+implicits | optimus/platform/versioning/RegisteredFieldTypeOf | object Option | 0 | 1
 implicits | optimus/platform/versioning/VersioningUtilsBase | object Option | 0 | 1
 implicits | optimus/profiler/ConfigMetricsDiff | format | 0 | 1
 implicits | optimus/profiler/ui/GraphConsoleInterpreter | augmentString | 2 | 0

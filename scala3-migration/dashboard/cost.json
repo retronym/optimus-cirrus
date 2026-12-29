@@ -92,7 +92,7 @@
   "factor": "Platform reflection",
   "share": 4,
   "when": "On 2.13 now",
-  "basis": "Every module here uses the shim on both compilers. Descriptors for the heaviest classes are designed",
+  "basis": "Every module here uses the shim on both compilers. Pickler lookup and field types use descriptors",
   "action": "Compile-time type descriptor"
  },
  {

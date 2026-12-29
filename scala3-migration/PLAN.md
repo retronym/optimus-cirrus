@@ -153,6 +153,23 @@ The DAL schema (`ClassInfo`) and the shapes registered for versioning (`TypeInfo
 
 `tasty-query` has to match the compiler's minor version: 1.9 for 3.9, 1.10 for 3.10. Still missing: members of compiler-made classes, and class loaders that don't list their URLs. `ToolBox` is out of scope.
 
+**The compiler itself could stand behind the shim, but `tasty-query` is the better backend.** On 2.13, `scala-reflect` is the compiler's own symbol table with locks around it, and the same works on Scala 3. `probes/reflect-dotc` has the shim on the 3.9.0 compiler, with the same public API, and passes the shim's tests.
+
+| | tasty-query | compiler |
+|---|---|---|
+| Schema answers unlike 2.13, classes built by Scala 3 | 4 of 349 | 4 of 349 |
+| Schema answers unlike 2.13, classes built by 2.13 | 11 of 349 | 22 of 349 |
+| Other answers unlike 2.13 | 21 of 333 | 34 of 333 |
+| Reading 400 more classes, built by 2.13 or by Scala 3 | 1.3 s, 1.4 s | 2.4 s, 2.6 s |
+| Heap and metaspace, classes built by Scala 3 | 105 + 12 MB | 84 + 30 MB |
+| Jars at run time | 2 MB | 25 MB |
+
+- For the compiler: it knows everything that Scala 3 knows about a type, needs no second reader of TASTy, and keeps the field order of classes built by 2.13.
+- Against it: each query depends on one compiler run that never ends. The compiler reports a class it can't read once, and answers later questions about it wrongly without an error. Without a lock it is unusable from several threads. The port uses 271 internal methods and fields. It compiles unchanged on 3.8.0 and 3.10.0, but not on 3.10.2-RC3.
+- 19 of the 22 differences for 2.13 classes are one bug of 3.9.0, which fails on some annotation arguments. It is fixed in 3.10.2-RC1; the fix wasn't tried here. The compiler also leaves out private members of Java classes.
+
+The port stays useful as a second opinion on `tasty-query`, and as a fallback if that library is abandoned.
+
 What blocks the Scala 3 build is code that names `scala-reflect` directly. Once that code imports the shim, compile-time descriptors can follow one at a time. Stored types and picklers still need them; for other code the shim can stay.
 
 Three things to know when moving code:
@@ -313,7 +330,7 @@ Remove problem constructs before any Scala 3 build exists. [LINTS.md](LINTS.md) 
   - A process that is killed writes nothing. Sending the counts as breadcrumbs from `core` would cover those.
   - Calls count against the method that makes them, so uses through a helper show under the helper.
   - `RuntimeMirror.moduleByName` tries Java reflection first, and only its fallback counts.
-- Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design. For 74 types on 2.13, a descriptor made by a macro gave the same registered types, pickler keys and manifests as reflection does.
+- Introduce one compile-time type descriptor and move `PropertyInfo`, picklers, embeddables and versioning shapes to it. [DESCRIPTORS.md](DESCRIPTORS.md) has the design and four steps. DONE: the first, in which pickler lookup and registered field types use descriptors made from reflection types. Next is the macro that makes one for a type that code names.
 - Make the descriptor reachable from a runtime `Class`, for entities, events and embeddables, through an annotation in the class file.
 - Change the user-facing APIs that expose reflection types: `CustomPicklingSpec.pickler` and `Enum[T: TypeTag]`.
 - DONE: the reflection shim is a module, every module here uses it on both compilers, and it is safe to use from several threads.

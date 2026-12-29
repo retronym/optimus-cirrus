@@ -87,7 +87,7 @@
   "row": "Migration: the real work",
   "step": "2. Replace reflection",
   "state": "Started",
-  "note": "Shim done, descriptors designed",
+  "note": "Shim done, first descriptor step done",
   "item": "w-facade"
  },
  {

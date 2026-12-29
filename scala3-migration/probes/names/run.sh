@@ -28,7 +28,7 @@ mkdir -p $W/stored $W/uuid
 sed 's|^}|  public boolean isTrueBase64() { return false; }\n}|' $(find $H/../corpus/stubs -name MSUuid.java) > $W/uuid/MSUuid.java
 $J/javac -d $W/stored $W/uuid/MSUuid.java
 P=$R/dal_client/src/main; p=$P/scala/optimus; v=$R/platform/src/main/scala/optimus/platform/versioning
-STORED="$v/VersioningUtilsBase.scala $R/platform/src/main/scala-2.13/optimus/platform/versioning/VersioningUniverse.scala $v/RegisteredFieldType.scala $v/TypeInfoApiBase.scala $v/runtime/TypeInfoRuntime.scala
+STORED="$v/VersioningUtilsBase.scala $R/platform/src/main/scala-2.13/optimus/platform/versioning/VersioningUniverse.scala $v/RegisteredFieldType.scala $v/RegisteredFieldTypeOf.scala $v/TypeInfoApiBase.scala $v/runtime/TypeInfoRuntime.scala
   $R/versioning_runtime/src/main/scala/optimus/platform/versioning/Shape.scala $p/platform/MSUnique.scala
   $p/breadcrumbs/pickling/ChainedIDPickling.scala $R/dal_core/src/main/scala/optimus/platform/dal/session/RolesetMode.scala"
 for f in EmbeddablePicklers PIIElementUnpickler Compression {Default,Tuple,DateTime}{Picklers,Unpicklers} Default{Pickler,Unpickler,Ordering}Factory UnexpectedUnpickleObjectException UnexpectedPickledTypeException UnpickleException; do
