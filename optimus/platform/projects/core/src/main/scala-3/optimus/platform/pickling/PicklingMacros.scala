@@ -24,8 +24,8 @@ object PicklingMacros {
     if (tpe.typeArgs.isEmpty && !(tpe <:< TypeRepr.of[Enumeration#Value]))
       '{ Registry.unsafePicklerOfClass(${ Literal(ClassOfConstant(tpe)).asExprOf[Class[T]] }).asInstanceOf[Pickler[T]] }
     else {
-      val tag = Expr.summon[optimus.reflect.universe.TypeTag[T]].getOrElse(report.errorAndAbort(s"No TypeTag for ${tpe.show}"))
-      '{ Registry.picklerOf[T](using $tag) }
+      val desc = Expr.summon[TypeDescOf[T]].getOrElse(report.errorAndAbort(s"No TypeDesc for ${tpe.show}"))
+      '{ Registry.picklerOf[T](using $desc) }
     }
   }
 }

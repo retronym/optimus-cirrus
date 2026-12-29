@@ -12,7 +12,6 @@
 package optimus.platform.storable
 
 import optimus.platform._
-import optimus.platform.pickling.CustomPicklingSpec
 import optimus.platform.pickling.EmbeddablePicklers
 import optimus.platform.pickling.PickledInputStream
 import optimus.platform.pickling.PickledMapWrapper
@@ -21,6 +20,8 @@ import optimus.platform.pickling.PickledProperties
 import optimus.platform.pickling.Pickler
 import optimus.platform.pickling.PropertyMapOutputStream
 import optimus.platform.pickling.Registry
+import optimus.platform.pickling.TypeDesc
+import optimus.platform.pickling.TypeDescPicklingSpec
 import optimus.platform.pickling.Unpickler
 import optimus.platform.util.ClassUtils
 
@@ -51,21 +52,22 @@ final case class LazyEmbeddableWrapper[T <: Embeddable] private (pickled: AnyRef
   }
 }
 
-private object LazyEmbeddableWrapperCustomPicklingSpec extends CustomPicklingSpec[LazyEmbeddableWrapper[Embeddable]] {
+private object LazyEmbeddableWrapperCustomPicklingSpec
+    extends TypeDescPicklingSpec[LazyEmbeddableWrapper[Embeddable]] {
   // pickles an LazyEmbeddableWrapper in exactly the same format as a direct embeddable, so you can switch a
   // field between E and LazyEmbeddableWrapper[E] with no DAL schema change
-  override def pickler(tpe: Type): Pickler[LazyEmbeddableWrapper[Embeddable]] =
+  override def pickler(desc: TypeDesc): Pickler[LazyEmbeddableWrapper[Embeddable]] =
     (t: LazyEmbeddableWrapper[_], visitor: PickledOutputStream) => {
       // guaranteed to exist by `LazyEmbeddableWrapperCustomPicklingSpec.unpickler` OR `LazyEmbeddableWrapper.apply`
       visitor.writeRawObject(t.pickled)
     }
   // unpickles an LazyEmbeddableWrapper from exactly the same format as a direct embeddable, so you can switch a
   // field between E and LazyEmbeddableWrapper[E] with no DAL schema change
-  override def unpickler(tpe: Type): Unpickler[LazyEmbeddableWrapper[Embeddable]] =
+  override def unpickler(desc: TypeDesc): Unpickler[LazyEmbeddableWrapper[Embeddable]] =
     (pickled: Any, ctxt: PickledInputStream) => {
       val holder = LazyEmbeddableWrapper[Embeddable](pickled.asInstanceOf[AnyRef], ctxt.temporalContext)
-      val underlyingTpe :: Nil = tpe.typeArgs // the type `T` of `LazyEmbeddableWrapper[T]`, there should only be one
-      holder.knownPayloadType = ClassUtils.typeToClass(underlyingTpe).asInstanceOf[Class[_ <: Embeddable]]
+      val underlying :: Nil = desc.args // the type `T` of `LazyEmbeddableWrapper[T]`, there should only be one
+      holder.knownPayloadType = underlying.cls.asInstanceOf[Class[_ <: Embeddable]]
       holder
     }
 }

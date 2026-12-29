@@ -25,7 +25,8 @@ import optimus.reflect.universe._
 private[pickling] object PicklingReflectionUtils {
 
   private val cls = getClass
-  private val mirror = RuntimeMirror.forClass(cls)
+  // Lazy, because unpickling an enumeration uses this object but needs no reflection
+  private lazy val mirror = RuntimeMirror.forClass(cls)
 
   def classToType(clazz: Class[_]): Type = mirror.classSymbol(clazz).toType
 
@@ -87,7 +88,7 @@ private[pickling] object PicklingReflectionUtils {
 
   def manifestOf[T](tp: Type): Manifest[T] = TypeDesc.of(tp).manifest.asInstanceOf[Manifest[T]]
 
-  private val enumerationTpe = typeOf[Enumeration#Value]
+  private lazy val enumerationTpe = typeOf[Enumeration#Value]
   def isScalaEnum(tpe: Type): Boolean = tpe <:< enumerationTpe
 
   def getEncodedName(tpe: Type): String =

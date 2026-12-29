@@ -111,35 +111,34 @@ trait CentralRegistry[Value[_]] {
     lazyInstanceFor(tpe).asInstanceOf[LazyWrapper[Value[T]]]
   }
 
-  final def lazyInstanceFor(tpe: Type): LazyWrapper[Value[_]] = lazyInstanceFor(tpe, _ => None)
+  final def lazyInstanceFor(tpe: Type): LazyWrapper[Value[_]] = lazyInstanceFor(TypeDesc.of(tpe))
 
-  final def lazyInstanceFor(tpe: Type, preResolve: Type => Option[Value[_]]): LazyWrapper[Value[_]] =
-    cache.computeIfAbsent(
-      TypeDesc.of(tpe),
-      desc => new LazyWrapper[Value[_]](preResolve(tpe).getOrElse(generate(tpeDeepDealias(tpe), desc))))
+  final def lazyInstanceFor(desc: TypeDesc): LazyWrapper[Value[_]] = lazyInstanceFor(desc, _ => None)
 
-  // The descriptor chooses the rule. The rule itself still gets the type, because custom factories take one.
-  private def generate(tpe: Type, desc: TypeDesc): Value[_] = {
+  final def lazyInstanceFor(desc: TypeDesc, preResolve: TypeDesc => Option[Value[_]]): LazyWrapper[Value[_]] =
+    cache.computeIfAbsent(desc, d => new LazyWrapper[Value[_]](preResolve(d).getOrElse(generate(d))))
+
+  private def generate(desc: TypeDesc): Value[_] = {
     val generatedValues: List[Value[_]] = {
-      val highPriorityValues = applyHighPriorityRules(tpe, desc)
+      val highPriorityValues = applyHighPriorityRules(desc)
       if (highPriorityValues.nonEmpty) highPriorityValues
-      else applyLowPriorityRules(tpe, desc)
+      else applyLowPriorityRules(desc)
     }
     generatedValues match {
       case List(valueOfT) => valueOfT
       case valuesOfT =>
         throw new IllegalStateException(
-          s"Registry $getClass: expecting exactly one value generated for $tpe, but found ${valuesOfT.size}. HINT: $hint")
+          s"Registry $getClass: expecting exactly one value generated for $desc, but found ${valuesOfT.size}. HINT: $hint")
     }
   }
 
-  private def applyHighPriorityRules(tpe: Type, desc: TypeDesc): List[Value[_]] =
-    factories.flatMap(_.createInstanceFromClass(tpe, desc.key))
+  private def applyHighPriorityRules(desc: TypeDesc): List[Value[_]] =
+    factories.flatMap(_.createInstanceFromClass(desc))
 
-  private def applyLowPriorityRules(tpe: Type, desc: TypeDesc): List[Value[_]] = {
+  private def applyLowPriorityRules(desc: TypeDesc): List[Value[_]] = {
     val superclasses = desc.superclasses
     factories.flatMap { factory =>
-      factory.createInstanceFromSuperclass(tpe, superclasses.map(factory.superclassKeyOf))
+      factory.createInstanceFromSuperclass(desc, superclasses.map(factory.superclassKeyOf))
     }
   }
 }

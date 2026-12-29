@@ -16,20 +16,33 @@ import java.util.concurrent.ConcurrentHashMap
 import optimus.core.utils.RuntimeMirror
 import optimus.reflect.universe._
 
+import scala.annotation.implicitNotFound
+import scala.language.implicitConversions
+
 /**
  * What storage needs to know about a type: which pickler it gets, the manifest its unpickler asks for, and the field
- * type it is registered as. Holds no reflection objects, so that a compiler can write one down as a constant.
+ * type it is registered as. It needs no reflection, so that a macro can write one down where code names a type: see
+ * [[TypeDescOf]]. [[TypeDesc.of]] makes one from a reflection type.
  *
  * @param cls  the class that values have at run time
  * @param name the full Scala name of the class, which is stored. It can't be worked out from `cls`: `Holder.Leaf` has
  *             the class `Holder$Leaf$`
  */
-private[optimus] final case class TypeDesc(
+final case class TypeDesc(
     cls: Class[_],
     name: String,
     args: List[TypeDesc] = Nil,
     form: TypeDesc.Form = TypeDesc.Plain) {
   import TypeDesc._
+
+  // The type that this was made from, if any
+  @transient private[pickling] var source: Type = _
+
+  /**
+   * The type, for code that can't work with a descriptor yet. This starts reflection. It has no aliases. If a macro
+   * wrote the descriptor, unknown type arguments are replaced by their upper bounds.
+   */
+  def tpe: Type = if (source ne null) PicklingReflectionUtils.tpeDeepDealias(source) else reflection.toType(this)
 
   // Every pickler lookup hashes the whole tree
   override lazy val hashCode: Int = (cls, name, args, form).##
@@ -71,9 +84,16 @@ private[optimus] final case class TypeDesc(
         case head :: tail => Manifest.classType(cls, head, tail: _*)
       }
   }
+
+  override def toString: String = form match {
+    case Intersection(parents) => parents.mkString(" with ")
+    case EnumValue(owner)      => s"$owner.Value"
+    case Wildcard(_, high)     => s"_ <: $high"
+    case _                     => if (args.isEmpty) name else args.mkString(s"$name[", ",", "]")
+  }
 }
 
-private[optimus] object TypeDesc {
+object TypeDesc {
   sealed trait Form
   case object Plain extends Form
 
@@ -95,13 +115,37 @@ private[optimus] object TypeDesc {
   private[pickling] val NothingName = "scala.Nothing"
   private[pickling] val NullName = "scala.Null"
   private[pickling] val AnyName = "scala.Any"
+  private[pickling] val AnyValName = "scala.AnyVal"
+
+  // The names of these two classes can't be written in Scala
+  val Nothing: TypeDesc = TypeDesc(Class.forName("scala.runtime.Nothing$"), NothingName)
+  val Null: TypeDesc = TypeDesc(Class.forName("scala.runtime.Null$"), NullName)
+
+  /** The class of an array depends on the element, which may be known only from another descriptor. */
+  def array(element: TypeDesc): TypeDesc =
+    TypeDesc(java.lang.reflect.Array.newInstance(element.cls, 0).getClass, "scala.Array", element :: Nil)
+
+  /** An unknown type argument. Its own name means nothing outside the type. */
+  def wildcard(low: TypeDesc, high: TypeDesc): TypeDesc = TypeDesc(high.cls, "_", Nil, Wildcard(low, high))
+
+  /** Describes a type that is known only to reflection. */
+  def of(tpe: Type): TypeDesc = reflection.of(tpe)
+
+  private def linearize(c: Class[_]): List[Class[_]] = {
+    val parents = Option(c.getSuperclass).toList ::: c.getInterfaces.toList
+    c :: parents.foldLeft(List.empty[Class[_]])((acc, p) => linearize(p).filterNot(acc.contains) ::: acc)
+  }
+}
+
+/** Separate, so that a descriptor written by a macro can be used without starting reflection. */
+private object reflection {
+  import TypeDesc._
 
   private val mirror = RuntimeMirror.forClass(getClass)
   private val enumeration = typeOf[Enumeration]
   private val enumValue = typeOf[Enumeration#Value]
   private val cache = new ConcurrentHashMap[Type, TypeDesc]
 
-  /** Describes a type that is known only to reflection. */
   def of(tpe: Type): TypeDesc = {
     val known = cache.get(tpe)
     if (known ne null) known
@@ -113,7 +157,16 @@ private[optimus] object TypeDesc {
   }
 
   // `within` holds the type parameters whose bounds are being described, as in `T <: Comparable[T]`
-  private def describe(tpe: Type, within: List[Symbol]): TypeDesc = tpe.dealias match {
+  private def describe(tpe: Type, within: List[Symbol]): TypeDesc = {
+    val desc = describeOnly(tpe, within)
+    if ((desc eq Nothing) || (desc eq Null)) desc
+    else {
+      desc.source = tpe
+      desc
+    }
+  }
+
+  private def describeOnly(tpe: Type, within: List[Symbol]): TypeDesc = tpe.dealias match {
     case t @ RefinedType(parents, _) =>
       val erased = t.erasure
       val form = Intersection(parents.map(describe(_, within)))
@@ -125,16 +178,15 @@ private[optimus] object TypeDesc {
       val symbol = t.typeSymbol
       symbol.info match {
         case TypeBounds(_, high) if within.contains(symbol) =>
-          TypeDesc(mirror.runtimeClass(high.erasure), symbol.fullName)
+          TypeDesc(mirror.runtimeClass(high.erasure), "_")
         case TypeBounds(low, high) =>
-          val highDesc = describe(high, symbol :: within)
-          TypeDesc(highDesc.cls, symbol.fullName, Nil, Wildcard(describe(low, symbol :: within), highDesc))
+          wildcard(describe(low, symbol :: within), describe(high, symbol :: within))
         case _ =>
           symbol.fullName match {
-            case NothingName => TypeDesc(Class.forName("scala.runtime.Nothing$"), NothingName)
-            case NullName    => TypeDesc(Class.forName("scala.runtime.Null$"), NullName)
+            case NothingName => Nothing
+            case NullName    => Null
             // These have no class of their own
-            case name @ (AnyName | "scala.AnyVal") => TypeDesc(classOf[Object], name)
+            case name @ (AnyName | AnyValName) => TypeDesc(classOf[Object], name)
             case name => TypeDesc(mirror.runtimeClass(t), name, t.typeArgs.map(describe(_, within)), formOf(t))
           }
       }
@@ -149,8 +201,46 @@ private[optimus] object TypeDesc {
     case _ => Plain
   }
 
-  private def linearize(c: Class[_]): List[Class[_]] = {
-    val parents = Option(c.getSuperclass).toList ::: c.getInterfaces.toList
-    c :: parents.foldLeft(List.empty[Class[_]])((acc, p) => linearize(p).filterNot(acc.contains) ::: acc)
+  def toType(desc: TypeDesc): Type = desc.form match {
+    case Intersection(parents) => internal.refinedType(parents.map(_.tpe), NoSymbol)
+    case Wildcard(_, high)     => high.tpe
+    case EnumValue(owner) if desc.cls == classOf[Enumeration#Value] =>
+      internal.typeRef(owner.tpe, enumValue.typeSymbol, Nil)
+    case _ =>
+      val args = desc.args.map(_.tpe)
+      desc.name match {
+        case NothingName                  => definitions.NothingTpe
+        case NullName                     => definitions.NullTpe
+        case AnyName                      => definitions.AnyTpe
+        case AnyValName                   => definitions.AnyValTpe
+        case _ if desc.cls.isArray        => appliedType(definitions.ArrayClass.toType, args)
+        case name if desc.cls.isPrimitive => mirror.staticClass(name).toType
+        case _                            => member(mirror.classSymbol(desc.cls), args)
+      }
   }
+
+  // The type of a class or object as it is seen from outside
+  private def member(symbol: ClassSymbol, args: List[Type]): Type = {
+    val owner = symbol.owner
+    if (symbol.isModuleClass) {
+      val isStatic = owner.isPackageClass || owner.isStatic
+      internal.singleType(if (isStatic) internal.thisType(owner) else member(owner.asClass, Nil), symbol.module)
+    } else if (owner.isClass && !owner.isPackageClass) internal.typeRef(member(owner.asClass, Nil), symbol, args)
+    else if (args.isEmpty) symbol.toType
+    else appliedType(symbol.toType, args)
+  }
+}
+
+/**
+ * The descriptor of `T`, written by a macro where `T` is known. For a type parameter, there has to be a `TypeDescOf` or
+ * a `TypeTag` in scope.
+ */
+@implicitNotFound("No TypeDesc available for ${T}")
+final class TypeDescOf[T](val desc: TypeDesc)
+
+object TypeDescOf extends TypeDescOfMacros {
+  def apply[T](implicit of: TypeDescOf[T]): TypeDesc = of.desc
+
+  /** For code that passes a tag where a descriptor is expected. */
+  implicit def fromTypeTag[T](tag: TypeTag[T]): TypeDescOf[T] = new TypeDescOf[T](TypeDesc.of(tag.tpe))
 }

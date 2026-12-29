@@ -16,6 +16,7 @@ import optimus.platform.*
 import optimus.platform.internal.MacroTrees
 import optimus.platform.internal.OptimusReporter
 import optimus.platform.pickling.Registry
+import optimus.platform.pickling.TypeDescOf
 import optimus.platform.relational.LambdaReifier3
 import optimus.platform.relational.PostMacroRewriter
 import optimus.platform.relational.tree.*
@@ -104,8 +105,9 @@ object IndexMacros {
 
   def projectedMember[E: Type, T: Type](name: Expr[String], indexed: Expr[Boolean], queryable: Expr[Boolean])(using Quotes): Expr[MemberDescriptor] = {
     val fieldType = FieldTypeMacro.fieldType(quotes.reflect.TypeRepr.of[T])
-    val tag = Expr.summon[optimus.reflect.universe.TypeTag[T]].getOrElse(quotes.reflect.report.errorAndAbort(s"No TypeTag for ${Type.show[T]}"))
-    val unpickler = '{ Registry.unpicklerOf[T](using $tag) }
+    val desc = Expr.summon[TypeDescOf[T]].getOrElse(
+      quotes.reflect.report.errorAndAbort(s"No TypeDesc for ${Type.show[T]}"))
+    val unpickler = '{ Registry.unpicklerOf[T](using $desc) }
     '{
       new RuntimeFieldDescriptor(
         TypeInfo.noInfo[E],

@@ -21,7 +21,6 @@ import optimus.platform.ImmutableArray
 import optimus.platform.MSUnique
 import optimus.platform.cm.Knowable
 import optimus.platform.dal.session.RolesetMode
-import optimus.platform.pickling.PicklingReflectionUtils._
 import optimus.platform.storable
 import optimus.platform.storable.Entity
 import optimus.platform.storable.ReferenceHolder
@@ -37,12 +36,11 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import scala.collection.immutable
-import optimus.reflect.universe._
 
 class DefaultUnpicklerFactory extends UnpicklerFactory with DefaultFactory[Unpickler] {
   import DefaultUnpicklers._
 
-  override protected lazy val values: Map[ClassKey, List[Type] => Option[Unpickler[_]]] = Map(
+  override protected lazy val values: Map[ClassKey, List[TypeDesc] => Option[Unpickler[_]]] = Map(
     /* no type argument */
     classKeyOf[Int] -> typeParams0(intUnpickler),
     classKeyOf[Long] -> typeParams0(longUnpickler),
@@ -71,7 +69,7 @@ class DefaultUnpicklerFactory extends UnpicklerFactory with DefaultFactory[Unpic
 
     /* one type argument*/
     classKeyOf[Compressed[_]] -> {
-      case List(t) if typesMatch(t, typeOf[String]) =>
+      case List(t) if t == TypeDescOf[String] =>
         Some(
           compressedUnpickler(
             DefaultUnpicklers.stringUnpickler,
@@ -92,12 +90,12 @@ class DefaultUnpicklerFactory extends UnpicklerFactory with DefaultFactory[Unpic
     classKeyOf[Set[_]] -> typeParams1(t => setUnpickler(t.unpickler)(t.manifest)),
     classKeyOf[Iterable[_]] -> typeParams1(t => iterableUnpickler(t.unpickler)(t.manifest)),
     classKeyOf[ImmutableArray[_]] -> {
-      case List(t) if typesMatch(t, typeOf[Byte]) => Some(ibytearrayUnpickler)
+      case List(t) if t == TypeDescOf[Byte] => Some(ibytearrayUnpickler)
       case typeArgs => typeParams1(t => iarrayUnpickler(t.unpickler)(t.manifest))(typeArgs)
     },
     classKeyOf[CovariantSet[_]] -> typeParams1(t => covariantSetUnpickler(t.unpickler)(t.manifest)),
     classKeyOf[immutable.SortedSet[_]] -> typeParams1(t =>
-      sortedSetUnpickler(t.unpickler)(t.manifest, orderingOf(t.tpe))),
+      sortedSetUnpickler(t.unpickler)(t.manifest, orderingOf(t.desc))),
     classKeyOf[ReferenceHolder[_]] -> typeParams1(_ => referenceHolderUnpickler),
     /* two type arguments */
     classKeyOf[immutable.ListMap[_, _]] -> typeParams2((a, b) =>
@@ -105,9 +103,9 @@ class DefaultUnpicklerFactory extends UnpicklerFactory with DefaultFactory[Unpic
     classKeyOf[Map[_, _]] -> typeParams2((a, b) =>
       nonstringMapUnpickler(a.unpickler, b.unpickler)(a.manifest, b.manifest)),
     classKeyOf[immutable.SortedMap[_, _]] -> typeParams2((a, b) =>
-      sortedMapUnpickler(a.unpickler, b.unpickler)(a.manifest, orderingOf(a.tpe), b.manifest)),
+      sortedMapUnpickler(a.unpickler, b.unpickler)(a.manifest, orderingOf(a.desc), b.manifest)),
     classKeyOf[immutable.TreeMap[_, _]] -> typeParams2((a, b) =>
-      treeMapUnpickler(a.unpickler, b.unpickler)(a.manifest, orderingOf(a.tpe), b.manifest)),
+      treeMapUnpickler(a.unpickler, b.unpickler)(a.manifest, orderingOf(a.desc), b.manifest)),
     classKeyOf[(_, _)] -> typeParams2((a, b) => tuple2Unpickler(a.unpickler, b.unpickler)(a.manifest, b.manifest)),
     /* three or more type arguments*/
     classKeyOf[(_, _, _)] -> typeParams3((a, b, c) =>
@@ -196,13 +194,13 @@ class DefaultUnpicklerFactory extends UnpicklerFactory with DefaultFactory[Unpic
         j.manifest))
   )
 
-  override protected lazy val superclassValues: Map[ClassKey, Type => Option[Unpickler[_]]] = Map(
-    classKeyOf[Entity] -> (tpe => Some(entityUnpickler(manifestOf(tpe)))),
-    classKeyOf[Enumeration#Value] -> (tpe => Some(enumUnpickler(manifestOf(tpe)))),
-    classKeyOf[Enum[_]] -> (tpe => Some(javaEnumUnpickler(manifestOf(tpe)))),
+  override protected lazy val superclassValues: Map[ClassKey, TypeDesc => Option[Unpickler[_]]] = Map(
+    classKeyOf[Entity] -> (desc => Some(entityUnpickler(manifestOf(desc)))),
+    classKeyOf[Enumeration#Value] -> (desc => Some(enumUnpickler(manifestOf(desc)))),
+    classKeyOf[Enum[_]] -> (desc => Some(javaEnumUnpickler(manifestOf(desc)))),
     classKeyOf[BusinessEvent] -> (_ => Some(BusinessEvent.eventunpickler)),
     classKeyOf[MSUnique] -> (_ => Some(MSUnique.MSUniqueUnpickler)),
-    classKeyOf[storable.Embeddable] -> (tpe => Some(EmbeddablePicklers.unpicklerForType(tpe))),
-    classKeyOf[PIIElement[_]] -> (tpe => Some(PIIElementUnpickler(tpe)))
+    classKeyOf[storable.Embeddable] -> (desc => Some(EmbeddablePicklers.unpicklerForType(desc.tpe))),
+    classKeyOf[PIIElement[_]] -> (desc => Some(PIIElementUnpickler(desc.tpe)))
   )
 }

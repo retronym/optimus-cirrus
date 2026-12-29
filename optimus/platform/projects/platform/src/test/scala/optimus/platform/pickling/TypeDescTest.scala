@@ -12,6 +12,7 @@
 package optimus.platform.pickling
 
 import optimus.platform._
+import optimus.platform.annotations.nodeSync
 import optimus.platform.cm.Knowable
 import optimus.platform.names.corpus._
 import optimus.platform.storable._
@@ -20,12 +21,14 @@ import optimus.platform.versioning.runtime.TypeInfoRuntime
 import optimus.reflect.currentMirror
 import optimus.reflect.universe.{Tree => _, _}
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 import java.util.concurrent.TimeUnit
 import scala.collection.immutable.ListMap
 import scala.collection.immutable.SortedSet
 import scala.collection.immutable.TreeMap
+import scala.util.Try
 
 object TypeDescTest {
   class Meter(val value: Double) extends AnyVal
@@ -37,63 +40,141 @@ object TypeDescTest {
   class Base extends Low
   class Layered extends Base with Holder.Trait with Mid
   class Ordered[T <: Comparable[T]](val value: T)
+
+  final class Args[T](val args: Seq[Class[_]]) extends Pickler[T] with Unpickler[T] {
+    def pickle(t: T, visitor: PickledOutputStream): Unit = ()
+    @nodeSync def unpickle(pickled: Any, ctxt: PickledInputStream): T = throw new UnsupportedOperationException
+  }
+  @embeddable(customPickling = classOf[ByDescSpec.type]) final case class ByDesc[T](value: T)
+  object ByDescSpec extends TypeDescPicklingSpec[ByDesc[Any]] {
+    override def pickler(desc: TypeDesc) = new Args[ByDesc[Any]](desc.args.map(_.cls))
+    override def unpickler(desc: TypeDesc) = new Args[ByDesc[Any]](desc.args.map(_.cls))
+  }
+  @embeddable(customPickling = classOf[ByTypeSpec.type]) final case class ByType[T](value: T)
+  object ByTypeSpec extends CustomPicklingSpec[ByType[Any]] {
+    private def args(tpe: Type) = tpe.typeArgs.map(currentMirror.runtimeClass(_): Class[_])
+    def pickler(tpe: Type) = new Args[ByType[Any]](args(tpe))
+    def unpickler(tpe: Type) = new Args[ByType[Any]](args(tpe))
+  }
 }
 
 /** What a descriptor says about a type has to be what reflection says, because stored data depends on it. */
 class TypeDescTest {
   import TypeDescTest._
 
-  private val types: Seq[Type] =
-    typeOf[AllFields].decls.toSeq
-      .filter(m => m.isMethod && m.asMethod.isGetter)
-      .map(_.typeSignature.finalResultType) ++ Seq(
-      typeOf[AliasOfList[AliasOfNested]],
-      typeOf[Any],
-      typeOf[AnyRef],
-      typeOf[Meter],
-      typeOf[Option[Meter]],
-      typeOf[Array[Int]],
-      typeOf[Array[String]],
-      typeOf[Option[_]],
-      typeOf[Option[_ <: Tree]],
-      typeOf[Option[_ <: Option[Int]]],
-      typeOf[Map[String, _]],
-      typeOf[Option[List[_]]],
-      typeOf[List[Nothing]],
-      typeOf[ReferenceHolder[Person]],
-      typeOf[Compressed[String]],
-      typeOf[Knowable[Int]],
-      typeOf[Tree with Holder.Trait],
-      typeOf[Holder.Trait with Product],
-      typeOf[Day.Value with Holder.Trait],
-      typeOf[Option[Tree with Holder.Trait]],
-      typeOf[Enumeration#Value],
-      typeOf[Mixed.Special],
-      typeOf[Set[Day.Day]],
-      typeOf[Layered],
-      typeOf[Ordered[String]],
-      typeOf[Entity],
-      typeOf[InlineEntity],
-      typeOf[Option[_ <: (Int, Holder.In)]],
-      typeOf[BusinessEvent],
-      typeOf[Embeddable],
-      typeOf[MSUnique],
-      typeOf[optimus.datatype.FullName[optimus.datatype.Classification.Client]],
-      typeOf[TimeUnit],
-      typeOf[java.lang.Boolean],
-      typeOf[Int => String],
-      typeOf[ListMap[String, Int]],
-      typeOf[TreeMap[String, SortedSet[Int]]],
-      typeOf[scala.collection.Seq[Int]],
-      typeOf[Range],
-      typeOf[(Int, Int, Int, Int)],
-      typeOf[(Int, Int, Int, Int, Int)],
-      typeOf[(Int, Int, Int, Int, Int, Int)],
-      typeOf[(Int, Int, Int, Int, Int, Int, Int)],
-      typeOf[(Int, Int, Int, Int, Int, Int, Int, Int)],
-      typeOf[(Int, Int, Int, Int, Int, Int, Int, Int, Int)],
-      typeOf[(Int, Int, Int, Int, Int, Int, Int, Int, Int, String)]
-    )
+  /** A type as reflection has it, and the descriptor that the macro wrote for it. */
+  private def named[T](implicit tag: TypeTag[T], of: TypeDescOf[T]): (Type, TypeDesc) = (tag.tpe, of.desc)
+
+  private val named: Seq[(Type, TypeDesc)] = Seq(
+    named[Boolean],
+    named[Byte],
+    named[Char],
+    named[Double],
+    named[Float],
+    named[Int],
+    named[Long],
+    named[Short],
+    named[String],
+    named[Unit],
+    named[BigDecimal],
+    named[java.lang.Integer],
+    named[msjava.base.util.uuid.MSUuid],
+    named[optimus.breadcrumbs.ChainedID],
+    named[java.time.Instant],
+    named[java.time.Duration],
+    named[java.time.Period],
+    named[java.time.LocalDate],
+    named[java.time.LocalTime],
+    named[java.time.OffsetTime],
+    named[java.time.ZonedDateTime],
+    named[java.time.ZoneId],
+    named[java.time.Year],
+    named[java.time.YearMonth],
+    named[java.util.concurrent.TimeUnit],
+    named[java.lang.Thread.State],
+    named[Day.Day],
+    named[Holder.Colour.Value],
+    named[Person],
+    named[HasName],
+    named[Holder.NestedEntity],
+    named[TopLevel],
+    named[Holder.In],
+    named[Holder.Deep.Deeper],
+    named[Box[Int]],
+    named[Tree],
+    named[Holder.Leaf.type],
+    named[AliasOfNested],
+    named[Holder.Plain],
+    named[Holder.Trait],
+    named[InPackageObject],
+    named[Outer#Inner],
+    named[Option[Holder.In]],
+    named[Seq[Holder.In]],
+    named[AliasOfList[Holder.In]],
+    named[Set[Day.Day]],
+    named[scala.collection.immutable.SortedSet[Int]],
+    named[CovariantSet[Int]],
+    named[Map[String, Holder.In]],
+    named[scala.collection.immutable.TreeMap[String, Int]],
+    named[scala.collection.immutable.ListMap[String, Int]],
+    named[Iterable[Int]],
+    named[ImmutableArray[Holder.In]],
+    named[(Int, Holder.In)],
+    named[(Int, String, Option[Tree])],
+    named[Option[Int]],
+    named[Option[Option[Double]]],
+    named[Option[_]],
+    named[List[Nothing]],
+    named[Any],
+    named[AnyRef],
+    named[Entity],
+    named[Holder.Trait with Product],
+    named[Tree with Holder.Trait],
+    named[Option[_ <: Tree]],
+    named[Box[_]],
+    named[Vector[Box[Option[Int]]]],
+    named[optimus.platform.cm.Knowable[Int]],
+    named[scala.collection.immutable.Range],
+    named[Int => String],
+    named[`odd-class`],
+    named[MSUnique],
+    named[BusinessEvent],
+    named[scala.collection.Seq[Int]],
+    named[AliasOfList[AliasOfNested]],
+    named[Meter],
+    named[Option[Meter]],
+    named[Array[Int]],
+    named[Array[String]],
+    named[Option[_ <: Option[Int]]],
+    named[Map[String, _]],
+    named[Option[List[_]]],
+    named[ReferenceHolder[Person]],
+    named[Compressed[String]],
+    named[Knowable[Int]],
+    named[Day.Value with Holder.Trait],
+    named[Option[Tree with Holder.Trait]],
+    named[Enumeration#Value],
+    named[Mixed.Special],
+    named[Layered],
+    named[Ordered[String]],
+    named[InlineEntity],
+    named[Option[_ <: (Int, Holder.In)]],
+    named[Embeddable],
+    named[optimus.datatype.FullName[optimus.datatype.Classification.Client]],
+    named[TimeUnit],
+    named[java.lang.Boolean],
+    named[ListMap[String, Int]],
+    named[TreeMap[String, SortedSet[Int]]],
+    named[Range],
+    named[(Int, Int, Int, Int)],
+    named[(Int, Int, Int, Int, Int)],
+    named[(Int, Int, Int, Int, Int, Int)],
+    named[(Int, Int, Int, Int, Int, Int, Int)],
+    named[(Int, Int, Int, Int, Int, Int, Int, Int)],
+    named[(Int, Int, Int, Int, Int, Int, Int, Int, Int)],
+    named[(Int, Int, Int, Int, Int, Int, Int, Int, Int, String)]
+  )
+  private val types: Seq[Type] = named.map(_._1)
 
   private def same(what: String)(reflection: Type => Any)(descriptor: Type => Any): Unit =
     assertEquals(
@@ -104,7 +185,57 @@ class TypeDescTest {
         .collect { case (t, r, d) if r != d => s"$t: reflection says $r, the descriptor $d" }
         .mkString("\n"))
 
-  @Test def coversEveryField(): Unit = assertEquals(55, types.indexWhere(_ =:= typeOf[Any]) - 1)
+  @Test def coversEveryField(): Unit = {
+    val fields =
+      typeOf[AllFields].decls.toSeq.filter(m => m.isMethod && m.asMethod.isGetter).map(_.typeSignature.finalResultType)
+    assertEquals(55, fields.size)
+    assertEquals(Nil, fields.filterNot(f => types.exists(_ =:= f)))
+  }
+
+  /** The two ways to make a descriptor agree, so it doesn't matter which one a process uses. */
+  @Test def macros(): Unit = {
+    val differences = named.collect {
+      case (t, d) if d != TypeDesc.of(t) => s"$t: ${show(d)}, not ${show(TypeDesc.of(t))}"
+    }
+    assertEquals("", differences.mkString("\n"))
+  }
+  private def show(d: TypeDesc): String = s"(${d.cls}, ${d.name}, ${d.args.map(show)}, ${d.form})"
+
+  /** Code that wants a reflection type gets the same one from a descriptor, except for unknown type arguments. */
+  @Test def reflectionTypes(): Unit = {
+    def isKnown(d: TypeDesc): Boolean = d.form != TypeDesc.Existential && d.args.forall(isKnown)
+    val differences = named.collect { case (t, d) if isKnown(d) && !(d.tpe =:= t) => s"$t: ${d.tpe}" }
+    assertEquals("", differences.mkString("\n"))
+    assertEquals(typeOf[Option[Tree]].toString, TypeDescOf[Option[_ <: Tree]].tpe.toString)
+  }
+
+  /** A type parameter is filled in from a descriptor or a tag, whichever is in scope. */
+  @Test def typeParameters(): Unit = {
+    def withTag[T: TypeTag] = Seq(TypeDescOf[T], TypeDescOf[Map[String, T]], TypeDescOf[Array[T]])
+    def withDesc[T: TypeDescOf] = Seq(TypeDescOf[T], TypeDescOf[Map[String, T]], TypeDescOf[Array[T]])
+    val expected = Seq(TypeDescOf[Holder.In], TypeDescOf[Map[String, Holder.In]], TypeDescOf[Array[Holder.In]])
+    assertEquals(expected, withTag[Holder.In])
+    assertEquals(expected, withDesc[Holder.In])
+  }
+
+  @Test def picklers(): Unit = {
+    def answer(pickler: => AnyRef): Any = Try(pickler).fold(_.getClass, identity)
+    same("pickler")(t => answer(Registry.picklerOfType(t)))(t => answer(Registry.picklerOfDesc(descOf(t))))
+    same("unpickler")(t => answer(Registry.unpicklerOfType(t)))(t => answer(Registry.unpicklerOfDesc(descOf(t))))
+    def generic[T: TypeTag] = Registry.picklerOf[Option[T]]
+    assertSame(Registry.picklerOf[Option[Int]], generic[Int])
+    assertSame(Registry.picklerOf[Option[Int]], Registry.picklerOf(typeTag[Option[Int]]))
+  }
+  private def descOf(t: Type): TypeDesc = named.collectFirst { case (`t`, d) => d }.get
+
+  /** Both kinds of custom pickling see the type arguments. */
+  @Test def customPickling(): Unit = {
+    assertEquals(Seq(classOf[Int]), Registry.picklerOf[ByDesc[Int]].asInstanceOf[Args[_]].args)
+    assertEquals(Seq(classOf[Int]), Registry.unpicklerOf[ByDesc[Int]].asInstanceOf[Args[_]].args)
+    assertEquals(Seq(classOf[Int]), Registry.picklerOf[ByType[Int]].asInstanceOf[Args[_]].args)
+    assertEquals(Seq(classOf[Int]), Registry.unpicklerOf[ByType[Int]].asInstanceOf[Args[_]].args)
+    assertEquals(Seq(classOf[Int]), Registry.picklerOfType(typeOf[ByDesc[Int]]).asInstanceOf[Args[_]].args)
+  }
 
   @Test def fieldTypes(): Unit = {
     object reflection extends TypeInfoRuntime(currentMirror) {
@@ -119,7 +250,7 @@ class TypeDescTest {
 
   @Test def manifests(): Unit = same("manifest")(reflectedManifest)(TypeDesc.of(_).manifest)
 
-  /** The order decides which of two matching rules is used. Interfaces that another one implies are missing at run time. */
+  /** The order decides which of two matching rules is used. At run time, interfaces that another implies are missing. */
   @Test def superclasses(): Unit = {
     val mirror = runtimeMirror(getClass.getClassLoader)
     // Interfaces of arrays are in another order, but no rule is for one of those

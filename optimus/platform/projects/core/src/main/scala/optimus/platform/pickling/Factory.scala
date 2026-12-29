@@ -14,7 +14,6 @@ package optimus.platform.pickling
 import java.util.concurrent.ConcurrentHashMap
 
 import optimus.reflect.universe._
-import PicklingReflectionUtils._
 import optimus.platform.storable
 
 /**
@@ -22,14 +21,17 @@ import optimus.platform.storable
  */
 trait PicklerFactory extends Factory[Pickler] {
 
-  protected case class PicklerWithManifest(tpe: Type) {
-    lazy val pickler: Pickler[Any] = Registry.picklerOfType(tpe).asInstanceOf[Pickler[Any]]
-    lazy val manifest: Manifest[Any] = manifestOf(tpe)
+  protected case class PicklerWithManifest(desc: TypeDesc) {
+    lazy val pickler: Pickler[Any] = Registry.picklerOfDesc(desc).asInstanceOf[Pickler[Any]]
+    lazy val manifest: Manifest[Any] = desc.manifest.asInstanceOf[Manifest[Any]]
   }
+
+  type Source = TypeDesc
+  protected def sourceOf(desc: TypeDesc): TypeDesc = desc
 
   type ValueWrapper = PicklerWithManifest
 
-  protected val wrapValue: Type => PicklerWithManifest = PicklerWithManifest.apply
+  protected val wrapValue: TypeDesc => PicklerWithManifest = PicklerWithManifest.apply
 }
 
 /**
@@ -37,22 +39,30 @@ trait PicklerFactory extends Factory[Pickler] {
  */
 trait UnpicklerFactory extends Factory[Unpickler] {
 
-  protected case class UnpicklerWithManifest(tpe: Type) {
-    lazy val unpickler: Unpickler[Any] = Registry.unpicklerOfType(tpe).asInstanceOf[Unpickler[Any]]
-    lazy val manifest: Manifest[Any] = manifestOf(tpe)
+  protected case class UnpicklerWithManifest(desc: TypeDesc) {
+    lazy val unpickler: Unpickler[Any] = Registry.unpicklerOfDesc(desc).asInstanceOf[Unpickler[Any]]
+    lazy val manifest: Manifest[Any] = manifestOf(desc)
   }
+
+  type Source = TypeDesc
+  protected def sourceOf(desc: TypeDesc): TypeDesc = desc
 
   type ValueWrapper = UnpicklerWithManifest
 
-  protected val wrapValue: Type => UnpicklerWithManifest = UnpicklerWithManifest.apply
+  protected val wrapValue: TypeDesc => UnpicklerWithManifest = UnpicklerWithManifest.apply
 
-  protected def orderingOf(tpe: Type): Ordering[Any] = Registry.orderingOfType(tpe).asInstanceOf[Ordering[Any]]
+  protected def manifestOf[T](desc: TypeDesc): Manifest[T] = desc.manifest.asInstanceOf[Manifest[T]]
+  protected def orderingOf(desc: TypeDesc): Ordering[Any] = Registry.orderingOfDesc(desc).asInstanceOf[Ordering[Any]]
 }
 
 /**
  * Interface for a Factory that can create values of type Ordering
  */
 trait OrderingFactory extends Factory[Ordering] {
+  // Orderings can be written outside Optimus, against reflection types
+  type Source = Type
+  protected def sourceOf(desc: TypeDesc): Type = desc.tpe
+
   type ValueWrapper = Ordering[_]
 
   protected val wrapValue: Type => Ordering[_] = Registry.orderingOfType
@@ -64,8 +74,10 @@ trait OrderingFactory extends Factory[Ordering] {
  */
 protected[pickling] trait DefaultFactoryTrait
 trait DefaultFactory[Value[_]] extends Factory[Value] with DefaultFactoryTrait {
-  private lazy val enumValueClassKey: ClassKey = classKeyOf[Enumeration#Value]
-  private lazy val embeddableClassKey: ClassKey = classKeyOf[storable.Embeddable]
+  private lazy val enumValueClassKey: ClassKey =
+    keyOf(TypeDesc(classOf[Enumeration#Value], "scala.Enumeration.Value"))
+  private lazy val embeddableClassKey: ClassKey =
+    keyOf(TypeDesc(classOf[storable.Embeddable], classOf[storable.Embeddable].getName))
 
   override protected def matchedKey(superclassKeys: List[String]): Option[String] = {
     // Special case for types that are @enumeration which also extend Enumeration#Value
@@ -94,41 +106,46 @@ trait Factory[Value[_]] {
   type ValueWrapper
   type ClassKey = String
 
-  protected def wrapValue: Type => ValueWrapper
+  /** What the rules are given to describe a type */
+  type Source
+  protected def sourceOf(desc: TypeDesc): Source
+
+  protected def wrapValue: Source => ValueWrapper
 
   /**
    * It matches any class that has ClassKey as class.
    *
-   * List[Type] represents the list of type arguments of a type. Examples are following:
+   * List[Source] represents the list of type arguments of a type. Examples are following:
    *   - `String` has no type arguments,
    *   - `Option[String]` has one type argument: `String`
    *   - `Map[Int, Long]` has two type arguments: `Int` and `Long` We return an `Option[Value[_]]` as we may want to
    *     generate a value only for a class for specific type args
    */
-  protected def values: Map[ClassKey, List[Type] => Option[Value[_]]]
+  protected def values: Map[ClassKey, List[Source] => Option[Value[_]]]
 
   /**
    * It matches any class that has ClassKey as superclass.
    *
    * It generates a lambda to generate Value[_] based of its type.
    */
-  protected def superclassValues: Map[ClassKey, Type => Option[Value[_]]] = Map.empty
+  protected def superclassValues: Map[ClassKey, Source => Option[Value[_]]] = Map.empty
   private lazy val allowedSuperclasses = superclassValues.keySet
 
-  final def createInstanceFromClass(tpe: Type, key: String): Option[Value[_]] = {
-    values.get(key).flatMap(f => f(getTypeArgs(tpe)))
+  final def createInstanceFromClass(desc: TypeDesc): Option[Value[_]] = {
+    values.get(desc.key).flatMap(f => f(desc.args.map(sourceOf)))
   }
 
-  final def createInstanceFromSuperclass(tpe: Type, superclassKeys: List[String]): Option[Value[_]] = {
-    matchedKey(superclassKeys).flatMap(key => superclassValues(key)(tpe))
+  final def createInstanceFromSuperclass(desc: TypeDesc, superclassKeys: List[String]): Option[Value[_]] = {
+    matchedKey(superclassKeys).flatMap(key => superclassValues(key)(sourceOf(desc)))
   }
 
   protected def matchedKey(superclassKeys: List[String]): Option[String] = {
     superclassKeys.find(allowedSuperclasses.contains)
   }
 
-  protected def classKeyOf[T: TypeTag]: ClassKey = {
-    val desc = TypeDesc.of(typeOf[T])
+  protected def classKeyOf[T](implicit of: TypeDescOf[T]): ClassKey = keyOf(of.desc)
+
+  private[pickling] final def keyOf(desc: TypeDesc): ClassKey = {
     // enums have a custom key in factories
     val key = if (desc.cls == classOf[Enumeration#Value]) "scala.Enumeration.Value" else desc.key
     keysOfClasses.put(desc.cls, key)
@@ -145,38 +162,38 @@ trait Factory[Value[_]] {
 
   protected def typesMatch(tpeA: Type, tpeB: Type): Boolean = tpeA =:= tpeB
 
-  protected def typeParams0(value: => Value[_])(typeArgs: List[Type]): Option[Value[_]] = typeArgs match {
+  protected def typeParams0(value: => Value[_])(typeArgs: List[Source]): Option[Value[_]] = typeArgs match {
     case Nil   => Some(value)
     case types => explodeWithWrongTypeArgs(types, expected = 0)
   }
 
-  protected def typeParams1(func: ValueWrapper => Value[_])(typeArgs: List[Type]): Option[Value[_]] = typeArgs match {
+  protected def typeParams1(func: ValueWrapper => Value[_])(typeArgs: List[Source]): Option[Value[_]] = typeArgs match {
     case List(t) => Some(func(wrapValue(t)))
     case types   => explodeWithWrongTypeArgs(types, expected = 1)
   }
 
-  protected def typeParams2(func: (ValueWrapper, ValueWrapper) => Value[_])(typeArgs: List[Type]): Option[Value[_]] =
+  protected def typeParams2(func: (ValueWrapper, ValueWrapper) => Value[_])(typeArgs: List[Source]): Option[Value[_]] =
     typeArgs match {
       case List(a, b) => Some(func(wrapValue(a), wrapValue(b)))
       case types      => explodeWithWrongTypeArgs(types, expected = 2)
     }
 
   protected def typeParams3(func: (ValueWrapper, ValueWrapper, ValueWrapper) => Value[_])(
-      typeArgs: List[Type]): Option[Value[_]] =
+      typeArgs: List[Source]): Option[Value[_]] =
     typeArgs match {
       case List(a, b, c) => Some(func(wrapValue(a), wrapValue(b), wrapValue(c)))
       case types         => explodeWithWrongTypeArgs(types, expected = 3)
     }
 
   protected def typeParams4(func: (ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper) => Value[_])(
-      typeArgs: List[Type]): Option[Value[_]] =
+      typeArgs: List[Source]): Option[Value[_]] =
     typeArgs match {
       case List(a, b, c, d) => Some(func(wrapValue(a), wrapValue(b), wrapValue(c), wrapValue(d)))
       case types            => explodeWithWrongTypeArgs(types, expected = 4)
     }
 
   protected def typeParams5(func: (ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper) => Value[_])(
-      typeArgs: List[Type]): Option[Value[_]] =
+      typeArgs: List[Source]): Option[Value[_]] =
     typeArgs match {
       case List(a, b, c, d, e) =>
         Some(func(wrapValue(a), wrapValue(b), wrapValue(c), wrapValue(d), wrapValue(e)))
@@ -185,7 +202,7 @@ trait Factory[Value[_]] {
 
   protected def typeParams6(
       func: (ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper) => Value[_])(
-      typeArgs: List[Type]): Option[Value[_]] =
+      typeArgs: List[Source]): Option[Value[_]] =
     typeArgs match {
       case List(a, b, c, d, e, f) =>
         Some(func(wrapValue(a), wrapValue(b), wrapValue(c), wrapValue(d), wrapValue(e), wrapValue(f)))
@@ -194,7 +211,7 @@ trait Factory[Value[_]] {
 
   protected def typeParams7(
       func: (ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper, ValueWrapper) => Value[
-        _])(typeArgs: List[Type]): Option[Value[_]] = typeArgs match {
+        _])(typeArgs: List[Source]): Option[Value[_]] = typeArgs match {
     case List(a, b, c, d, e, f, g) =>
       Some(func(wrapValue(a), wrapValue(b), wrapValue(c), wrapValue(d), wrapValue(e), wrapValue(f), wrapValue(g)))
     case types => explodeWithWrongTypeArgs(types, expected = 7)
@@ -209,7 +226,7 @@ trait Factory[Value[_]] {
           ValueWrapper,
           ValueWrapper,
           ValueWrapper,
-          ValueWrapper) => Value[_])(typeArgs: List[Type]): Option[Value[_]] = typeArgs match {
+          ValueWrapper) => Value[_])(typeArgs: List[Source]): Option[Value[_]] = typeArgs match {
     case List(a, b, c, d, e, f, g, h) =>
       Some(
         func(
@@ -233,7 +250,7 @@ trait Factory[Value[_]] {
           ValueWrapper,
           ValueWrapper,
           ValueWrapper,
-          ValueWrapper) => Value[_])(typeArgs: List[Type]): Option[Value[_]] = typeArgs match {
+          ValueWrapper) => Value[_])(typeArgs: List[Source]): Option[Value[_]] = typeArgs match {
     case List(a, b, c, d, e, f, g, h, i) =>
       Some(
         func(
@@ -261,7 +278,7 @@ trait Factory[Value[_]] {
           ValueWrapper,
           ValueWrapper,
           ValueWrapper,
-          ValueWrapper) => Value[_])(typeArgs: List[Type]): Option[Value[_]] = typeArgs match {
+          ValueWrapper) => Value[_])(typeArgs: List[Source]): Option[Value[_]] = typeArgs match {
     case List(a, b, c, d, e, f, g, h, i, l) =>
       Some(
         func(
@@ -279,7 +296,7 @@ trait Factory[Value[_]] {
     case types => explodeWithWrongTypeArgs(types, expected = 10)
   }
 
-  private def explodeWithWrongTypeArgs(actual: List[Type], expected: Int) =
+  private def explodeWithWrongTypeArgs(actual: List[Source], expected: Int) =
     throw new IllegalStateException(
       s"Expected $expected type arguments, found ${actual.size}. Type arguments were ${actual.mkString("[", ",", "]")}")
 
