@@ -10,11 +10,13 @@ def copy(mod,to,v='213'):
         base=f'{R}/optimus/{d}/src/main'
         for f in files(base):
             if f'/main/{other}/' not in f: write(f'{to}/{d.split("/")[-1]}/{os.path.relpath(f,base)}',open(f).read())
+    if mod=='support':
+        for f in files(H+'/stubs'): write(f'{to}/stubs/{os.path.relpath(f,H+"/stubs")}',open(f).read())
 def app_cp(v,mod):
     own=[f'{W}/out213/support'] if mod=='app' else []
     if v=='213': plat=[f'{PF}/out213/{m}' for m in os.listdir(PF+'/out213')]+[PF+'/stubs.out',S+'/priql3/out213']+[O+'/'+m for m in os.listdir(O)]
     else: plat=[f'{PF}/out3/{m}' for m in os.listdir(PF+'/out3')]+[PF+'/stubs.out',PF+'/shared',S+'/priql3/out',S+'/core3/out']+[S+'/core3/deps/'+d for d in os.listdir(S+'/core3/deps')]+[O+'/stubs',O+'/inputs',O+'/entityagent']
-    return ':'.join([f'{W}/out{v}/{d}' for d in DEPS]+own+[STUBS]+plat+[LIBS[v]]+open(W+'/applibs2.txt').read().split())
+    return ':'.join([f'{W}/out{v}/{d}' for d in DEPS]+own+plat+[LIBS[v]]+open(JIB).read().split()+open(W+'/applibs2.txt').read().split())
 def PLUGIN213(mod):
     if mod!='app': return []
     p=[O+'/'+m for m in 'entityplugin spray_json utils collections alarms scala_compat annotations stagingplugin core_macro'.split()]+[x for x in LIBS['213'].split(':') if not re.search(r'scala-(library|reflect|compiler)',x)]

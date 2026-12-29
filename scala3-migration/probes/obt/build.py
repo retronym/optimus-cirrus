@@ -2,8 +2,6 @@
 import shutil
 from common import *
 v=sys.argv[1]; mods=[a for a in sys.argv[2:3] if not a.startswith('-')]; extra=sys.argv[2+len(mods):]; mods=mods[0].split(',') if mods else list(DEPS)
-if not os.path.isdir(STUBS):
-    os.makedirs(STUBS); r=subprocess.run([J+'/javac','-nowarn','-d',STUBS]+glob.glob(H+'/stubs/**/*.java',recursive=True)); r.returncode and sys.exit(1)
 for mod in mods:
     out=f'{W}/out{v}/{mod}'; shutil.rmtree(out,ignore_errors=True); os.makedirs(out); fs=sources(mod,v); write(f'{W}/args{v}.{mod}','\n'.join(fs))
     if v=='213': cmd=['-Xmx3g','-cp',LIBS[v],'scala.tools.nsc.Main','-nowarn','-language:_','-Ymacro-annotations','-Xmaxerrs','100000']

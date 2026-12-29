@@ -9,12 +9,13 @@ LIBS={v:open(f'{S}/corpus/libs-{"2.13" if v=="213" else 3}.cp').read().strip() f
 IMPORTS='-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq'
 # In dependency order.
 DEPS={'core':[],'format':['core'],'runconf':['core']}
-STUBS=W+'/stubs.out'
+# jib-core and what it needs, one jar per line, without the libraries that are on the class path anyway.
+JIB=W+'/jiblibs.txt'
 def platform(v):
     """The modules of optimus/platform that the ones here use."""
     ms='annotations scala_compat collections utils spray_json core_macro breadcrumbs'.split()
     return [f'{O}/{m}' if v=='213' else f'{S}/core3/deps/{m}' for m in ms]+[O+'/stubs']
-def cp(v,mod): return ':'.join([f'{W}/out{v}/{d}' for d in DEPS[mod]]+[STUBS]+platform(v)+[LIBS[v]])
+def cp(v,mod): return ':'.join([f'{W}/out{v}/{d}' for d in DEPS[mod]]+platform(v)+[LIBS[v]]+open(JIB).read().split())
 def write(p,t): os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'w').write(t)
 def sources(mod,v):
     other='scala-3' if v=='213' else 'scala-2.13'
