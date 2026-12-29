@@ -9,7 +9,7 @@ object CheckLoom:
     def ups(n: String): List[ClassNode] = classes.get(n).toList.flatMap(c => c :: (c.superName :: c.interfaces.asScala.toList).flatMap(ups))
     // dotc expands the name of a private member that another class uses. The agent undoes that too.
     def clean(owner: String, m: String) = m.stripPrefix(owner.replace('/', '$') + "$$")
-    def isNode(owner: String, m: String, d: String) = !m.endsWith("$queued") && !m.endsWith("$newNode") &&
+    def isNode(owner: String, m: String, d: String) = Type.getReturnType(d) != Type.VOID_TYPE && !m.contains("super$") && !m.endsWith("$queued") && !m.endsWith("$newNode") &&
       ups(owner).exists(_.methods.asScala.exists(q => (q.name == m + "$queued" || q.name == clean(owner, m) + "$queued") && Type.getArgumentTypes(q.desc).sameElements(Type.getArgumentTypes(d))))
     var calls, bad, lambdas = 0
     // Mirror classes only hold forwarders for a module, and foo$ is the static form of a trait method foo.
@@ -18,8 +18,10 @@ object CheckLoom:
     def listedNodes(c: ClassNode) =
       var owner = ""; metadata(c).getOrElse("nodes", Nil).map(_.toString).flatMap(s => if s.contains('/') then { owner = s; Nil } else List(owner -> s)).toSet
     // The agent queues every call that is listed, which gives invalid bytecode for one that leaves no value.
-    for c <- classes.values; listed = listedNodes(c); m <- c.methods.asScala; case i: MethodInsnNode <- m.instructions.iterator.asScala
-      if Type.getReturnType(i.desc) == Type.VOID_TYPE && listed((i.owner, i.name)) do { bad += 1; println(s"  ${c.name}.${m.name}: @loom lists ${i.name}, which returns no value") }
+    for c <- classes.values; listed = listedNodes(c); m <- c.methods.asScala; case i: MethodInsnNode <- m.instructions.iterator.asScala if listed((i.owner, i.name)) do
+      def fail(why: String) = { bad += 1; println(s"  ${c.name}.${m.name}: @loom lists ${i.name}, which $why") }
+      if Type.getReturnType(i.desc) == Type.VOID_TYPE then fail("returns no value")
+      else if classes.contains(i.owner) && !ups(i.owner).exists(_.methods.asScala.exists(_.name == clean(i.owner, i.name) + "$queued")) then fail("has no $queued method that the agent can find")
     for c <- classes.values if !classes.contains(c.name + "$") do
       val kv = metadata(c); val listed = listedNodes(c)
       val used = (for m <- c.methods.asScala if !m.name.endsWith("$"); i <- m.instructions.iterator.asScala.collect { case i: MethodInsnNode => i } if !i.name.contains("inline$") && isNode(i.owner, i.name, i.desc) yield (i.owner, i.name)).toSet
