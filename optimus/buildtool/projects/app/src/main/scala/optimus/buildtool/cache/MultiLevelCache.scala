@@ -11,6 +11,7 @@
  */
 package optimus.buildtool.cache
 
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.artifacts.CachedArtifactType
 import optimus.buildtool.config.ScopeId
 import optimus.buildtool.utils.AsyncUtils.asyncTry
@@ -20,22 +21,23 @@ trait MultiLevelStoreTrait extends ArtifactStore {
   val underlying: ArtifactStore
   val next: ArtifactStore
 
-  @async override def get[A <: CachedArtifactType](
+  @async override def get[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHash: String,
-      tpe: A,
-      discriminator: Option[String]): Option[A#A] =
+      tpe: CachedArtifactType.Of[T],
+      discriminator: Option[String]): Option[T] =
     underlying.get(id, fingerprintHash, tpe, discriminator) orElse next.get(id, fingerprintHash, tpe, discriminator)
 
-  @async override protected[buildtool] def write[A <: CachedArtifactType](
-      tpe: A)(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: A#A): A#A = {
+  @async override protected[buildtool] def write[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T])(
+      id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: T): T = {
     underlying.put(tpe)(id, fingerprintHash, discriminator, artifact)
     next.put(tpe)(id, fingerprintHash, discriminator, artifact)
   }
-  @async override def check[A <: CachedArtifactType](
+  @async override def check[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHashes: Set[String],
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
   ): Set[String] = {
     val ret = underlying.check(id, fingerprintHashes, tpe, discriminator)
@@ -63,7 +65,8 @@ class SearchableMultiLevelStore(a: SearchableArtifactStore, b: SearchableArtifac
   override val underlying: SearchableArtifactStore = a
   override val next: SearchableArtifactStore = b
 
-  @async override def getAll[A <: CachedArtifactType](id: ScopeId, tpe: A, discriminator: Option[String]): Seq[A#A] = {
+  @async override def getAll[T <: PathedArtifact](
+      id: ScopeId, tpe: CachedArtifactType.Of[T], discriminator: Option[String]): Seq[T] = {
     underlying.getAll(id, tpe, discriminator) ++ b.getAll(id, tpe, discriminator)
   }
 }
@@ -95,14 +98,14 @@ object MultiLevelStore {
 ) extends ArtifactCache
     with HasArtifactStore {
 
-  @node override def getOrCompute$NF[A <: CachedArtifactType](
+  @node override def getOrCompute$NF[T <: PathedArtifact](
       id: ScopeId,
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String],
       fingerprintHash: String
   )(
-      computer: NodeFunction0[Option[A#A]]
-  ): Option[A#A] = {
+      computer: NodeFunction0[Option[T]]
+  ): Option[T] = {
     underlying.getOrCompute(id, tpe, discriminator, fingerprintHash)(
       next.getOrCompute(id, tpe, discriminator, fingerprintHash)(computer())
     )

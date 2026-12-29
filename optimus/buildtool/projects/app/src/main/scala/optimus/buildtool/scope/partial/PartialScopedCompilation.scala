@@ -16,6 +16,7 @@ import optimus.buildtool.artifacts.AnalysisArtifactType
 import optimus.buildtool.artifacts.Artifact
 import optimus.buildtool.artifacts.ArtifactType
 import optimus.buildtool.artifacts.CachedArtifactType
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.artifacts.ClassFileArtifact
 import optimus.buildtool.artifacts.FingerprintArtifact
 import optimus.buildtool.artifacts.LocatorArtifact
@@ -33,6 +34,7 @@ import scala.collection.immutable.IndexedSeq
 
 @entity private[partial] trait PartialScopedCompilation {
   type ArtifactTypeBound <: ArtifactType
+  type ArtifactBound <: Artifact
   protected def scope: CompilationScope
 
   @node protected def upstreamArtifacts: IndexedSeq[Artifact]
@@ -47,11 +49,12 @@ import scala.collection.immutable.IndexedSeq
   @node protected def fingerprintArtifact: Option[FingerprintArtifact] = None
 
   @alwaysAutoAsyncArgs
-  protected final def compile[A <: ArtifactTypeBound](tpe: A, discriminator: Option[String])(
-      f: => Option[A#A]
+  protected final def compile[T <: ArtifactBound](tpe: ArtifactTypeBound { type A = T }, discriminator: Option[String])(
+      f: => Option[T]
   ): IndexedSeq[Artifact] = needsPluginAlwaysAutoAsyncArgs
-  @node protected def compile$NF[A <: ArtifactTypeBound](tpe: A, discriminator: Option[String])(
-      f: NodeFunction0[Option[A#A]]
+  @node protected def compile$NF[T <: ArtifactBound](
+      tpe: ArtifactTypeBound { type A = T }, discriminator: Option[String])(
+      f: NodeFunction0[Option[T]]
   ): Seq[Artifact] = {
     if (shouldCompile(tpe)) upstreamErrors.getOrElse {
       markClassFileArtifacts(doCompile(tpe, discriminator)(f)) ++ fingerprintArtifact
@@ -59,8 +62,9 @@ import scala.collection.immutable.IndexedSeq
     else fingerprintArtifact.toIndexedSeq
   }
 
-  @node protected def doCompile[A <: ArtifactTypeBound](tpe: A, discriminator: Option[String])(
-      f: NodeFunction0[Option[A#A]]
+  @node protected def doCompile[T <: ArtifactBound](
+      tpe: ArtifactTypeBound { type A = T }, discriminator: Option[String])(
+      f: NodeFunction0[Option[T]]
   ): Seq[Artifact] = f().toIndexedSeq
 
   @node protected final def markClassFileArtifacts(artifacts: Iterable[Artifact]): IndexedSeq[Artifact] =
@@ -80,14 +84,16 @@ import scala.collection.immutable.IndexedSeq
 
 @entity private[partial] trait CachedPartialScopedCompilation extends PartialScopedCompilation {
   override type ArtifactTypeBound = CachedArtifactType
+  override type ArtifactBound = PathedArtifact
 
   protected def sources: CompilationSources
 
   @node override protected final def fingerprintArtifact: Option[FingerprintArtifact] = Some(fingerprint)
   @node protected def fingerprint: FingerprintArtifact = sources.compilationFingerprint
 
-  @node override protected def doCompile[A <: ArtifactTypeBound](tpe: A, discriminator: Option[String])(
-      f: NodeFunction0[Option[A#A]]
+  @node override protected def doCompile[T <: ArtifactBound](
+      tpe: ArtifactTypeBound { type A = T }, discriminator: Option[String])(
+      f: NodeFunction0[Option[T]]
   ): Seq[Artifact] = scope.cached$NF(tpe, discriminator, fingerprint.hash)(f)
 }
 

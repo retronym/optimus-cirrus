@@ -11,6 +11,7 @@
  */
 package optimus.buildtool.cache
 
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.artifacts.ArtifactType
 import optimus.buildtool.artifacts.CachedArtifactType
 import optimus.buildtool.config.ScopeId
@@ -25,17 +26,17 @@ import optimus.platform._
 import scala.concurrent.duration._
 
 trait ArtifactReader {
-  @async def get[A <: CachedArtifactType](
+  @async def get[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHash: String,
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
-  ): Option[A#A]
+  ): Option[T]
 
-  @async def check[A <: CachedArtifactType](
+  @async def check[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHashes: Set[String],
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
   ): Set[String]
 }
@@ -47,18 +48,19 @@ object ArtifactWriter {
 trait ArtifactWriter {
   import ArtifactWriter._
 
-  @async final def put[A <: CachedArtifactType](
-      tpe: A
-  )(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: A#A): A#A =
+  @async final def put[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T]
+  )(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: T): T =
     if (artifact.shouldBeStored) {
-      write[A](tpe)(id, fingerprintHash, discriminator, artifact)
+      write[T](tpe)(id, fingerprintHash, discriminator, artifact)
     } else {
       log.debug(s"Skipping storage of ${artifact.pathString} (contains errors? ${artifact.hasErrors})")
       artifact
     }
 
-  @async protected[buildtool] def write[A <: CachedArtifactType](
-      tpe: A)(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: A#A): A#A
+  @async protected[buildtool] def write[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T])(
+      id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: T): T
 
   def flush(timeoutMillis: Long): Unit
 }
@@ -68,7 +70,8 @@ trait ArtifactStore extends ArtifactReader with ArtifactWriter {
 }
 
 trait SearchableArtifactStore extends ArtifactStore {
-  @async def getAll[A <: CachedArtifactType](id: ScopeId, tpe: A, discriminator: Option[String]): Seq[A#A]
+  @async def getAll[T <: PathedArtifact](
+      id: ScopeId, tpe: CachedArtifactType.Of[T], discriminator: Option[String]): Seq[T]
 }
 
 object ArtifactStoreBase {

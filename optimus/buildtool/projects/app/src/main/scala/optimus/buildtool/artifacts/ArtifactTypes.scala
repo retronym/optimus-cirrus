@@ -71,6 +71,11 @@ sealed trait CachedArtifactType extends ArtifactType {
 
   @node def fromAsset(id: ScopeId, a: Asset): A
 }
+object CachedArtifactType {
+
+  /** The type of artifact `T`. */
+  type Of[T <: PathedArtifact] = CachedArtifactType { type A = T }
+}
 
 sealed trait ResolutionArtifactType extends CachedArtifactType {
   type A = ResolutionArtifact

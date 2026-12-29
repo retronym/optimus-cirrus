@@ -12,6 +12,7 @@
 package optimus.buildtool.cache
 
 import java.nio.file.Paths
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.app.MischiefOptions
 import optimus.buildtool.artifacts.CachedArtifactType
 import optimus.buildtool.artifacts.InternalArtifactId
@@ -96,16 +97,17 @@ object FreezerStoreConf {
     map
   }
 
-  private def freezerGet[A <: CachedArtifactType](id: ScopeId, tpe: A, discriminator: Option[String]): Option[Asset] = {
+  private def freezerGet[T <: PathedArtifact](
+      id: ScopeId, tpe: CachedArtifactType.Of[T], discriminator: Option[String]): Option[Asset] = {
     mappings.get(InternalArtifactId(id, tpe, discriminator).fingerprint).map(p => Asset(Paths.get(p))).filter(_.exists)
   }
 
-  @async override def get[A <: CachedArtifactType](
+  @async override def get[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHash: String,
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
-  ): Option[A#A] = {
+  ): Option[T] = {
     if (config.freeze(id)) {
       freezerGet(id, tpe, discriminator).flatMap { asset =>
         if (asset.exists) {
@@ -121,10 +123,10 @@ object FreezerStoreConf {
     }
   }
 
-  @async override def check[A <: CachedArtifactType](
+  @async override def check[T <: PathedArtifact](
       id: ScopeId,
       fpHashes: Set[String],
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
   ): Set[String] = {
     if (config.freeze(id)) {
@@ -134,7 +136,8 @@ object FreezerStoreConf {
     }
   }
 
-  @async override def getAll[A <: CachedArtifactType](id: ScopeId, tpe: A, discriminator: Option[String]): Seq[A#A] = {
+  @async override def getAll[T <: PathedArtifact](
+      id: ScopeId, tpe: CachedArtifactType.Of[T], discriminator: Option[String]): Seq[T] = {
     if (config.freeze(id))
       freezerGet(id, tpe, discriminator)
         .map(a => Seq(tpe.fromAsset(id, a)))
@@ -146,9 +149,9 @@ object FreezerStoreConf {
   /**
    * Update the internal mapping dictionary with a new artifact.
    */
-  @async override def write[A <: CachedArtifactType](
-      tpe: A
-  )(id: ScopeId, fpHash: String, discriminator: Option[String], artifact: A#A): A#A = {
+  @async override def write[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T]
+  )(id: ScopeId, fpHash: String, discriminator: Option[String], artifact: T): T = {
     if (config.save)
       mappings.put(InternalArtifactId(id, tpe, discriminator).fingerprint, artifact.path.toAbsolutePath.toString)
     artifact

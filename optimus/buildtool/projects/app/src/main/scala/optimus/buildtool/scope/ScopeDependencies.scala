@@ -120,7 +120,7 @@ import scala.collection.immutable.{IndexedSeq, Seq}
   @node def resolution: Option[ResolutionArtifact] =
     if (ScopedCompilation.generate(tpe)) {
       val fingerprintHash = externalInputsHash
-      cache.getOrCompute[ResolutionArtifactType](id, tpe, None, fingerprintHash.hash) {
+      cache.getOrCompute(id, tpe, None, fingerprintHash.hash) {
         ObtTrace.traceTask(id, tpe.category) {
           val tpeStr = tpe.name.replace('-', ' ')
           log.info(s"[$id] Starting $tpeStr")

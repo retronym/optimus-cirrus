@@ -288,8 +288,8 @@ final case class AnalysisLocatorImpl(
     // then this will also ensure that other remote artifacts are copied locally.
     val (analysis, otherRequiredArtifacts, _) = apar(
       store.get(id, fingerprintHash, analysisType, None),
-      otherRequiredTypes.apar.map(t => store.get(id, fingerprintHash, t, None)),
-      optionalTypes.apar.map(t => store.get(id, fingerprintHash, t, None))
+      otherRequiredTypes.apar.map(t => store.get[t.A](id, fingerprintHash, t, None)),
+      optionalTypes.apar.map(t => store.get[t.A](id, fingerprintHash, t, None))
     )
     if (otherRequiredArtifacts.forall(_.isDefined)) analysis
     else None
