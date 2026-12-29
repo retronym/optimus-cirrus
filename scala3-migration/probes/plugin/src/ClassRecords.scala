@@ -29,7 +29,9 @@ class ClassRecords(nodes: Nodes):
       val describe = new Describe(cls.typeParams)
       val members = if kind == "embeddable" then constructorParameters(cls, describe) else properties(cls, describe)
       val parents = cls.info.parents.filter(_.baseClasses.exists(isRecorded)).map(describe(_))
-      (kind :: annotationsOf(cls, classAnnotations)).mkString(" ") :: parents.mkString(" ") :: members
+      val self = describe(cls.typeRef.appliedTo(cls.typeParams.map(_.typeRef)))
+      val head = if self == fileName(cls) then kind else s"$kind:$self"
+      (head :: annotationsOf(cls, classAnnotations)).mkString(" ") :: parents.mkString(" ") :: members
 
   private def properties(cls: ClassSymbol, describe: Describe)(using Context): List[String] =
     cls.info.decls.toList.filter(s => s.isTerm && !s.is(Synthetic) && s.info.paramInfoss.flatten.isEmpty)

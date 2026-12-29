@@ -4,8 +4,9 @@
 #   layout/          the members of stored entities and events, which pickling finds by reflection
 #   errors/          code that both reject
 #   roundtrip/       entities and events written to and read from an in-memory DAL server
-#   named types      values whose type the code names, pickled and read without loading any reflection library
-#   class records    what both plugins record on the stored classes of these modules, compared with each other and with reflection
+#   old classes      the round trip again, where all classes or only the traits have no class record
+#   named types      values whose type the code names, and entities, stored and read without loading any reflection library
+#   class records    what both plugins record on the stored classes of these modules, and what is read from it, compared with each other and with reflection
 #   unit tests       SchemaFieldsTest, TypeDescTest and ClassDescTest of platform, run on both
 # Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. SKIP213=1 keeps the 2.13 build, SKIP3=1 the other. Exits 0 if the results match.
 H=$(cd $(dirname $0) && pwd); export S3_WORK=${S3_WORK:?}; W=$S3_WORK/platform-full; mkdir -p $W/t; cd $W; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; fail=0
@@ -48,14 +49,19 @@ $J/java -cp $ASM $H/../core3/InfoCheck.java t/roundtrip.213 t/roundtrip.3 | tail
 # Reflection ends the name of a field with a space if it has a getter. 2.13's plugin replaces the getters of an event, so there the space is missing.
 for v in 213 3; do sed -i '/schema of Booked/s/  / /g' t/$v.txt; done
 diff t/213.txt <(sed 's/backup$impl:[A-Za-z$]*, //' t/3.txt) && [ $(wc -l < t/3.txt) = $(grep -c '' $H/roundtrip/expected.txt) ] && diff t/3.txt $H/roundtrip/expected.txt && echo "identical, $(wc -l < t/3.txt) results" || fail=1
+echo '== old classes'
+old() { rm -rf t/roundtrip.$3.$1; $J/java -cp $ASM $H/Strip.java t/roundtrip.$1 t/roundtrip.$3.$1 $3 > t/$3.$1.log; go $3.$1 $2; sed -i '/schema of Booked/s/  / /g' t/$3.$1.txt; diff t/$1.txt t/$3.$1.txt > t/$3.$1.diff && echo "$1, $3: the same, $(cat t/$3.$1.log)" || { echo "$1, $3: different"; head -5 t/$3.$1.diff | cut -c1-300; }; }
+(old 213 $C2 all & old 3 $C3 all & old 213 $C2 traits & old 3 $C3 traits & wait) | tee t/old.txt; [ $(grep -c ': the same, [1-9]' t/old.txt) = 4 ] || fail=1
 echo '== named types'
-named() { (H=$H; [ $1 = 213 ] && two named || three named) > t/named.$1.log 2>&1; timeout 60 $J/java -XX:+UseSerialGC -Xlog:class+load:file=t/named.$1.cls -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/named.$1:$2 optimus.named.Main 2>&1 | grep '^###' > t/named.$1.txt; }
-named 213 $C2 & named 3 $C3 & wait
-[ $(wc -l < t/named.3.txt) = 5 ] && diff t/named.213.txt t/named.3.txt && ! grep -hE ' (scala\.reflect\.runtime\.JavaUniverse|optimus\.reflect\.universe|tastyquery)' t/named.*.cls && echo "identical, 5 results, no reflection" || { fail=1; grep -E '[Ee]rror' t/named.*.log | head -5; }
+named() { (C2=$2; C3=$2; [ $1 = 213 ] && two named || three named) > t/named.$1.log 2>&1; timeout 60 $J/java -XX:+UseSerialGC -Xlog:class+load:file=t/named.$1.cls -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/named.$1:$2 optimus.named.Main 2>&1 | grep '^###' > t/named.$1.txt; }
+stored() { timeout 60 $J/java -XX:+UseSerialGC -Xlog:class+load:file=t/stored.$1.cls -javaagent:t/agent.jar $OPENS -Doptimus.loom.transformations=true -Doptimus.loom.compiler.level=1 -Doptimus.graph.async.profiler=false -cp t/named.$1:t/roundtrip.$1:$H/roundtrip:$2 optimus.named.Store 2>&1 | grep '^###' > t/stored.$1.txt; }
+(named 213 $C2:t/roundtrip.213; stored 213 $C2) & (named 3 $C3:t/roundtrip.3; stored 3 $C3) & wait
+[ $(wc -l < t/named.3.txt) = 5 ] && diff t/named.213.txt t/named.3.txt && ! grep -hE ' (scala\.reflect\.runtime\.JavaUniverse|optimus\.reflect\.universe|tastyquery)' t/named.*.cls && echo "identical, 5 results, no reflection" &&
+[ $(wc -l < t/stored.3.txt) = 5 ] && diff t/stored.213.txt t/stored.3.txt && ! grep -hE ' (scala\.reflect\.runtime\.JavaUniverse|optimus\.reflect\.universe\$|tastyquery\.[^ ]*) ' t/stored.*.cls && echo "identical, 5 results with entities, no reflection" || { fail=1; grep -E '[Ee]rror' t/named.*.log | head -5; }
 echo '== class records'
-records() { (if [ $1 = 213 ]; then two records; else three records; fi) > t/records.$1.log 2>&1; timeout 60 $J/java -Xss8m -XX:+UseSerialGC -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/records.$1:$2 optimus.records.Main $(tr : ' ' <<< $3) t/layout.$1 t/roundtrip.$1 >> t/records.$1.log 2>&1; grep '^###' t/records.$1.log > t/records.$1.txt; grep -E '^(CHECKED|DIFFERENT|FAILED|TIME)' t/records.$1.log; }
+records() { (if [ $1 = 213 ]; then two records; else three records; fi) > t/records.$1.log 2>&1; timeout 60 $J/java -Xss8m -XX:+UseSerialGC -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/records.$1:$2 optimus.records.Main $(tr : ' ' <<< $3) t/layout.$1 t/roundtrip.$1 >> t/records.$1.log 2>&1; grep '^###' t/records.$1.log > t/records.$1.txt; grep -E '^(CHECKED|DIFFERENT|FAILED|ASKED|WRONG|TIME)' t/records.$1.log; }
 records 213 $C2:t/layout.213:t/roundtrip.213 $M2 > t/records.213.sum & records 3 $C3:t/layout.3:t/roundtrip.3 $M3 > t/records.3.sum & wait
-cat t/records.213.sum t/records.3.sum; diff t/records.213.txt t/records.3.txt && [ -s t/records.3.txt ] && [ $(cat t/records.*.sum | grep -c ': 0 different, 0 failed') = 2 ] && echo "identical, $(wc -l < t/records.3.txt) lines" || fail=1
+cat t/records.213.sum t/records.3.sum; diff t/records.213.txt t/records.3.txt && [ -s t/records.3.txt ] && [ $(cat t/records.*.sum | grep -cE ': 0 (different, 0 failed|wrong)') = 4 ] && echo "identical, $(wc -l < t/records.3.txt) lines" || fail=1
 echo '== unit tests'
 JU=$(coursier fetch -p junit:junit:4.13.2); mkdir -p t/schema; PS=$H/../../../optimus/platform/projects; cp $PS/platform/src/test/scala/optimus/platform/{util/dalschema,pickling}/*.scala $PS/core/src/test/scala/optimus/platform/names/{Corpus,GoldenNames}.scala t/schema/
 schema() { ( H=t; if [ $1 = 213 ]; then C2=$2:$JU; two schema; else C3=$2:$JU; three schema; fi ) > t/schema.$1.log 2>&1 && $J/java -XX:+UseSerialGC -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/schema.$1:$PS/platform/src/test/resources:$2:$JU org.junit.runner.JUnitCore optimus.platform.util.dalschema.SchemaFieldsTest optimus.platform.pickling.TypeDescTest optimus.platform.pickling.ClassDescTest >> t/schema.$1.log 2>&1; }

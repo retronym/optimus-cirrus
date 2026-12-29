@@ -94,7 +94,7 @@
   "row": "Migration: the real work",
   "step": "2. Replace reflection",
   "state": "Started",
-  "note": "Shim done, three of four descriptor steps done",
+  "note": "Shim done, storage needs no reflection",
   "item": "w-facade"
  },
  {

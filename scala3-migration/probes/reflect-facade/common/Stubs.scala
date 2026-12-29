@@ -20,6 +20,13 @@ package optimus {
       class handle extends scala.annotation.StaticAnnotation
       class valAccessor extends scala.annotation.StaticAnnotation
     }
+    // No class has a record, so that all answers come from reflection
+    package pickling {
+      case class AnnotationDesc(name: String, args: Map[String, Any])
+      case class TypeDesc(name: String, simpleName: String, args: List[TypeDesc])
+      case class ClassDesc(tpe: TypeDesc, annotations: List[AnnotationDesc])
+      object ClassDesc { def of(cls: Class[_]): Option[ClassDesc] = None }
+    }
     package cm { sealed abstract class Knowable[+A] }
     package metadatas.internal {
       case class PIIDetails(name: String)

@@ -12,7 +12,7 @@
  {
   "phase": "2. Replace runtime reflection",
   "status": "Started",
-  "outcome": "Old reflection code compiles against a library that reads TASTy; done for this repo, not for the monorepo. Type metadata comes from compile time and can be found from a runtime class; designed only. Stored names are pinned by tests"
+  "outcome": "Old reflection code compiles against a library that reads TASTy; done for this repo, not for the monorepo. Type metadata comes from compile time and can be found from a runtime class, so storage needs no reflection. Stored names are pinned by tests"
  },
  {
   "phase": "3. Build",

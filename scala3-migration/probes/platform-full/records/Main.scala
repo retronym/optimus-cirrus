@@ -2,10 +2,14 @@ package optimus.records
 
 import optimus.platform.annotations.internal.ClassRecord
 import optimus.platform.pickling._
+import optimus.platform.storable.StorableCompanionBase
+import optimus.platform.versioning.RftShape
+import optimus.platform.versioning.runtime.TypeInfoRuntime
 import optimus.reflect.currentMirror
 import optimus.reflect.universe._
 
 import java.nio.file.{Files, Path, Paths}
+import scala.util.Try
 
 /** Prints the record of every class in the directories given, and compares the types in it with those that reflection finds. */
 object Main {
@@ -40,12 +44,30 @@ object Main {
         }
       } catch { case e: Throwable => failed += 1; println(s"FAILED ${c.getName}: $e") }
     }
+    // What production code asks: the type of the class, those of stored properties, and shapes
+    var asked, wrong = 0
+    def same(what: String)(expected: => Any)(actual: => Any): Unit = {
+      asked += 1
+      val (e, a) = (Try(expected).toOption, Try(actual).toOption)
+      if (e != a) { wrong += 1; println(s"WRONG $what: $e, not $a") }
+    }
+    recorded.foreach { case (c, _) =>
+      same(s"type of ${c.getName}")(TypeDesc.of(currentMirror.classSymbol(c).toType))(TypeDesc.ofClass(c))
+      def show(s: RftShape) = (s.className, s.fields.toList, s.isCanonical)
+      same(s"shape of ${c.getName}")(show(TypeInfoRuntime.reflectedShape(c, true)))(show(TypeInfoRuntime.shapeOf(c, true)))
+      val infos = Try(Class.forName(c.getName + "$", true, loader).getField("MODULE$").get(null)).toOption.collect { case o: StorableCompanionBase[_] => o.info }
+      for (p <- infos.toList.flatMap(_.properties) if p.isStored) {
+        same(s"type of ${c.getName}.${p.name}")(TypeDesc.of(p.typeTag.tpe))(p.storedType)
+        same(s"record of ${c.getName}.${p.name}")(true)(ClassDesc.storedType(c, p.name).isDefined)
+      }
+    }
+    println(s"ASKED $asked answers: $wrong wrong")
     val chars = recorded.flatMap(_._2).map(_.length).sum
     println(s"CHECKED ${recorded.size} classes, $members members: $different different, $failed failed. $chars characters. ${missing.result().size} classes can't be loaded")
 
     val again = recorded.map(_._1)
     val start = System.nanoTime
-    again.foreach(ClassDesc.of(_))
+    again.foreach(ClassDesc.read(_))
     println(s"TIME ${(System.nanoTime - start) / 1000 / again.size} us for each record")
   }
 }

@@ -1,6 +1,6 @@
 # Type descriptors for pickling, versioning and the DAL schema
 
-Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on the reflection shim. The first two of four steps are done: pickler lookup and registered field types use descriptors, and a macro writes one where code names a type. The rest is a design.
+Five classes make 86% of the hard-to-replace calls to `scala-reflect` in the DAL round trip: calls that start from a class, a symbol or a type found at run time. This note says what each of them asks, which answers the compiler could write down instead, on both compilers, and what would stay on the reflection shim. All four steps are done, except for the field lists of the DAL schema: storing and reading an entity on 2.13 or Scala 3 no longer needs reflection.
 
 **The proposal:** one small descriptor of a type, and one record per stored class that lists its members with their descriptors. The entity plugin writes the record into the class file as a Java annotation. Storing data, and working out shapes for versioning, then need no Scala reflection for classes that carry the record. Code that takes any class, or hands out reflection types, stays on the shim.
 
@@ -158,10 +158,8 @@ Each step works on 2.13 alone and leaves stored data unchanged.
 
 1. **Done.** `TypeDesc`, a way to make one from a reflection `Type`, and the two functions that use it: pickler lookup and `fieldType`. No plugin change. The golden files and a comparison with the reflection code check it.
 2. **Done.** The macro that makes a `TypeDesc` for a named type, and the changed `picklerOf` and `CustomPicklingSpec`.
-3. **Done.** The class record, written by both plugins. Tests compare it with what reflection finds for every stored class. No production code reads it yet.
-4. Embeddable picklers, then shapes, then the schema, each reading the record.
-
-Steps 1 and 2 cover pickling of types that code names. Startup only gets faster when no path in a process uses reflection, which needs step 4.
+3. **Done.** The class record, written by both plugins. Tests compare it with what reflection finds for every stored class.
+4. **Done, except for the schema's field lists.** Embeddable picklers, the types of stored properties, shapes, and the names in the schema read the record.
 
 ### What step 1 changed
 
@@ -171,10 +169,9 @@ Steps 1 and 2 cover pickling of types that code names. Startup only gets faster 
 
 ### What step 2 changed
 
-- **A type that code names needs no reflection to pickle**, unless it is or contains an embeddable, personal data or a sorted collection, whose rules still take a reflection type. `probes/platform-full` stores and reads a map, a set of enumeration values, a tuple, a date and Java enums, and checks that neither `scala-reflect` nor `tasty-query` is loaded, on both compilers.
+- **A type that code names needs no reflection to pickle**, unless it is or contains a sorted collection, whose ordering may be written against a reflection type. `probes/platform-full` stores and reads a map, a set of enumeration values, a tuple, a date and Java enums, and checks that neither `scala-reflect` nor `tasty-query` is loaded, on both compilers.
 - **The rules for picklers and unpicklers take descriptors.** Those for orderings still take a `Type`, because `OrderingFactory` is the one that users can write.
 - **Where the type is unknown, `T` with neither a tag nor a descriptor, it is still a compile error**, with a new message.
-- **Entities still start reflection.** The pickler of a stored field starts from the type that `PropertyInfo` finds at run time, and the pickler of a key without type arguments starts from its class. Both can use the class record of step 3, but do not yet.
 - A type made back from a descriptor has the upper bound where the original had an unknown argument: `Option[Tree]` for `Option[_ <: Tree]`. Only code that asks for the reflection type sees this.
 - Code that calls `picklerOf` or extends `Factory` has to be recompiled.
 
@@ -183,8 +180,8 @@ Steps 1 and 2 cover pickling of types that code names. Startup only gets faster 
 Both plugins add `@ClassRecord` to stored entities, events and embeddables. `ClassDesc.of(cls)` reads it, and its comment describes the format, one string for each member:
 
 ```
-entity optimus.platform.entity optimus.platform.stored(projected=true)
-Priced|Holder$Priced
+entity:Holder.Deal|Holder$Deal optimus.platform.entity optimus.platform.stored(projected=true)
+Holder.Priced|Holder$Priced
 id s scala.Int optimus.platform.key
 ref s java.lang.String optimus.platform.indexed(unique=true)
 parts s scala.collection.immutable.Map[java.lang.String,scala.Option[Leg]]
@@ -192,12 +189,27 @@ parts s scala.collection.immutable.Map[java.lang.String,scala.Option[Leg]]
 
 - **Both compilers write the same text.** `ClassDescTest` compares it with a golden file, and `probes/platform-full` compares all stored classes of the DAL and platform modules. All 102 are identical, with 207 members. Members are written in source order, because the order in which 2.13 holds them changes with the other files of the compilation.
 - **The record agrees with reflection** on the type of every member, the shapes for versioning, and the names, keys, indexes and projections that the schema lists.
+- **The record names its own class** where that is more than the name of the class file: for nested classes, objects and generic classes. Without it, a lookup that starts from a class would need reflection to find the stored name.
 - **Generic embeddables work.** A type parameter is recorded by its index and its bounds, and `instantiate` replaces it. The result equals the constructor types that reflection gives for `Pair[Int, String]`.
-- **Class files grow by about 5%** for the classes that have a record, 250 bytes each on average. One record takes about 20 microseconds to read. Nothing that is stored or sent changes.
+- **Class files grow by about 5%** for the classes that have a record, 320 bytes each on average. One record takes about 20 microseconds to read. Nothing that is stored or sent changes.
 - **Only some annotations are recorded:** `@stored`, `@entity`, `@event` and `@embeddable` on the class, and `@key`, `@indexed`, `@projected` and `@stored(childToParent = true)` on members, with boolean and integer arguments. A schema client that looks for other annotations still needs the shim.
 - **A `@backed` def is recorded under its own name.** The schema and the stored entity have the property `backed$name` instead, which both plugins add for the tweaked value. A reader of the record has to derive that name.
 
 The test classes exposed two faults in the Scala 3 plugin, both fixed. A stored `val held: T` in a generic entity was loaded lazily, as if `T` were an entity, and a subclass with `val held: Int` was rejected. An `@event` inside an object was accepted, which 2.13 rejects.
+
+### What step 4 changed
+
+- **Entities, events and embeddables are stored and read without reflection.** A probe writes, reads, links and queries by index in an in-memory DAL, and neither `scala-reflect` nor `tasty-query` is started, on both compilers.
+- **That program starts faster:** 1.7 s where it took 2.3 s on 2.13, and 1.3 s where it took 2.1 s on Scala 3. It is the median of five runs of a small program that stores ten entities, so a large application gains the same fraction of a second, not the same share.
+- **Inherited properties are found through the recorded parents**, with the type arguments that the class passes to them.
+- **Classes without a record still work.** Their descriptors come from reflection, as before. The round trip gives the same results if all of its classes lose their records, or only its traits. A shape is taken from records only if every stored parent has one, so that no inherited member is missing. The agent's counter shows when the fallback is used.
+- **Results did not change.** For every stored class of the DAL and platform modules, the type of the class, the types of its stored properties and its shape are the same as those from reflection.
+- **Embeddables behind an unknown type argument can now be stored**, such as `Option[_ <: Animal]` or `Cage[_ <: Dog]`. The pickler is that of the upper bound. Before, most of these failed with an exception.
+- **`getRegisteredFieldType` finds fields with encoded names**, such as `odd-name`. Before, it failed on 2.13 and answered `Boolean` on Scala 3.
+
+Two uses of reflection had nothing to do with types. `RuntimeMirror` started reflection even for an object that Java can find, and the companion of an embeddable used it to find the primary constructor. Java now answers both, unless the class has several constructors.
+
+**Left on the shim: the field lists of the schema.** `ClassInfo` takes names and the `projected` and `contained` flags from the record, but `fields()` still uses reflection. A field hands out the type, symbols and annotation trees, and the record has neither its visibility nor annotations other than the storage ones. The order of the fields would also change, which callers can see. Nothing in this repo calls it outside tests.
 
 ### Custom pickling and the order of use
 
@@ -215,5 +227,4 @@ A test asks in both orders on both compilers. The macros that write transformers
 
 ## Not known yet
 
-- **How much the monorepo uses the schema and versioning classes.** This decides whether step 4 is worth more than leaving those classes on the shim. The agent's counter would answer it.
-- **Time and memory of step 4.** Steps 1 to 3 are measured above.
+- **How much the monorepo uses the schema classes.** This decides whether it is worth moving the field lists too. The agent's counter would answer it.

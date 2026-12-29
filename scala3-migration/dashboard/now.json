@@ -82,8 +82,8 @@
  {
   "kind": "step",
   "step": "Type descriptors",
-  "state": "Started",
-  "note": "Three of four steps done. Next is reading the class record",
+  "state": "Done",
+  "note": "Storage no longer needs reflection. The schema's field lists still use it",
   "item": "w-descriptor",
   "at": ""
  },
@@ -110,6 +110,14 @@
   "note": "Every probe passes with the changed plugin",
   "item": "f-obtplugin",
   "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Entities, events and embeddables are now stored and read without reflection on both compilers, and a small program starts 0.6 to 0.8 seconds faster. Classes compiled before the change still work. The field lists of the DAL schema still use reflection",
+  "item": "",
+  "at": "2026-12-29T10:04:06Z"
  },
  {
   "kind": "log",
@@ -198,13 +206,5 @@
   "note": "DESCRIPTORS.md designs compile-time type descriptors for the five classes that reflect most. Writing it exposed a bug: on Scala 3, a pickler for an enumeration's alias can't read its values back",
   "item": "",
   "at": "2026-12-29T02:23:28Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "The agent can now count uses of scala-reflect on 2.13 and list the code that makes them. Ready to run in the monorepo",
-  "item": "",
-  "at": "2026-12-28T23:14:23Z"
  }
 ]
