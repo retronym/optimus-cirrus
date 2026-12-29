@@ -11,7 +11,6 @@
  */
 package optimus.tools.scalacplugins.entity
 
-import java.util.regex.Pattern
 import scala.reflect.internal.util.Position
 import scala.reflect.io.AbstractFile
 import scala.tools.nsc.Global
@@ -41,7 +40,7 @@ class ThresholdProfiler(reporter: (Position, String) => Unit, thresholdNs: Long)
     if (duration > thresholdNs) {
       val fullName = sym.ownerChain.map(_.nameString).reverse.mkString(".")
       val location = Option(sym.sourceFile).map(_.path).getOrElse("<no source file>")
-      reporter(sym.pos, ThresholdProfiler.MessageString(s"$fullName in $location", duration / 1000000000d))
+      reporter(sym.pos, SlowCompilationMessage(s"$fullName in $location", duration / 1000000000d))
 
       // Since we've already attributed this time, it's confusing to also blame the path that got us to here (which
       // is not necessarily just the enclosing owners, because the typechecker jumps to callees when needed). So we
@@ -81,35 +80,4 @@ class DelegatingProfiler(delegates: Seq[Profiler]) extends Profiler {
     delegates.foreach(_.beforeCompletion(root, associatedFile))
   override def afterCompletion(root: Global#Symbol, associatedFile: AbstractFile): Unit =
     delegates.foreach(_.afterCompletion(root, associatedFile))
-}
-
-object ThresholdProfiler {
-
-  /**
-   * Constructs and deconstructs the special human readable messages about slow compilation. NOTE: this is used by the
-   * compiler plugins and by OBT. If you change the format, the special treatment of these messages in OBT will stop
-   * working until the next OBT release.
-   */
-  object MessageString {
-    val MsgStart = "[SLOW COMPILATION] "
-    private val MsgMiddle = " took "
-    private val MsgEnd = " seconds to typecheck"
-    private val Regex = (s"${Pattern.quote(MsgStart)}(.*)$MsgMiddle([0-9]+\\.?[0-9]*)$MsgEnd").r
-
-    def apply(symbolName: String, durationInSeconds: Double): String =
-      apply(symbolName, f"$durationInSeconds%.2f")
-
-    def apply(symbolName: String, durationInSecondsStr: String): String =
-      s"$MsgStart$symbolName$MsgMiddle$durationInSecondsStr$MsgEnd"
-
-    def unapply(msg: String): Option[(String, Double)] = {
-      // quick check first
-      if (msg.startsWith(MsgStart)) {
-        msg match {
-          case Regex(symbolName, durationInSeconds) => Some((symbolName, durationInSeconds.toDouble))
-          case _                                    => None
-        }
-      } else None
-    }
-  }
 }
