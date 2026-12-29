@@ -170,8 +170,8 @@ final case class TestGroupOpts(
   }
 }
 
-@JsonDeserialize(using = classOf[EntryDeserializer])
-@JsonSerialize(using = classOf[EntrySerializer])
+@JsonDeserialize(`using` = classOf[EntryDeserializer])
+@JsonSerialize(`using` = classOf[EntrySerializer])
 final case class Entry(moduleId: ModuleId, testName: Option[String])
 
 class EntrySerializer extends StdSerializer[Entry](classOf[Entry]) {
