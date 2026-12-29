@@ -5,7 +5,8 @@
 #   errors/          code that both reject
 #   roundtrip/       entities and events written to and read from an in-memory DAL server
 #   named types      values whose type the code names, pickled and read without loading any reflection library
-#   unit tests       SchemaFieldsTest and TypeDescTest of platform, run on both
+#   class records    what both plugins record on the stored classes of these modules, compared with each other and with reflection
+#   unit tests       SchemaFieldsTest, TypeDescTest and ClassDescTest of platform, run on both
 # Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. SKIP213=1 keeps the 2.13 build, SKIP3=1 the other. Exits 0 if the results match.
 H=$(cd $(dirname $0) && pwd); export S3_WORK=${S3_WORK:?}; W=$S3_WORK/platform-full; mkdir -p $W/t; cd $W; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin; fail=0
 export J8=$(coursier fetch --intransitive org.scala-lang.modules:scala-java8-compat_3:1.0.2); export PYTHONDONTWRITEBYTECODE=1
@@ -51,9 +52,13 @@ echo '== named types'
 named() { (H=$H; [ $1 = 213 ] && two named || three named) > t/named.$1.log 2>&1; timeout 60 $J/java -XX:+UseSerialGC -Xlog:class+load:file=t/named.$1.cls -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/named.$1:$2 optimus.named.Main 2>&1 | grep '^###' > t/named.$1.txt; }
 named 213 $C2 & named 3 $C3 & wait
 [ $(wc -l < t/named.3.txt) = 5 ] && diff t/named.213.txt t/named.3.txt && ! grep -hE ' (scala\.reflect\.runtime\.JavaUniverse|optimus\.reflect\.universe|tastyquery)' t/named.*.cls && echo "identical, 5 results, no reflection" || { fail=1; grep -E '[Ee]rror' t/named.*.log | head -5; }
+echo '== class records'
+records() { (if [ $1 = 213 ]; then two records; else three records; fi) > t/records.$1.log 2>&1; timeout 60 $J/java -Xss8m -XX:+UseSerialGC -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/records.$1:$2 optimus.records.Main $(tr : ' ' <<< $3) t/layout.$1 t/roundtrip.$1 >> t/records.$1.log 2>&1; grep '^###' t/records.$1.log > t/records.$1.txt; grep -E '^(CHECKED|DIFFERENT|FAILED|TIME)' t/records.$1.log; }
+records 213 $C2:t/layout.213:t/roundtrip.213 $M2 > t/records.213.sum & records 3 $C3:t/layout.3:t/roundtrip.3 $M3 > t/records.3.sum & wait
+cat t/records.213.sum t/records.3.sum; diff t/records.213.txt t/records.3.txt && [ -s t/records.3.txt ] && [ $(cat t/records.*.sum | grep -c ': 0 different, 0 failed') = 2 ] && echo "identical, $(wc -l < t/records.3.txt) lines" || fail=1
 echo '== unit tests'
-JU=$(coursier fetch -p junit:junit:4.13.2); mkdir -p t/schema; PS=$H/../../../optimus/platform/projects; cp $PS/platform/src/test/scala/optimus/platform/{util/dalschema,pickling}/*.scala $PS/core/src/test/scala/optimus/platform/names/Corpus.scala t/schema/
-schema() { ( H=t; if [ $1 = 213 ]; then C2=$2:$JU; two schema; else C3=$2:$JU; three schema; fi ) > t/schema.$1.log 2>&1 && $J/java -XX:+UseSerialGC -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/schema.$1:$2:$JU org.junit.runner.JUnitCore optimus.platform.util.dalschema.SchemaFieldsTest optimus.platform.pickling.TypeDescTest >> t/schema.$1.log 2>&1; }
+JU=$(coursier fetch -p junit:junit:4.13.2); mkdir -p t/schema; PS=$H/../../../optimus/platform/projects; cp $PS/platform/src/test/scala/optimus/platform/{util/dalschema,pickling}/*.scala $PS/core/src/test/scala/optimus/platform/names/{Corpus,GoldenNames}.scala t/schema/
+schema() { ( H=t; if [ $1 = 213 ]; then C2=$2:$JU; two schema; else C3=$2:$JU; three schema; fi ) > t/schema.$1.log 2>&1 && $J/java -XX:+UseSerialGC -javaagent:t/agent.jar $OPENS -Doptimus.graph.async.profiler=false -cp t/schema.$1:$PS/platform/src/test/resources:$2:$JU org.junit.runner.JUnitCore optimus.platform.util.dalschema.SchemaFieldsTest optimus.platform.pickling.TypeDescTest optimus.platform.pickling.ClassDescTest >> t/schema.$1.log 2>&1; }
 schema 213 $C2 & schema 3 $C3 & wait
 for v in 213 3; do grep '^OK' t/schema.$v.log || { fail=1; echo "$v:"; grep -E '[Ee]rror|^[0-9]+\) |^Tests run' t/schema.$v.log | cut -c1-200 | head -12; }; done
 exit $fail

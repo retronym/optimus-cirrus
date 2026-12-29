@@ -691,6 +691,7 @@ class GenNodeMethods(loom: Boolean, nodes: Nodes) extends PluginPhase, InfoTrans
 class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer:
   self =>
   private val storedFields = new StoredFields(nodes)
+  private val classRecords = new ClassRecords(nodes)
   import tpd.*, nodes.*
   val phaseName = "optimus_loom"
   override val runsAfter = Set("repeatableAnnotations")
@@ -836,6 +837,7 @@ class LoomAnnotation(nodes: Nodes) extends PluginPhase, IdentityDenotTransformer
       for q <- cls.info.decl((typerName + suffix).toTermName).alternatives.map(_.symbol) if q.is(Private) && q.info.paramInfoss.corresponds(s.info.paramInfoss)((a, b) => a.corresponds(b)(_ =:= _)) do
         q.copySymDenotation(initFlags = q.flags &~ Private).installAfter(self)
     for s <- decls if s.is(Method) && isBlocking(s) && isEvent(cls) do java(api.node, s)
+    classRecords.add(cls)
     val user = atPhase(ctx.base.typerPhase.next)(isEntity(cls) || cls.is(ModuleClass) && isEntity(cls.companionClass))
     if user then
       // Marks code that no one wrote, for coverage tools.
