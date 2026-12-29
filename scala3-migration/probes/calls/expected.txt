@@ -57,7 +57,6 @@ nodes | optimus/platform/dal/EntityEventModule | lifted lambdas | 6 | 7
 nodes | optimus/platform/dal/TemporalContextAPI | calls TemporalSource$.transactionTimeAsNode | 0 | 1
 nodes | optimus/platform/dal/TemporalContextAPI | calls TemporalSource$.validTimeAsNode | 0 | 1
 nodes | optimus/platform/dal/TemporalContextAPI | calls TemporalSource$.validTimeStore | 0 | 1
-nodes | optimus/platform/relational/internal/FlatMapPriqlGrouppedIterator | calls FlatMapPriqlGrouppedIterator.fill | 0 | 1
 nodes | optimus/platform/temporalSurface/impl/EntityQueryDataImpl | lifted lambdas | 6 | 4
 implicits | optimus/examples/platform03/relational/Aggregation | BOOLEAN | 1 | 0
 implicits | optimus/examples/platform03/relational/Aggregation | STRING | 6 | 8
