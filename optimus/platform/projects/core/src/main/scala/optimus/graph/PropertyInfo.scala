@@ -12,8 +12,10 @@
 package optimus.graph
 
 import optimus.entity._
+import optimus.platform.pickling.ClassDesc
 import optimus.platform.pickling.Pickler
 import optimus.platform.pickling.Registry
+import optimus.platform.pickling.TypeDesc
 import optimus.platform.pickling.Unpickler
 import optimus.platform.util.ReflectUtils
 import optimus.platform.relational.tree.TypeInfo
@@ -99,9 +101,18 @@ class PropertyInfo[R](_name: String, flags: Long = 0L, val annotations: Seq[Stat
 
   // TODO (OPTIMUS-0000): Do they really need to retain their types? If not they can be moved down to NodeTaskInfo
   lazy val pickler: Pickler[R] =
-    if (needPicklers) Registry.picklerOfType(typeTag.tpe).asInstanceOf[Pickler[R]] else null
+    if (needPicklers) Registry.picklerOfDesc(storedType).asInstanceOf[Pickler[R]] else null
   lazy val unpickler: Unpickler[R] =
-    if (needPicklers) Registry.unpicklerOfType(typeTag.tpe).asInstanceOf[Unpickler[R]] else null
+    if (needPicklers) Registry.unpicklerOfDesc(storedType).asInstanceOf[Unpickler[R]] else null
+
+  // Reflection is for classes compiled before plugins wrote records
+  private[optimus] def storedType: TypeDesc = {
+    val recorded = entityInfo match {
+      case info: StorableInfo => ClassDesc.storedType(info.runtimeClass, name)
+      case _                  => None
+    }
+    recorded.getOrElse(TypeDesc.of(typeTag.tpe))
+  }
 
   // TODO (OPTIMUS-0000): deal with this in a uniform way (e.g. flag)
   def isChildToParent: Boolean = false

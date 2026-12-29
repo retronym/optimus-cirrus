@@ -200,7 +200,7 @@ class DefaultUnpicklerFactory extends UnpicklerFactory with DefaultFactory[Unpic
     classKeyOf[Enum[_]] -> (desc => Some(javaEnumUnpickler(manifestOf(desc)))),
     classKeyOf[BusinessEvent] -> (_ => Some(BusinessEvent.eventunpickler)),
     classKeyOf[MSUnique] -> (_ => Some(MSUnique.MSUniqueUnpickler)),
-    classKeyOf[storable.Embeddable] -> (desc => Some(EmbeddablePicklers.unpicklerForType(desc.tpe))),
-    classKeyOf[PIIElement[_]] -> (desc => Some(PIIElementUnpickler(desc.tpe)))
+    classKeyOf[storable.Embeddable] -> (desc => Some(EmbeddablePicklers.unpicklerFor(desc))),
+    classKeyOf[PIIElement[_]] -> (desc => Some(PIIElementUnpickler(desc.cls)))
   )
 }

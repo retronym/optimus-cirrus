@@ -14,6 +14,7 @@ package optimus.platform.storable
 import optimus.core.utils.RuntimeMirror
 import optimus.entity._
 import optimus.graph.Settings
+import optimus.platform.pickling.ClassDesc
 import optimus.platform.pickling.PicklingException
 import optimus.platform.pickling.StatsBasedInterner
 import optimus.platform.relational.tree.MemberDescriptor
@@ -34,7 +35,22 @@ trait EntityCompanionBase[T <: Entity] extends StorableCompanionBase[T] {
 // have a look at KeyedEntityCompanionBase for methods specifically on Entities with Keys
 object EmbeddableCompanionBase {
 
-  private[optimus] def primaryConstructorInfoFor(clazz: Class[_ <: EmbeddableCompanionBase]): Constructor[_] = {
+  private def embeddableClass(companion: Class[_]): Class[_] =
+    Class.forName(companion.getName.stripSuffix("$"), false, companion.getClassLoader)
+
+  private[optimus] def primaryConstructorInfoFor(clazz: Class[_ <: EmbeddableCompanionBase]): Constructor[_] =
+    embeddableClass(clazz).getDeclaredConstructors match {
+      case Array(only) => only
+      case _           => reflectedPrimaryConstructor(clazz) // Java can't tell which one is primary
+    }
+
+  private[optimus] def shapeNameFor(clazz: Class[_ <: EmbeddableCompanionBase]): String =
+    ClassDesc.of(embeddableClass(clazz)) match {
+      case Some(desc) => desc.tpe.name
+      case None       => RuntimeMirror.forClass(clazz).classSymbol(clazz).companion.fullName
+    }
+
+  private def reflectedPrimaryConstructor(clazz: Class[_ <: EmbeddableCompanionBase]): Constructor[_] = {
     val jru = ru.asInstanceOf[JavaUniverse]
     val mirror = RuntimeMirror.forClass(clazz)
     val myCompanionClass = mirror.classSymbol(clazz).companion
@@ -57,11 +73,7 @@ trait EmbeddableCompanionBase {
 
   private[optimus] final lazy val primaryConstructorInfo = EmbeddableCompanionBase.primaryConstructorInfoFor(getClass)
 
-  final lazy val shapeName = {
-    val mirror = RuntimeMirror.forClass(getClass)
-    val myCompanionClass = mirror.classSymbol(getClass).companion
-    myCompanionClass.fullName
-  }
+  final lazy val shapeName: String = EmbeddableCompanionBase.shapeNameFor(getClass)
 
   def fromArray(a: Array[AnyRef]): Embeddable = {
     // We attempt to intern the fields of the embeddable we're about to create...

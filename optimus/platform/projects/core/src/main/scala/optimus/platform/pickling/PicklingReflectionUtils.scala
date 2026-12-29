@@ -46,8 +46,7 @@ private[pickling] object PicklingReflectionUtils {
     }
   }
 
-  def companionObjectInstance(tpe: Type): Any = {
-    val tpeName = tpe.typeSymbol.fullName
+  def companionObjectInstance(tpeName: String): Any = {
     // [SEE_INNER_EMBEDDABLE_TRAIT] avoid recursive update during initialisation triggered by RuntimeMirror.forClass
     // (in fallback case)
     RuntimeMirror.moduleByName(tpeName, cls, cached = false)
@@ -90,9 +89,6 @@ private[pickling] object PicklingReflectionUtils {
 
   private lazy val enumerationTpe = typeOf[Enumeration#Value]
   def isScalaEnum(tpe: Type): Boolean = tpe <:< enumerationTpe
-
-  def getEncodedName(tpe: Type): String =
-    tpe.typeSymbol.asClass.name.encodedName.toString
 
   def tpeDeepDealias(tpe: Type): Type = tpe.map(t => t.dealias)
 

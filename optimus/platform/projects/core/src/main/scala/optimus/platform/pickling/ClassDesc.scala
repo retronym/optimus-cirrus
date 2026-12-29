@@ -20,14 +20,20 @@ import scala.reflect.NameTransformer
  * What a stored entity, event or embeddable declares itself, as the entity plugin recorded it. Inherited members are not
  * included, because a parent in another module can change without this class being compiled again.
  *
+ * @param tpe     the class itself. Its type arguments are its own type parameters
  * @param parents the parents that are, or extend, an entity, event or embeddable, in source order
  * @param members in source order. For an embeddable, the constructor parameters
  */
 final case class ClassDesc(
     kind: ClassDesc.Kind,
+    tpe: TypeDesc,
     annotations: List[AnnotationDesc],
     parents: List[TypeDesc],
-    members: List[MemberDesc])
+    members: List[MemberDesc]) {
+
+  /** The member that is stored under this name. */
+  def stored(name: String): Option[MemberDesc] = members.find(m => m.isStored && m.storedName == name)
+}
 
 /**
  * @param tpe         as declared: a type parameter of the class is a [[TypeDesc.Parameter]]
@@ -35,6 +41,12 @@ final case class ClassDesc(
  */
 final case class MemberDesc(name: String, role: MemberDesc.Role, tpe: TypeDesc, annotations: List[AnnotationDesc]) {
   def isKey: Boolean = annotations.exists(_.name == "optimus.platform.key")
+  def isStored: Boolean = role == MemberDesc.Stored || role == MemberDesc.Backed
+
+  /** The name and type under which an entity or event stores the member. */
+  def storedName: String = if (role == MemberDesc.Backed) s"backed$$$name" else name
+  def storedType: TypeDesc =
+    if (role == MemberDesc.Backed) TypeDesc(classOf[Option[_]], "scala.Option", tpe :: Nil) else tpe
 }
 
 object MemberDesc {
@@ -62,7 +74,8 @@ final case class AnnotationDesc(name: String, args: Map[String, Any]) {
  *
  * {{{
  * record     = head, parents, member*              each a string of its own
- * head       = kind {" " annotation}               kind: entity, event or embeddable
+ * head       = kind [":" type] {" " annotation}    kind: entity, event or embeddable. The type is that of the class, if it
+ *                                                  is more than the name of the class file
  * parents    = [type {" " type}]
  * member     = name " " role " " type {" " annotation}      role: s (stored), b (backed), c (computed), x (extra)
  * annotation = name ["(" arg "=" literal {"," arg "=" literal} ")"]
@@ -82,19 +95,59 @@ object ClassDesc {
   case object Event extends Kind
   case object Embeddable extends Kind
 
-  /** None if the class is not stored, or was compiled before plugins wrote records. */
-  def of(cls: Class[_]): Option[ClassDesc] =
-    Option(cls.getDeclaredAnnotation(classOf[ClassRecord])).map(r => read(r.value.toList, cls.getClassLoader))
+  private val known = new ClassValue[Option[ClassDesc]] {
+    override def computeValue(cls: Class[_]): Option[ClassDesc] = read(cls)
+  }
 
-  private def read(record: List[String], loader: ClassLoader): ClassDesc = record match {
+  /** None if the class is not stored, or was compiled before plugins wrote records. */
+  def of(cls: Class[_]): Option[ClassDesc] = known.get(cls)
+
+  /**
+   * The type under which an entity or event stores a property, which it may inherit. None if a class without a record
+   * may declare it.
+   */
+  private[optimus] def storedType(cls: Class[_], name: String): Option[TypeDesc] = {
+    def withParents(tpe: TypeDesc): List[TypeDesc] =
+      tpe :: of(tpe.cls).toList.flatMap(_.parents).flatMap(p => withParents(p.instantiate(tpe.args)))
+    // Type parameters become their upper bounds, as in the property infos of the companion
+    def self = TypeDesc(cls, cls.getName, of(cls).toList.flatMap(_.tpe.args).map(_.instantiate(Nil).form).collect {
+      case TypeDesc.Wildcard(_, high) => high
+    })
+    lazy val seenAs: Map[Class[_], TypeDesc] = withParents(self).reverseIterator.map(t => (t.cls: Class[_]) -> t).toMap
+    val member = name.stripPrefix("backed$")
+    def find(classes: List[Class[_]]): Option[TypeDesc] = classes match {
+      case c :: rest =>
+        of(c) match {
+          case Some(desc) =>
+            desc.stored(name) match {
+              case Some(m) => seenAs.get(c).map(t => m.storedType.instantiate(t.args))
+              case None    => find(rest)
+            }
+          case None => if (c.getDeclaredMethods.exists(_.getName == member)) None else find(rest)
+        }
+      case Nil => None
+    }
+    find(TypeDesc(cls, cls.getName).superclasses)
+  }
+
+  private[optimus] def read(cls: Class[_]): Option[ClassDesc] =
+    Option(cls.getDeclaredAnnotation(classOf[ClassRecord])).map(r => read(r.value.toList, cls))
+
+  private def read(record: List[String], cls: Class[_]): ClassDesc = record match {
     case head :: parents :: members =>
-      val kind :: annotations = words(head)
+      val loader = cls.getClassLoader
+      val first :: annotations = words(head)
+      val (kind, tpe) = first.split(':') match {
+        case Array(kind)       => kind -> TypeDesc(cls, cls.getName)
+        case Array(kind, self) => kind -> new TypeReader(self, loader).read()
+      }
       ClassDesc(
         kind match {
           case "entity"     => Entity
           case "event"      => Event
           case "embeddable" => Embeddable
         },
+        tpe,
         annotations.map(annotation),
         words(parents).map(new TypeReader(_, loader).read()),
         members.map(member(_, loader))

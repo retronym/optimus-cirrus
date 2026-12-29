@@ -18,14 +18,14 @@ import optimus.platform.names.GoldenNames
 import optimus.platform.names.corpus._
 import optimus.platform.storable._
 import optimus.platform.util.dalschema.ClassInfo
-import optimus.platform.versioning.RegisteredFieldType
-import optimus.platform.versioning.RegisteredFieldTypeOf
-import optimus.platform.versioning.RegisteredFieldTypeT
+import optimus.platform.versioning.RftShape
 import optimus.platform.versioning.runtime.TypeInfoRuntime
 import optimus.reflect.currentMirror
 import optimus.reflect.universe.{Tree => _, _}
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+import scala.util.Try
 
 @event trait Dated { val on: java.time.LocalDate }
 @event class Traded(val id: Int, val deal: ClassDescTest.Deal, val on: java.time.LocalDate) extends Dated
@@ -61,6 +61,9 @@ object ClassDescTest {
   @stored @entity trait Held[T] { val held: T; val many: Seq[T] }
   @stored @entity class HeldInt(val held: Int, val many: Seq[Int]) extends Held[Int]
   @stored @entity class HeldBy[A, B](val held: B, val many: Seq[B], val other: A) extends Held[B]
+  @stored @entity trait Listed[T] { val items: Seq[T] = Nil; @backed @node(tweak = true) def first: Option[T] = None }
+  @stored @entity trait ListedMore[A] extends Listed[Option[A]]
+  @stored @entity class Strings(val id: Int) extends ListedMore[String]
   @stored @entity class Special(val name: String, val extra: Int) extends HasName with Untouched
 
   @entity class NeverStored(val n: Int)
@@ -91,6 +94,9 @@ object ClassDescTest {
     classOf[Held[_]],
     classOf[HeldInt],
     classOf[HeldBy[_, _]],
+    classOf[Listed[_]],
+    classOf[ListedMore[_]],
+    classOf[Strings],
     classOf[Special],
     classOf[Traded],
     classOf[Dated],
@@ -153,27 +159,67 @@ class ClassDescTest {
     assertEquals("", different.mkString("\n"))
   }
 
-  @Test def shapes(): Unit = {
-    val concrete = classes.filter(c => !c.isInterface && !c.getName.endsWith("$"))
-    concrete.foreach { cls =>
-      val expected = TypeInfoRuntime.shapeOf(cls, matchEmbeddable = true).fields.toMap[String, RegisteredFieldTypeT]
-      val own = if (record(cls).kind == ClassDesc.Embeddable) record(cls).members else members(cls)
-      def registered(tpe: TypeDesc) = RegisteredFieldTypeOf(tpe.instantiate(Nil))
-      val actual = own.collect[(String, RegisteredFieldTypeT)] {
-        case MemberDesc(name, MemberDesc.Stored | MemberDesc.Extra, tpe, _) => name -> registered(tpe)
-        case MemberDesc(name, MemberDesc.Backed, tpe, _) => s"backed$$$name" -> RegisteredFieldType.Option(registered(tpe))
-      }.toMap
-      assertEquals(cls.getName, expected, actual)
+  @Test def shapes(): Unit = classes.foreach { cls =>
+    def show(shape: => RftShape) = Try(shape).map(s => (s.className, s.fields.toList, s.isCanonical)).toOption
+    for (matchEmbeddable <- List(true, false)) {
+      val expected = show(TypeInfoRuntime.reflectedShape(cls, matchEmbeddable))
+      assertEquals(cls.getName, expected, show(TypeInfoRuntime.shapeOf(cls, matchEmbeddable)))
+    }
+  }
+
+  @Test def fieldTypes(): Unit =
+    for (cls <- classes; name <- record(cls).members.map(_.name) if TermName(name).encodedName.toString == name) {
+      val expected = TypeInfoRuntime.reflectedFieldType(cls, name)
+      assertEquals(s"${cls.getName}.$name", expected, TypeInfoRuntime.getRegisteredFieldType(cls, name))
+    }
+
+  /** Picklers are looked up by the types that the property infos have, which is what the companion declares. */
+  @Test def properties(): Unit = {
+    val infos = List(AllFields.info, Person.info, Deal.info, Keyed.info, Priced.info, HeldInt.info, HeldBy.info, Strings.info, Special.info)
+    val stored = infos.flatMap(_.properties).filter(_.isStored)
+    val different = stored.collect {
+      case p if p.storedType != TypeDesc.of(p.typeTag.tpe) =>
+        s"${p.entityInfo.runtimeClass.getName}.${p.name}: ${p.typeTag.tpe}, recorded as ${p.storedType}"
+    }
+    assertEquals("", different.mkString("\n"))
+    assertEquals(Nil, stored.filter(p => ClassDesc.storedType(p.entityInfo.runtimeClass, p.name).isEmpty).map(_.name))
+    // Inherited, with the type argument from two parents up
+    val option = TypeDesc.of(typeOf[Option[String]])
+    assertEquals(Some(TypeDesc.of(typeOf[Seq[Option[String]]])), ClassDesc.storedType(classOf[Strings], "items"))
+    assertEquals(
+      Some(TypeDesc(classOf[Option[_]], "scala.Option", TypeDesc(classOf[Option[_]], "scala.Option", option :: Nil) :: Nil)),
+      ClassDesc.storedType(classOf[Strings], "backed$first"))
+  }
+
+  @Test def describedByClass(): Unit = {
+    val others = List[Class[_]](
+      classOf[Int],
+      classOf[Unit],
+      classOf[Object],
+      classOf[String],
+      classOf[java.lang.Integer],
+      classOf[java.time.LocalDate],
+      classOf[java.util.concurrent.TimeUnit],
+      classOf[java.util.List[_]],
+      classOf[BigDecimal],
+      classOf[Option[_]],
+      classOf[Meters],
+      classOf[NeverStored],
+      Singleton.getClass
+    )
+    (classes ::: others).foreach { cls =>
+      assertEquals(TypeDesc.of(PicklingReflectionUtils.classToType(cls)), TypeDesc.ofClass(cls))
     }
   }
 
   @Test def schema(): Unit =
     classes.filter(c => record(c).kind == ClassDesc.Entity && !c.isInterface).foreach { cls =>
-      val expected = ClassInfo.fromName(symbol(cls).fullName).fields()
+      val info = ClassInfo.fromName(symbol(cls).fullName)
+      val expected = info.fields()
+      assertEquals((symbol(cls).fullName, cls == classOf[Deal]), (info.className, info.isProjected))
       val actual = members(cls)
       // The schema has the val that stores a tweaked value of a @backed def, not the def
-      def stored(m: MemberDesc) = if (m.role == MemberDesc.Backed) s"backed$$${m.name}" else m.name
-      assertEquals(cls.getName, expected.map(_.name).toSet, actual.map(stored).toSet)
+      assertEquals(cls.getName, expected.map(_.name).toSet, actual.map(_.storedName).toSet)
       def annotated(name: String) = actual.filter(_.annotations.exists(_.name == name))
       assertEquals(expected.filter(_.isKey).map(_.name).toSet, actual.filter(_.isKey).map(_.name).toSet)
       assertEquals(

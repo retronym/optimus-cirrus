@@ -23,7 +23,6 @@ import optimus.platform.pickling.Registry
 import optimus.platform.pickling.TypeDesc
 import optimus.platform.pickling.TypeDescPicklingSpec
 import optimus.platform.pickling.Unpickler
-import optimus.platform.util.ClassUtils
 
 import optimus.reflect.universe._
 
@@ -44,8 +43,8 @@ final case class LazyEmbeddableWrapper[T <: Embeddable] private (pickled: AnyRef
       // entities references
       val pickledInputStream = new PickledMapWrapper(PickledProperties.empty, temporalContext = tc)
       // guaranteed that `knownPayloadType` is not null by `LazyEmbeddableWrapperCustomPicklingSpec.unpickler`
-      val tpe = ClassUtils.classToType(knownPayloadType)
-      e = EmbeddablePicklers.unpicklerForType(tpe).unpickle(pickled, pickledInputStream).asInstanceOf[T]
+      val desc = TypeDesc.ofClass(knownPayloadType)
+      e = EmbeddablePicklers.unpicklerFor(desc).unpickle(pickled, pickledInputStream).asInstanceOf[T]
       embeddable = e
     }
     e

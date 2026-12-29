@@ -59,6 +59,9 @@ final case class TypeDesc(
     case _ => name
   }
 
+  /** The last part of the name, which is what an embeddable is stored under. */
+  def simpleName: String = name.substring(name.lastIndexOf('.') + 1)
+
   /** The classes that a value is certain to conform to. */
   def bounds: List[Class[_]] = form match {
     case Intersection(parents) => parents.flatMap(_.bounds)
@@ -175,6 +178,18 @@ object TypeDesc {
 
   /** Describes a type that is known only to reflection. */
   def of(tpe: Type): TypeDesc = reflection.of(tpe)
+
+  /** Describes a class. Its type parameters, if any, are unknown arguments. Reflection is used if it has no record. */
+  def ofClass(cls: Class[_]): TypeDesc = ClassDesc.of(cls) match {
+    case Some(desc) => desc.tpe.instantiate(Nil)
+    case None if cls.isPrimitive => primitives.collectFirst { case (name, `cls`) => TypeDesc(cls, name) }.get
+    case None if isPlainJava(cls) => TypeDesc(cls, cls.getName)
+    case None => of(PicklingReflectionUtils.classToType(cls))
+  }
+
+  // These have the same name in Scala
+  private def isPlainJava(cls: Class[_]): Boolean =
+    (cls.getClassLoader eq null) && !cls.isArray && (cls.getEnclosingClass eq null) && cls.getTypeParameters.isEmpty
 
   private def linearize(c: Class[_]): List[Class[_]] = {
     val parents = Option(c.getSuperclass).toList ::: c.getInterfaces.toList

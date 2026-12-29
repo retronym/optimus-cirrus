@@ -15,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap
 import optimus.platform.util.RuntimeServicesLoader
 
 import optimus.reflect.universe._
-import PicklingReflectionUtils._
 import optimus.core.config.StaticConfig
 
 /**
@@ -109,14 +108,14 @@ trait CentralRegistry[Value[_]] {
   final def unsafeLazyInstanceFor[T](
       clazz: Class[T],
       preResolve: TypeDesc => Option[Value[_]]): LazyWrapper[Value[T]] =
-    lazyInstanceFor(TypeDesc.of(classToType(clazz)), preResolve).asInstanceOf[LazyWrapper[Value[T]]]
+    lazyInstanceFor(TypeDesc.ofClass(clazz), preResolve).asInstanceOf[LazyWrapper[Value[T]]]
 
   // Apart from the others, so that it doesn't matter whether a class is first asked for with its custom pickling
   private val standardCache: ConcurrentHashMap[TypeDesc, LazyWrapper[Value[_]]] = new ConcurrentHashMap()
 
   private[pickling] final def standardInstanceFor[T](clazz: Class[T]): LazyWrapper[Value[T]] =
     standardCache
-      .computeIfAbsent(TypeDesc.of(classToType(clazz)), d => new LazyWrapper[Value[_]](generate(d)))
+      .computeIfAbsent(TypeDesc.ofClass(clazz), d => new LazyWrapper[Value[_]](generate(d)))
       .asInstanceOf[LazyWrapper[Value[T]]]
 
   final def lazyInstanceFor(tpe: Type): LazyWrapper[Value[_]] = lazyInstanceFor(TypeDesc.of(tpe))

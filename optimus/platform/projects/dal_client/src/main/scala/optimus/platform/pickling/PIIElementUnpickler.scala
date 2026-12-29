@@ -19,34 +19,24 @@ import optimus.platform.annotations.nodeSync
 import optimus.scalacompat.collection._
 
 import scala.collection.compat._
-import java.util.concurrent.ConcurrentHashMap
+import java.lang.reflect.Constructor
 import optimus.reflect.universe._
 
 object PIIElementUnpickler {
-  private val constructorCache = new ConcurrentHashMap[String, MethodMirror]()
-  private def getConstructor(tpe: Type): MethodMirror = {
-    val className = tpe.typeSymbol.asClass.fullName
-    constructorCache.computeIfAbsent(
-      className,
-      { _ =>
-        val constructor = tpe.decl(termNames.CONSTRUCTOR).asMethod
-        val mirror = runtimeMirror(getClass.getClassLoader)
-        mirror.reflectClass(tpe.typeSymbol.asClass).reflectConstructor(constructor)
-      }
-    )
+  private val constructors = new ClassValue[Constructor[_]] {
+    override def computeValue(cls: Class[_]): Constructor[_] = cls.getConstructor(classOf[String])
   }
-  def apply(tpe: Type): Unpickler[PIIElement[_]] = new PIIElementUnpickler(tpe)
+  def apply(tpe: Type): Unpickler[PIIElement[_]] = apply(TypeDesc.of(tpe).cls)
+  def apply(cls: Class[_]): Unpickler[PIIElement[_]] = new PIIElementUnpickler(cls)
 }
 
-class PIIElementUnpickler(tpe: Type) extends Unpickler[PIIElement[_]] {
+class PIIElementUnpickler(cls: Class[_]) extends Unpickler[PIIElement[_]] {
   @nodeSync def unpickle(pickled: Any, is: PickledInputStream): PIIElement[_] = {
     pickled match {
       case null => null
       case value: String =>
-        val constructor = PIIElementUnpickler.getConstructor(tpe)
-        val instance = constructor(value)
-        instance.asInstanceOf[PIIElement[_]]
-      case _ => throw new IllegalArgumentException(s"Cannot unpickle PIIElement from $pickled for type $tpe")
+        PIIElementUnpickler.constructors.get(cls).newInstance(value).asInstanceOf[PIIElement[_]]
+      case _ => throw new IllegalArgumentException(s"Cannot unpickle PIIElement from $pickled for type ${cls.getName}")
     }
   }
 }

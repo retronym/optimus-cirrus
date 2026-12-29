@@ -133,7 +133,7 @@ class DefaultPicklerFactory extends PicklerFactory with DefaultFactory[Pickler] 
     classKeyOf[Enum[_]] -> (_ => Some(javaEnumPickler)),
     classKeyOf[BusinessEvent] -> (_ => Some(BusinessEvent.eventpickler)),
     classKeyOf[MSUnique] -> (_ => Some(MSUnique.MSUniquePickler)),
-    classKeyOf[storable.Embeddable] -> (desc => Some(EmbeddablePicklers.picklerForType(desc.tpe))),
+    classKeyOf[storable.Embeddable] -> (desc => Some(EmbeddablePicklers.picklerFor(desc))),
     classKeyOf[PIIElement[_]] -> (_ => Some(piiElementPickler))
   )
 }

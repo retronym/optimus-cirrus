@@ -40,7 +40,9 @@ trait ClassRecords { this: TypedUtils =>
       val describe = new Describe(cls.typeParams)
       val members = if (kind == "embeddable") constructorParameters(cls, describe) else properties(cls, describe)
       val parents = cls.info.parents.filter(_.baseClasses.exists(isRecorded)).map(describe(_))
-      (kind :: annotationsOf(cls, classAnnotations)).mkString(" ") :: parents.mkString(" ") :: members
+      val self = describe(cls.tpe)
+      val head = if (self == fileName(cls)) kind else s"$kind:$self"
+      (head :: annotationsOf(cls, classAnnotations)).mkString(" ") :: parents.mkString(" ") :: members
     }
     val strings = record.map(s => LiteralAnnotArg(Constant(s)): ClassfileAnnotArg).toArray
     addIfMissing(cls, ClassRecordAnnotation, List(nme.value -> ArrayAnnotArg(strings)))
