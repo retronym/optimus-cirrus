@@ -36,7 +36,7 @@ One commit per kind of report, with rewrites apart from edits made by hand.
 
 ## 3. Compile on Scala 3
 
-Compile through every phase, with Scala 3's default rules. Don't use `-source:3.0-migration`: it changes how some names resolve, so code can compile there and mean something else.
+Compile through every phase, with Scala 3's default rules. Don't use `-source:3.0-migration`: an import can lose to a class of the same name in the enclosing package, so code can compile there and mean something else (`probes/obt/repros`).
 
 Errors arrive in waves, because later phases only run when earlier ones pass. For each error, ask first why step 2 didn't report it:
 
