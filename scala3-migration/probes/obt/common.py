@@ -9,8 +9,9 @@ LIBS={v:open(f'{S}/corpus/libs-{"2.13" if v=="213" else 3}.cp').read().strip() f
 IMPORTS='-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq'
 # In dependency order.
 DEPS={'core':[],'format':['core'],'runconf':['core']}
-# jib-core and what it needs, one jar per line, without the libraries that are on the class path anyway.
+# jib-core and what it needs, one jar per line, without the libraries that are on the class path anyway. Written by libs.py.
 JIB=W+'/jiblibs.txt'
+APPLIBS=W+'/applibs.txt'; PROTO=W+'/proto'
 def platform(v):
     """The modules of optimus/platform that the ones here use."""
     ms='annotations scala_compat collections utils spray_json core_macro breadcrumbs'.split()

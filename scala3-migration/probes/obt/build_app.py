@@ -1,6 +1,6 @@
 """build_app.py [support|app,...]: compile the modules that need libraries or packages the public export lacks, with 2.13.
 Works on copies of the sources. Whatever an error is in gets replaced by ??? until there are no errors; $OBT_WORK/MODULE.cuts lists what was cut.
-"support" is the code outside the buildtool that `app` uses. Needs build.py 213, and the class path of the extra libraries in $OBT_WORK/applibs2.txt."""
+"support" is the code outside the buildtool that `app` uses. Needs build.py 213, and the class path of the extra libraries from libs.py."""
 import shutil,collections
 from common import *
 from app_common import *
