@@ -54,7 +54,7 @@ final case class RuffCheckMessage(code: String, msg: String, location: RuffCheck
   }
 }
 
-final case class RuffWrapper private (binary: Path) {
+final case class RuffWrapper(binary: Path) {
   @async def check(config: Path, target: Directory): Seq[RuffCheckMessage] = {
     val cmd: Seq[String] = Seq(
       f"$binary",

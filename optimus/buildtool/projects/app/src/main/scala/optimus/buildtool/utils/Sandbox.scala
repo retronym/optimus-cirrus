@@ -18,7 +18,7 @@ import optimus.buildtool.files.RelativePath
 import optimus.buildtool.files.SourceUnitId
 import optimus.platform._
 
-final case class Sandbox private (
+final case class Sandbox(
     root: Directory,
     sources: Seq[(SourceUnitId, SandboxedFile)],
     rootSourcesPaths: Seq[(SourceUnitId, SandboxedFile)]) {
