@@ -18,7 +18,7 @@ import optimus.buildtool.config.ScalaVersion
 import optimus.buildtool.config.ScalaVersionConfig
 import optimus.buildtool.resolvers.CoursierArtifactResolver
 import optimus.buildtool.resolvers.DependencyCopier
-import optimus.platform.node
+import optimus.platform._
 
 object ScalaResolver {
   val group = "org.scala-lang"

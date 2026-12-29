@@ -162,7 +162,7 @@ object SandboxedInputsImpl {
     val tpeSuffix = if (fingerprintTypeSuffix.nonEmpty) s":$fingerprintTypeSuffix" else ""
     val internalContent = internalFolders.apar.map(f => Content(f, f.findSourceFiles(sourcePredicate)))
     val internalTemplateFingerprint =
-      scope.fingerprint(internalContent.map(_.files).merge, s"${fileType.name}$tpeSuffix")
+      scope.fingerprint(internalContent.map(_.files).merge[SourceFileId], s"${fileType.name}$tpeSuffix")
 
     val emptyFolders = internalContent.filter(_.files.isEmpty).map(_.location)
     if (!allowEmpty && internalFolders.nonEmpty && emptyFolders.nonEmpty) {

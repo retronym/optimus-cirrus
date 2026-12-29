@@ -306,7 +306,7 @@ object JsonResolver {
           first.headOption.getOrThrow(s"invalid package-lock.json dependency! $name , ${properties.prettyPrint}"))
       val loadedVersion = properties.asJsObject.fields(VersionKey).toString
       val loadedNames = rest.map(d => getMetaProject(d)) :+ (group, firstName)
-      loadedNames.map { case (meta, project) => (meta, project, loadedVersion) -> properties }
+      loadedNames.map { case (meta, project) => (meta, project, loadedVersion) -> properties }.toSeq
     }
     val directDependencyNames: Set[(String, String)] =
       packagesContent("").asJsObject
