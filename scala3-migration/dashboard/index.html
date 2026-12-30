@@ -166,7 +166,7 @@
 </style>
 <div class="s3">
   <header>
-    <h1 class="s3-title" id="top">Optimus can move to Scala 3. The monorepo decides what it costs</h1>
+    <h1 class="s3-title" id="top">Optimus can move to Scala 3, at a cost that depends on the monorepo</h1>
     <p class="s3-lede">All modules from the bottom up to the example programs now build on Scala 3, apart from code the public export can't compile. Queries and entities stored in a DAL give the same results from both compilers, and all 46 example runs print the same. Code here now reflects through a module, optimus.reflect, that works on both compilers; code in the monorepo still has to move to it before its processes can start on the new library. In small benchmarks Scala 3 is as fast as 2.13. Scala 3 incremental builds are not yet safe for a large monorepo. The spike is finished; <a href="https://github.com/retronym/optimus-cirrus/blob/claude/scala-3-migration-spike-a64d83/scala3-migration/HANDOVER.md">the handover</a> lists what is left and the first steps.</p>
   </header>
   <section class="s3-card" id="status" data-embeddable>
