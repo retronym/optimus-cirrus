@@ -1,0 +1,58 @@
+Collections | 2.13 | SortedMap of 9; key without an Ordering: Iterable of 9
+Collections | 3.0-migration | Map of 9; key without an Ordering: Map of 2
+Collections | 3.9 | Map of 9; key without an Ordering: Map of 2
+Collections, general bounded by collection.Map | 2.13 | SortedMap of 9; key without an Ordering: Iterable of 9
+Collections, general bounded by collection.Map | 3.0-migration | SortedMap of 9; key without an Ordering: Map of 2
+Collections, general bounded by collection.Map | 3.9 | SortedMap of 9; key without an Ordering: Map of 2
+Minimal | 2.13 | sorted
+Minimal | 3.0-migration | general
+Minimal | 3.9 | general
+Shape | 2.13 | sorted
+Shape | 3.0-migration | general
+Shape | 3.9 | general
+Shape, From invariant | 2.13 | sorted
+Shape, From invariant | 3.0-migration | sorted
+Shape, From invariant | 3.9 | sorted
+Shape, Ord on both | 2.13 | sorted
+Shape, Ord on both | 3.0-migration | error, ambiguous
+Shape, Ord on both | 3.9 | error, ambiguous
+Shape, Ord on general instead | 2.13 | sorted
+Shape, Ord on general instead | 3.0-migration | sorted
+Shape, Ord on general instead | 3.9 | sorted
+Shape, That given | 2.13 | sorted
+Shape, That given | 3.0-migration | sorted
+Shape, That given | 3.9 | sorted
+Shape, general bounded by CMap | 2.13 | sorted
+Shape, general bounded by CMap | 3.0-migration | sorted
+Shape, general bounded by CMap | 3.9 | sorted
+Shape, general declared first | 2.13 | sorted
+Shape, general declared first | 3.0-migration | general
+Shape, general declared first | 3.9 | general
+Shape, general in parent trait | 2.13 | sorted
+Shape, general in parent trait | 3.0-migration | sorted
+Shape, general in parent trait | 3.9 | sorted
+Shape, general only | 2.13 | error, none found
+Shape, general only | 3.0-migration | general
+Shape, general only | 3.9 | general
+Shape, given (3.9 only) | 3.9 | general
+Shape, no MOps bound on general | 2.13 | error, ambiguous
+Shape, no MOps bound on general | 3.0-migration | general
+Shape, no MOps bound on general | 3.9 | general
+Shape, no Ord on sorted | 2.13 | sorted
+Shape, no Ord on sorted | 3.0-migration | error, ambiguous
+Shape, no Ord on sorted | 3.9 | error, ambiguous
+Shape, no SOps bound on sorted | 2.13 | sorted
+Shape, no SOps bound on sorted | 3.0-migration | general
+Shape, no SOps bound on sorted | 3.9 | general
+Shape, sorted bounded by ISorted | 2.13 | sorted
+Shape, sorted bounded by ISorted | 3.0-migration | sorted
+Shape, sorted bounded by ISorted | 3.9 | sorted
+Shape, sorted only | 2.13 | sorted
+Shape, sorted only | 3.0-migration | sorted
+Shape, sorted only | 3.9 | sorted
+StdLib | 2.13 | TreeMap
+StdLib | 3.0-migration | TreeMap
+StdLib | 3.9 | TreeMap
+StdLib, key without an Ordering | 2.13 | error, none found
+StdLib, key without an Ordering | 3.0-migration | EmptyMap$
+StdLib, key without an Ordering | 3.9 | EmptyMap$
