@@ -16,5 +16,5 @@ html = f'''<!DOCTYPE html>
 </main></body></html>'''
 bad = re.findall(r"/Users/\S*|/private/tmp\S*|[\w.]+@[\w-]+\.\w+|claude\.ai/\S*|github\.com/retronym/research\S*|local_[0-9a-f]{8}", html)
 if bad: sys.exit(f"not for the public: {sorted(set(bad))[:10]}")
-if re.search(r'''(src|href)=["']https?:|fetch\(|@import''', html): sys.exit("the page loads something from elsewhere")
+if re.search(r'''src=["']https?:|<link[^>]*href=["']https?:|fetch\(|@import''', html): sys.exit("the page loads something from elsewhere")
 open(out, "w", encoding="utf-8").write(html); print(f"{out}: {len(html.encode()) // 1024} KB, {len(sets)} data sets")
