@@ -1,17 +1,17 @@
-# Why `sortedMap.apar.map(...)` loses its order on Scala 3
+# Why `sortedMap.apar.map(...)` could lose its order on Scala 3
 
-**Not a Scala 3 bug.** The implicit that loses is not the more specific of the two, because of an import in our library. Scala 3 then applies a documented tie-break: an implicit without implicit parameters is preferred. 2.13 never compares the two, because its type inference does not find that the general one fits.
+**Not a Scala 3 bug.** `buildFromMapOps` in `MapBuildFromImplicits.scala` was bounded by `immutable.Map`, so the implicit for sorted maps was not the more specific of the two. Scala 3 then applies a documented tie-break: an implicit without implicit parameters is preferred. 2.13 never compares the two, because its type inference does not find that the general one fits.
 
 - **Upstream:** no behaviour to report. A comment in the Scala 3 compiler states the tie-break backwards; correcting it is optional.
-- **Library:** bound `buildFromMapOps` by `scala.collection.Map`. One word, and it fixes the order on both compilers.
-- **Also affected, and not fixed by that:** mapping a sorted map to keys without an `Ordering`. 2.13 returns an `Iterable` with every pair, Scala 3 a `Map`, so pairs with equal keys are dropped.
+- **Library:** `buildFromMapOps` is now bounded by `scala.collection.Map`, which keeps the order on both compilers. The rest of this page describes the code without that fix.
+- **Not covered by the fix:** mapping a sorted map to keys without an `Ordering`. 2.13 returns an `Iterable` with every pair, Scala 3 a `Map`, so pairs with equal keys are dropped.
 - **Lint:** not worth a general one. `probes/implicits` finds this difference wherever it happens.
 
 `probes/implicits/sortedmap/run.sh` runs the examples and variants on 2.13.18 and 3.9.0.
 
 ## The bounds are unrelated
 
-`MapBuildFromImplicits.scala` imports `scala.collection.SortedMap`, but not `scala.collection.Map`, so `Map` there is `Predef`'s:
+`MapBuildFromImplicits.scala` imports `scala.collection.SortedMap`, but not `scala.collection.Map`, so an unqualified `Map` there is `Predef`'s:
 
 | Implicit | Bound on `CC` | Implicit parameters |
 |---|---|---|
@@ -129,7 +129,7 @@ This is the first row, in the same library file. `buildFromSortedMapOps` fails o
 SortedMap((1 to 9).map(i => i -> i): _*).apar.map { case (k, v) => Parity(k % 2) -> v }
 ```
 
-2.13 returns 9 pairs, Scala 3 a `Map` of 2. This was run with the compiled `scala_compat` and the stand-in for `.apar.map` that `SortedMaps.scala` uses. None of the 12,010 compared calls does this. Neither fix below changes it. Scala 3's result is the more sensible one, so the way to align them is to add an implicit for 2.13 only, in a parent trait: `BuildFrom[Map[K0, V0], (K, V), Map[K, V]]`. That gives a `Map` of 2 on 2.13. It is ambiguous on Scala 3, so it can't be shared source.
+2.13 returns 9 pairs, Scala 3 a `Map` of 2. This was run with the compiled `scala_compat` and the stand-in for `.apar.map` that `SortedMaps.scala` uses. None of the 12,010 compared calls does this. Neither fix below changes it. [LINTS.md](LINTS.md) has a row for it. Scala 3's result is the more sensible one, so the way to align them is to add an implicit for 2.13 only, in a parent trait: `BuildFrom[Map[K0, V0], (K, V), Map[K, V]]`. That gives a `Map` of 2 on 2.13. It is ambiguous on Scala 3, so it can't be shared source.
 
 ### The standard library
 
@@ -143,7 +143,7 @@ A text search for implicits with such a bound found no other type class instance
 
 Either of these gives a `TreeMap` on both compilers:
 
-- **Recommended:** bound `buildFromMapOps` by `scala.collection.Map`. The sorted implicit becomes the more specific one, as in the standard library, and no longer depends on a tie-break.
+- **Applied:** bound `buildFromMapOps` by `scala.collection.Map`. The sorted implicit becomes the more specific one, as in the standard library, and no longer depends on a tie-break.
 - Move `buildFromMapOps` to a parent trait. The types still draw, and the owner decides.
 
-Both were tested on copies of the signatures. Neither is applied to `optimus/`.
+`probes/implicits/run.sh` fails if the order is lost with the compiled library.

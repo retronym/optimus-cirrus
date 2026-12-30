@@ -112,10 +112,10 @@
   "fix": "Put first the type that Scala 3 erases to"
  },
  {
-  "difference": "sortedMap.apar.map(...)",
-  "on_213": "Returns a TreeMap, in order",
-  "on_3": "Returns a HashMap, without an order",
+  "difference": "Mapping a sorted map with .apar to keys that have no Ordering",
+  "on_213": "Returns an Iterable of all pairs",
+  "on_3": "Returns a Map with one pair for each key",
   "catch": "probes/implicits, which compares the implicit resolved at each call",
-  "fix": "Move the implicit for all maps to a parent trait"
+  "fix": "Convert to the type you want before .apar, or define an Ordering"
  }
 ]

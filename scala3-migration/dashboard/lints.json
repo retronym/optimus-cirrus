@@ -15,10 +15,10 @@
  },
  {
   "kind": "Behaves differently",
-  "construct": "sortedMap.apar.map(...), and other uses of BuildFrom on a sorted map with optimus.scalacompat.collection",
-  "problem": "Scala 3 builds a HashMap, so the order is lost",
-  "found_by": "Not covered, by -Xsource:3-cross either. probes/implicits: 1 in OBT",
-  "fix": "Move buildFromMapOps to a parent trait of MapBuildFromImplicits"
+  "construct": "Mapping a sorted map with .apar to keys that have no Ordering",
+  "problem": "2.13 returns an Iterable of all pairs, Scala 3 a Map, so pairs with equal keys are dropped",
+  "found_by": "Not covered, by -Xsource:3-cross either. probes/implicits: none",
+  "fix": "Convert to the type you want before .apar, or define an Ordering"
  },
  {
   "kind": "Behaves differently",

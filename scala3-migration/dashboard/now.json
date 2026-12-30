@@ -51,7 +51,7 @@
   "kind": "step",
   "step": "Compare implicits",
   "state": "Done",
-  "note": "11,843 of 12,010 the same",
+  "note": "11,844 of 12,010 the same",
   "item": "f-callsites",
   "at": ""
  },
@@ -59,7 +59,15 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "The implicit that each compiler resolved is now compared at every call, for the platform, the examples and OBT: 11,843 of 12,010 are the same. One of the others changes a result: mapping a sorted map with .apar returns an unordered map on Scala 3",
+  "note": "Mapping a sorted map with .apar keeps its order on Scala 3. The cause was a narrow bound in scala_compat together with a documented rule of Scala 3. The platform and OBT are rebuilt and tested on both compilers",
+  "item": "f-sortedmap",
+  "at": "2026-12-30T21:39:52Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The implicit that each compiler resolved is now compared at every call, for the platform, the examples and OBT: 11,844 of 12,010 are the same",
   "item": "",
   "at": "2026-12-30T21:04:24Z"
  },
