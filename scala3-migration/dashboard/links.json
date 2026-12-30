@@ -164,6 +164,18 @@
 "target": "f-privclash"
 },
 {
+"source": "perf",
+"target": "f-speed"
+},
+{
+"source": "perf",
+"target": "f-loomspeed"
+},
+{
+"source": "perf",
+"target": "f-tuples"
+},
+{
 "source": "obt",
 "target": "f-obt"
 },
@@ -794,6 +806,22 @@
 {
 "source": "f-sig",
 "target": "w-sig"
+},
+{
+"source": "f-speed",
+"target": "r-speed"
+},
+{
+"source": "f-loomspeed",
+"target": "r-speed"
+},
+{
+"source": "f-loomspeed",
+"target": "w-bench"
+},
+{
+"source": "f-tuples",
+"target": "r-speed"
 },
 {
 "source": "f-obt",

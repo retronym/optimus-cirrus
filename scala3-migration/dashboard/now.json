@@ -1,86 +1,6 @@
 [
  {
   "kind": "step",
-  "step": "Entities inside classes",
-  "state": "Done",
-  "note": "59 of 59 results match",
-  "item": "nested",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Tweak handlers",
-  "state": "Done",
-  "note": "Types are checked too",
-  "item": "nested",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Example programs",
-  "state": "Done",
-  "note": "46 of 46 runs print the same",
-  "item": "examples",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Query.display",
-  "state": "Done",
-  "note": "Fixed, with 26 tests on both compilers",
-  "item": "f-display",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Macros in every module",
-  "state": "Done",
-  "note": "Both compilers build from their own sources",
-  "item": "w-macros",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Compile-time checks",
-  "state": "Done",
-  "note": "205 of 208 programs get the same result",
-  "item": "f-checks",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Entity metadata files",
-  "state": "Done",
-  "note": "The same on both compilers, with the 2.13 faults fixed",
-  "item": "f-meta213",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Projected queries and equality",
-  "state": "Done",
-  "note": "33 of 33 results match",
-  "item": "data",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Cross-version reflection",
-  "state": "Done",
-  "note": "In every module, and safe to use from several threads",
-  "item": "w-facade",
-  "at": ""
- },
- {
-  "kind": "step",
-  "step": "Fields in the DAL schema",
-  "state": "Done",
-  "note": "Pinned by a test on both compilers",
-  "item": "f-aliasannot",
-  "at": ""
- },
- {
-  "kind": "step",
   "step": "Type descriptors",
   "state": "Done",
   "note": "Storage no longer needs reflection. The schema's field lists still use it",
@@ -110,6 +30,38 @@
   "note": "Every probe passes with the changed plugin",
   "item": "obt",
   "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "OBT on the merged branch",
+  "state": "Done",
+  "note": "1,462 of 1,462 lines match",
+  "item": "obt",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Speed",
+  "state": "Done",
+  "note": "Scala 3 matches 2.13 on loom",
+  "item": "perf",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Handover",
+  "state": "Done",
+  "note": "What to do first in the monorepo",
+  "item": "tab:plan",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The spike's last three steps are done. OBT was rebuilt and tested on the current platform, with 1,462 of 1,462 recorded lines equal on both compilers. In the first benchmarks Scala 3 is as fast as 2.13 on loom for graph code. HANDOVER.md sums up the spike and lists the first month's work in the monorepo",
+  "item": "",
+  "at": "2026-12-30T13:13:25Z"
  },
  {
   "kind": "log",
@@ -198,13 +150,5 @@
   "note": "Fixed: on Scala 3 a type tag for an alias of an inherited type, such as Day.Day for Day.Value, had no reference to the enclosing object. Pickling by that name now reads back",
   "item": "",
   "at": "2026-12-29T02:38:38Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "DESCRIPTORS.md designs compile-time type descriptors for the five classes that reflect most. Writing it exposed a bug: on Scala 3, a pickler for an enumeration's alias can't read its values back",
-  "item": "",
-  "at": "2026-12-29T02:23:28Z"
  }
 ]

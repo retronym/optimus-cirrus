@@ -77,6 +77,13 @@
   "item": "obt"
  },
  {
+  "row": "Spike: can it work?",
+  "step": "Speed",
+  "state": "Done",
+  "note": "Scala 3 matches 2.13 on loom",
+  "item": "perf"
+ },
+ {
   "row": "Migration: the real work",
   "step": "0. Drop 2.12",
   "state": "Done",

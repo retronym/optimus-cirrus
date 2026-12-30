@@ -100,7 +100,7 @@
   "factor": "Loom agent and OBT",
   "share": 3,
   "when": "With the Scala 3 build",
-  "basis": "The agent changes are done; OBT is not started",
+  "basis": "The agent changes are done. OBT runs on Scala 3, but can't build Scala 3 modules yet",
   "action": "Allowlist of modules"
  },
  {
@@ -116,7 +116,7 @@
   "factor": "Speed on loom and Scala 3",
   "share": 5,
   "when": "With the Scala 3 build",
-  "basis": "Not measured",
+  "basis": "In small benchmarks Scala 3 is within 6% of 2.13 on loom for graph code. Loom under real load is not measured",
   "action": "Benchmark the first real module"
  },
  {

@@ -1,6 +1,6 @@
 # Scala 3 migration: spike and plan
 
-Status: spike. Measurements were taken with Scala 2.13.18 and 3.9.0 on JDK 21; `probes/` reproduces them. Official guidance is from the [Scala 3 migration guide](https://docs.scala-lang.org/scala3/guides/migration/).
+Status: spike, finished. [HANDOVER.md](HANDOVER.md) sums it up and lists the first steps in the monorepo. Measurements were taken with Scala 2.13.18 and 3.9.0 on JDK 21; `probes/` reproduces them. Official guidance is from the [Scala 3 migration guide](https://docs.scala-lang.org/scala3/guides/migration/).
 
 ## Constraint
 
@@ -226,6 +226,10 @@ A query macro keeps the compiled function and also builds a tree of `RelationEle
 - An app that is the companion of its arguments class does not compile while `OptimusApp` has an implicit `manifest` member. It no longer has one.
 
 Not shown: `reactive` is missing from the export, so the talk runs on a small stand-in. The Optconf and PGO tools need input files and are only compiled.
+
+### Scala 3 is about as fast as 2.13 in loom mode
+
+`probes/perf` times the same cases built by 2.13 with state machines, by 2.13 in loom mode, and by Scala 3. For code that uses the graph, Scala 3 is within 6% of 2.13 in loom mode. Loom is over 100 times faster than state machines for plain `@async` calls, twice as fast for a sequential fold, 18% slower for deep recursion through new nodes, and 10% slower when waiting for batched requests. Code that builds many small tuples is 23% slower on 3.9.0, which boxes their elements; [scala/scala3 PR 27927](https://github.com/scala/scala3/pull/27927) fixes that and is unreleased. [HANDOVER.md](HANDOVER.md) has the numbers and their limits.
 
 ### Some code compiles and behaves differently
 

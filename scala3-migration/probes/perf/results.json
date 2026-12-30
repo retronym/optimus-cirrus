@@ -1,0 +1,236 @@
+[
+ {
+  "case": "asyncCalls",
+  "threads": 1,
+  "states": 235.3,
+  "loom": 2.1,
+  "scala3": 2.1,
+  "loom_vs_states": 0.01,
+  "scala3_vs_loom": 0.99,
+  "rounds": 3,
+  "loom_range": [
+   0.01,
+   0.01
+  ],
+  "scala3_range": [
+   0.99,
+   0.99
+  ]
+ },
+ {
+  "case": "cacheHits",
+  "threads": 1,
+  "states": 46.1,
+  "loom": 36.1,
+  "scala3": 38.1,
+  "loom_vs_states": 0.78,
+  "scala3_vs_loom": 1.06,
+  "rounds": 3,
+  "loom_range": [
+   0.75,
+   0.8
+  ],
+  "scala3_range": [
+   1.02,
+   1.1
+  ]
+ },
+ {
+  "case": "cachedPaths",
+  "threads": 1,
+  "states": 775.9,
+  "loom": 911.9,
+  "scala3": 876.6,
+  "loom_vs_states": 1.18,
+  "scala3_vs_loom": 0.96,
+  "rounds": 3,
+  "loom_range": [
+   1.11,
+   1.24
+  ],
+  "scala3_range": [
+   0.93,
+   0.98
+  ]
+ },
+ {
+  "case": "machineSpeed",
+  "threads": 1,
+  "states": 21.4,
+  "loom": 21.1,
+  "scala3": 21.1,
+  "loom_vs_states": 0.98,
+  "scala3_vs_loom": 1.0,
+  "rounds": 3,
+  "loom_range": [
+   0.96,
+   1.0
+  ],
+  "scala3_range": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "case": "machineSpeed",
+  "threads": 8,
+  "states": 21.1,
+  "loom": 21.0,
+  "scala3": 21.3,
+  "loom_vs_states": 1.0,
+  "scala3_vs_loom": 1.01,
+  "rounds": 3,
+  "loom_range": [
+   0.99,
+   1.0
+  ],
+  "scala3_range": [
+   1.0,
+   1.03
+  ]
+ },
+ {
+  "case": "noNodes",
+  "threads": 1,
+  "states": 44.4,
+  "loom": 43.8,
+  "scala3": 54.0,
+  "loom_vs_states": 0.99,
+  "scala3_vs_loom": 1.23,
+  "rounds": 3,
+  "loom_range": [
+   0.97,
+   1.0
+  ],
+  "scala3_range": [
+   1.23,
+   1.24
+  ]
+ },
+ {
+  "case": "parallelMap",
+  "threads": 1,
+  "states": 1720.3,
+  "loom": 1679.3,
+  "scala3": 1708.1,
+  "loom_vs_states": 0.98,
+  "scala3_vs_loom": 1.02,
+  "rounds": 3,
+  "loom_range": [
+   0.94,
+   1.02
+  ],
+  "scala3_range": [
+   0.99,
+   1.06
+  ]
+ },
+ {
+  "case": "parallelMap",
+  "threads": 8,
+  "states": 1150.8,
+  "loom": 1130.1,
+  "scala3": 1144.6,
+  "loom_vs_states": 0.98,
+  "scala3_vs_loom": 1.01,
+  "rounds": 3,
+  "loom_range": [
+   0.97,
+   1.0
+  ],
+  "scala3_range": [
+   1.01,
+   1.02
+  ]
+ },
+ {
+  "case": "parallelTree",
+  "threads": 1,
+  "states": 1170.2,
+  "loom": 1087.7,
+  "scala3": 1122.0,
+  "loom_vs_states": 0.93,
+  "scala3_vs_loom": 1.03,
+  "rounds": 3,
+  "loom_range": [
+   0.9,
+   0.97
+  ],
+  "scala3_range": [
+   0.98,
+   1.07
+  ]
+ },
+ {
+  "case": "parallelTree",
+  "threads": 8,
+  "states": 333.5,
+  "loom": 343.2,
+  "scala3": 362.6,
+  "loom_vs_states": 1.03,
+  "scala3_vs_loom": 1.06,
+  "rounds": 3,
+  "loom_range": [
+   1.01,
+   1.06
+  ],
+  "scala3_range": [
+   0.98,
+   1.1
+  ]
+ },
+ {
+  "case": "requests",
+  "threads": 8,
+  "states": 349.2,
+  "loom": 382.4,
+  "scala3": 378.9,
+  "loom_vs_states": 1.1,
+  "scala3_vs_loom": 0.99,
+  "rounds": 3,
+  "loom_range": [
+   1.07,
+   1.12
+  ],
+  "scala3_range": [
+   0.98,
+   1.02
+  ]
+ },
+ {
+  "case": "sequentialFold",
+  "threads": 1,
+  "states": 111.4,
+  "loom": 52.3,
+  "scala3": 49.4,
+  "loom_vs_states": 0.47,
+  "scala3_vs_loom": 0.95,
+  "rounds": 3,
+  "loom_range": [
+   0.47,
+   0.47
+  ],
+  "scala3_range": [
+   0.92,
+   0.99
+  ]
+ },
+ {
+  "case": "tweaks",
+  "threads": 1,
+  "states": 191.2,
+  "loom": 193.5,
+  "scala3": 192.3,
+  "loom_vs_states": 1.01,
+  "scala3_vs_loom": 0.99,
+  "rounds": 3,
+  "loom_range": [
+   0.99,
+   1.02
+  ],
+  "scala3_range": [
+   0.98,
+   1.02
+  ]
+ }
+]
