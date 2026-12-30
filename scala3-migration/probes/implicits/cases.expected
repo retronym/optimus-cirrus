@@ -1,0 +1,9 @@
+== -source:3.0-migration
+20 pairs, 18 the same, 1 instance, 1 types, 0 only 2.13, 0 only 3; 1 files, 0 in one dump only; 0 implicits in version-specific files left out
+instance | cases.scala:31 | implicitly | cases.Sink.any | cases.Sink.str
+types | cases.scala:34 | show | cases.Show.rows[String](cases.Row.row[String]) | cases.Show.rows[scala.Any](cases.Row.row[scala.Any])
+== -source:3.9
+20 pairs, 17 the same, 2 instance, 1 types, 0 only 2.13, 0 only 3; 1 files, 0 in one dump only; 0 implicits in version-specific files left out
+instance | cases.scala:31 | implicitly | cases.Sink.any | cases.Sink.str
+instance | cases.scala:32 | implicitly | outer | inner
+types | cases.scala:34 | show | cases.Show.rows[String](cases.Row.row[String]) | cases.Show.rows[scala.Any](cases.Row.row[scala.Any])

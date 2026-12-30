@@ -237,6 +237,7 @@ Not shown: `reactive` is missing from the export, so the talk runs on a small st
 
 - `List(i, d)` and `if (c) i else d` keep the `Int`, so `1.0` becomes `1` and a different overload can be chosen. `-Wnumeric-widen` reports each case.
 - A contravariant implicit resolves to the most specific instance instead of the most general. `-Xsource:3-cross` gives 2.13 the new behaviour. It does not cover the type that Scala 3 infers for such an implicit's own type parameter, which can become `Any`.
+- `sortedMap.apar.map(...)` builds a `HashMap` instead of a `TreeMap`. Scala 3 resolves to the implicit for all maps in `MapBuildFromImplicits`, not to the one for sorted maps. Moving the general one to a parent trait fixes it on both compilers; this is not applied yet.
 - Computed `serialVersionUID`s, and the field names in Java-serialized data. See below.
 - Names of lambdas and lazy val fields, and the order of declared fields.
 - An alias such as `type projected = _projected @getter` no longer puts its annotation on the getter. On Scala 3, `@getter` works only where it is written out, so reflection does not return the annotation. The Scala 3 plugin handles the aliases of Optimus; aliases in user code need the lint.
@@ -429,7 +430,9 @@ annotations, collections, scala_compat, core_macro, spray_json, utils, breadcrum
 
 ### 7. Prove equivalence: TODO
 
-- STARTED: diff which implicits each compiler used, and which calls became nodes, in each class. `probes/calls` does both for the platform and the examples, and lists the known differences. The monorepo is next.
+- STARTED: diff which implicit each compiler resolved at each call. `probes/implicits` reads Scala 3's from TASTy files and 2.13's from a compiler plugin. On the platform, the examples and the buildtool 11,843 of 12,010 have the same instance and type arguments, and it lists the rest. The monorepo is next.
+- Repeat that on the platform once it compiles with `-source:3.9`. At `-source:3.0-migration` an implicit in an inner scope does not take precedence yet, and there is no warning.
+- STARTED: diff which calls became nodes in each class. `probes/calls` does this for the platform and the examples.
 - Diff the relational trees that PriQL builds, on queries from the monorepo. `probes/priql3/run.sh` does this for 126.
 - DONE: serialization between the two builds, in `probes/exchange`.
 - Find every place in the monorepo that stores Java-serialized objects or sends them to a process that is deployed separately. Each must flip together, or change format.

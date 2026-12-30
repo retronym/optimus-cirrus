@@ -44,6 +44,22 @@
 "target": "f-privatefield"
 },
 {
+"source": "implicits",
+"target": "f-callsites"
+},
+{
+"source": "implicits",
+"target": "f-sortedmap"
+},
+{
+"source": "implicits",
+"target": "f-nestedimplicit"
+},
+{
+"source": "implicits",
+"target": "f-display"
+},
+{
 "source": "calls",
 "target": "f-callsites"
 },
@@ -713,6 +729,26 @@
 },
 {
 "source": "f-callsites",
+"target": "w-equiv"
+},
+{
+"source": "f-sortedmap",
+"target": "r-behaviour"
+},
+{
+"source": "f-sortedmap",
+"target": "w-lints"
+},
+{
+"source": "f-sortedmap",
+"target": "w-equiv"
+},
+{
+"source": "f-nestedimplicit",
+"target": "r-behaviour"
+},
+{
+"source": "f-nestedimplicit",
 "target": "w-equiv"
 },
 {

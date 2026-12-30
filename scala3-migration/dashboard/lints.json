@@ -15,6 +15,20 @@
  },
  {
   "kind": "Behaves differently",
+  "construct": "sortedMap.apar.map(...), and other uses of BuildFrom on a sorted map with optimus.scalacompat.collection",
+  "problem": "Scala 3 builds a HashMap, so the order is lost",
+  "found_by": "Not covered, by -Xsource:3-cross either. probes/implicits: 1 in OBT",
+  "fix": "Move buildFromMapOps to a parent trait of MapBuildFromImplicits"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "An implicit parameter or val inside the scope of another that also fits",
+  "problem": "-source:3.9 resolves to the inner one, 2.13 to the more specific one",
+  "found_by": "Not covered. No warning at -source:3.0-migration. probes/implicits: none in OBT; the platform isn't compiled at 3.9 yet",
+  "fix": "Pass the instance explicitly, or give both the same name"
+ },
+ {
+  "kind": "Behaves differently",
   "construct": "Serializable without @SerialVersionUID",
   "problem": "The computed ID differs, so the two builds can't read each other's data",
   "found_by": "New 20403: 1,160 hits. It also lists classes that are never serialized",

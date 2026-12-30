@@ -1,14 +1,6 @@
 [
  {
   "kind": "step",
-  "step": "Type descriptors",
-  "state": "Done",
-  "note": "Storage no longer needs reflection. The schema's field lists still use it",
-  "item": "w-descriptor",
-  "at": ""
- },
- {
-  "kind": "step",
   "step": "Port OBT",
   "state": "Done",
   "note": "463 of 463 recorded lines match",
@@ -54,6 +46,22 @@
   "note": "What to do first in the monorepo",
   "item": "tab:plan",
   "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Compare implicits",
+  "state": "Done",
+  "note": "11,843 of 12,010 the same",
+  "item": "f-callsites",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The implicit that each compiler resolved is now compared at every call, for the platform, the examples and OBT: 11,843 of 12,010 are the same. One of the others changes a result: mapping a sorted map with .apar returns an unordered map on Scala 3",
+  "item": "",
+  "at": "2026-12-30T21:04:24Z"
  },
  {
   "kind": "log",
