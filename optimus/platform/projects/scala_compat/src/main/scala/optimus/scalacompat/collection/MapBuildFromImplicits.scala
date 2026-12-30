@@ -24,7 +24,7 @@ trait MapBuildFromImplicitsLow {
 trait MapBuildFromImplicits extends MapBuildFromImplicitsLow {
   implicit def buildFromSortedMapOps[CC[X, Y] <: SortedMap[X, Y] with SortedMapOps[X, Y, CC, _], K0, V0, K: Ordering, V]
       : BuildFrom[CC[K0, V0], (K, V), CC[K, V]] = BuildFrom.buildFromSortedMapOps
-  implicit def buildFromMapOps[CC[X, Y] <: Map[X, Y] with collection.MapOps[X, Y, CC, _], K0, V0, K, V]
+  implicit def buildFromMapOps[CC[X, Y] <: collection.Map[X, Y] with collection.MapOps[X, Y, CC, _], K0, V0, K, V]
       : BuildFrom[CC[K0, V0], (K, V), CC[K, V]] =
     BuildFrom.buildFromMapOps
 
