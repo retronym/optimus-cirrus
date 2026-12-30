@@ -160,7 +160,7 @@
 .s3-notes .s3-num { align-self:start; margin-top:3px; }
 .s3-plan { border:1px dashed var(--color-fg-muted); border-radius:var(--cds-radius); padding:var(--cds-pad-md); align-self:start; }
 .s3-counttable td, .s3-counttable th { min-width:0; } .s3-counttable td:nth-child(6), .s3-counttable td:nth-child(8) { min-width:12em; }
-.s3-counttable .s3-n { text-align:right; font-variant-numeric:tabular-nums; }
+.s3-table .s3-n { text-align:right; font-variant-numeric:tabular-nums; }
 .s3-counttable tr:last-child td { font-weight:var(--cds-font-weight-medium); }
 @container (max-width:799px) { .s3-lr { grid-template-columns:minmax(0,1fr); } .s3-port > summary { grid-template-columns:16px minmax(0,1fr); } .s3-tags { grid-column:2; justify-content:flex-start; } }
 </style>
@@ -174,6 +174,27 @@
     <div data-draw="now" data-source="now"></div>
     <div data-draw="timeline" data-source="timeline"></div>
     <p class="s3-small">Solid green is done, pale green is started or prototyped. Orange is tested but needs fixes, dashed is in progress, and no fill is to do. Select a box for details.</p>
+  </section>
+  <section class="s3-card" id="resolved" data-embeddable>
+    <h2 class="s3-h">The types check the migration</h2>
+    <p class="s3-lede">Scala's static types mean that both compilers record exactly what each line of code calls. We can compare those records, even though the two compilers follow different typing rules. This finds code that compiles on both and does something else, before anything runs.</p>
+    <div class="s3-fork">
+      <div class="s3-part"><b>One source line</b><code class="s3-cmd">schedule(task, seconds * 1000)</code><span class="s3-small">schedule is overloaded, and seconds is an Int. Compiles on both, with no warning</span></div>
+      <div class="s3-forks">
+        <div class="s3-part"><b>2.13 resolved</b><code class="s3-cmd">Int.*(Long)</code><span class="s3-small">From a compiler plugin that runs after typer</span></div>
+        <div class="s3-part s3-is3"><b>Scala 3 resolved</b><code class="s3-cmd">Int.*(Int), then Int to Long</code><span class="s3-small">From the TASTy files that every Scala 3 build writes</span></div>
+      </div>
+    </div>
+    <div class="s3-scroll" tabindex="0" role="region" aria-label="Places compared"><table class="s3-table">
+      <thead><tr><th>Compared</th><th class="s3-n">Places</th><th class="s3-n">The same</th><th>What it found in this code</th></tr></thead>
+      <tbody>
+        <tr><td>Implicits and their type arguments</td><td class="s3-n">12,010</td><td class="s3-n">98.6%</td><td>A sorted map became a hash map when mapped with .apar. Fixed</td></tr>
+        <tr><td>Members and overloads</td><td class="s3-n">237,129</td><td class="s3-n">99.94%</td><td>Two calls use another factory method. 26 for comprehensions run in another order, on top of these pairs</td></tr>
+        <tr><td>Numbers and their conversions</td><td class="s3-n">39,168</td><td class="s3-n">99.98%</td><td>Two calculations are done in another type, and could overflow on one of the compilers</td></tr>
+      </tbody></table></div>
+    <p class="s3-muted">Only the sorted map changed a result here. The other kinds are harmless in this code, but in a codebase the size of the monorepo they may not be. No compiler warned about any of them except the factory method.</p>
+    <p class="s3-muted"><b>In the monorepo:</b> run it on each module when the module first compiles on Scala 3, and again when the module moves to -source:3.9. The differences are grouped by pattern, so people review each pattern once. After that, only new ones fail the check.</p>
+    <p class="s3-small">Covers the platform, the examples and OBT: probes/implicits, about a minute and a half. It does not compare inferred types, code inside macro expansions, or files that only one compiler sees. Other tests still have to cover those.</p>
   </section>
   <div class="s3-counts" data-draw="counts" data-source="items"></div>
   <nav class="s3-tabs" role="tablist" aria-label="Views">
@@ -295,6 +316,29 @@ mirror.classSymbol(c).toType
             <tbody data-draw="ports-macros-counts" data-source="ports"></tbody>
           </table></div>
           <div data-draw="ports-macros-pairs" data-source="ports"></div>
+        </div>
+        <div class="s3-card" id="whitebox" data-embeddable>
+          <h2 class="s3-h">Whitebox macros</h2>
+          <p class="s3-lede">A whitebox macro can return a more precise type than it declares. On Scala 3, a transparent inline method can too. This repo has 19, and eight need it.</p>
+          <div class="s3-scroll" tabindex="0" role="region" aria-label="Whitebox macros in this repo"><table class="s3-table">
+            <thead><tr><th>In this repo</th><th class="s3-n">Macros</th><th>Is whitebox needed?</th><th>On Scala 3</th></tr></thead>
+            <tbody>
+              <tr><td>Pivot tables</td><td class="s3-n">6</td><td>Yes, the result has the fields that a lambda names</td><td>transparent inline</td></tr>
+              <tr><td>Value sets</td><td class="s3-n">2</td><td>Yes, the result is a Seq of a type found by the macro</td><td>transparent inline</td></tr>
+              <tr><td>Implicit type and position information</td><td class="s3-n">3</td><td>No</td><td>inline</td></tr>
+              <tr><td>Strings and flags</td><td class="s3-n">7</td><td>No</td><td>inline, one of them transparent. One is not ported</td></tr>
+              <tr><td>Helper for other macros</td><td class="s3-n">1</td><td>Only for the macros that use it</td><td>Nothing, quotes do this</td></tr>
+            </tbody></table></div>
+          <div class="s3-scroll" tabindex="0" role="region" aria-label="Whitebox macros in libraries"><table class="s3-table">
+            <thead><tr><th>In libraries</th><th>Scala 2 examples</th><th>On Scala 3</th></tr></thead>
+            <tbody>
+              <tr><td>Compute a type from a case class</td><td>shapeless, circe's generic module</td><td>Mirror and derives. Direct use of shapeless has no form for both compilers; circe's own methods do</td></tr>
+              <tr><td>Derive a type class</td><td>Magnolia</td><td>inline given with Mirror</td></tr>
+              <tr><td>Calculate with literal types</td><td>shapeless, singleton-ops</td><td>scala.compiletime.ops</td></tr>
+              <tr><td>Keep facts about an expression in its type</td><td>Quill, Chimney</td><td>inline and transparent inline</td></tr>
+              <tr><td>Add members to a class</td><td>simulacrum, Monocle's @Lenses, data-class</td><td>No equivalent. Generate source, or use a compiler plugin</td></tr>
+            </tbody></table></div>
+          <p class="s3-small">This repo uses none of these libraries directly. The library rows are general knowledge, and nothing was ported to check them. WHITEBOX.md has more.</p>
         </div>
         <p class="s3-small">Line counts leave out blank lines and comments. They were made by a script from this branch, and each 2.13 line is counted once, under the part that uses it most. Definitions are defs, classes, traits and objects, including local ones. A part that runs still lacks what the last column lists, so its two line counts do not measure the same features. The kind of change is Claude's judgement, and an estimate wherever nothing is ported.</p>
       </section>

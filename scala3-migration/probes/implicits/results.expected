@@ -1,0 +1,15 @@
+2.13: TreeMap: k0 k1 k2 k3 k4 k5 k6 k7 k8
+2.13: no Ordering: Iterable of 9
+Scala 3: TreeMap: k0 k1 k2 k3 k4 k5 k6 k7 k8
+Scala 3: no Ordering: Map of 2
+2.13: overloads that take a Double here, 7 / 2: 3.5
+2.13: overloads that take a Long here, i * 2: 4294967294
+2.13: java.lang.Long, Int.MinValue - 1: 2147483647
+2.13: factory of a case class with a private constructor: All(List(1))
+2.13: bind1 bind2 body1 body2 
+Scala 3: overloads that take a Double here, 7 / 2: 3.0
+Scala 3: overloads that take a Long here, i * 2: -2
+Scala 3: java.lang.Long, Int.MinValue - 1: -2147483649
+Scala 3: factory of a case class with a private constructor: All(List(1))
+Scala 3: bind1 bind2 body1 body2 
+-source:3.9: bind1 body1 bind2 body2 

@@ -5,8 +5,11 @@ import scala.tools.nsc.{Global, Phase}
 import scala.tools.nsc.plugins.{Plugin, PluginComponent}
 
 /**
- * Writes every implicit that 2.13 inserted, right after typer, in the same format as TastyImplicits does for Scala 3:
- * file, line, start, end, arg|conv, called method, implicits, implicits with type arguments.
+ * Writes what 2.13 resolved, right after typer, in the same format as TastyImplicits does for Scala 3: file, line, start, end, kind, name, value, detail.
+ *   arg, conv   implicit arguments and conversions: called method, implicits, implicits with type arguments
+ *   call        a member that the source refers to: name, the class that first declares it, that class with the erased parameter types
+ *   num         a numeric widening: the two types
+ *   lit         a literal: its type, after any conversion
  */
 class ImplicitDump(val global: Global) extends Plugin {
   import global._
@@ -87,14 +90,94 @@ class ImplicitDump(val global: Global) extends Plugin {
     case o                            => o.getClass.getSimpleName
   }
 
+  // The declaration that a member overrides first, so that a receiver of another static type gives the same result.
+  private val roots = perRunCaches.newMap[Symbol, (String, String)]()
+  private def erasedName(t: Type): String = t match {
+    case TypeRef(_, definitions.ByNameParamClass, _)               => "scala.Function0"
+    case TypeRef(_, definitions.RepeatedParamClass, _)             => "scala.collection.immutable.Seq"
+    case TypeRef(_, definitions.JavaRepeatedParamClass, List(a))   => erasedName(a) + "[]"
+    case _ => erasure.scalaErasure(t) match {
+      case TypeRef(_, definitions.ArrayClass, List(a)) => erasedName(a) + "[]"
+      case e                                           => full(e.typeSymbol)
+    }
+  }
+  // Scala 3 refers to the field of a constructor parameter in the arguments of the parent class too
+  private def isClassParam(s: Symbol) = s.isParameter && s.owner.isPrimaryConstructor
+  private def member(s: Symbol): (String, String) = if (isClassParam(s)) { val id = full(s.owner.owner) + "." + memberName(s); (id, id) } else roots.getOrElseUpdate(s, {
+    val r = if (s.isConstructor) s else s.allOverriddenSymbols.filterNot(o => s.owner.isModuleClass && o.owner.fullName.startsWith("scala.Function")).lastOption.getOrElse(s)
+    val id = full(r.owner) + "." + memberName(r)
+    def params(s: Symbol) = if (s.isMethod && !s.isAccessor) s.info.paramss.flatten.map(p => erasedName(p.info)).mkString("(", ", ", ")") else ""
+    (id, id + params(r) + "\t" + (s :: s.allOverriddenSymbols).map(o => full(o.owner)).mkString(" ") + params(s))
+  })
+  private def memberName(s: Symbol) = if (s.isConstructor) "new " + s.owner.name.decoded else s.name.decoded.trim.stripSuffix("_=")
+  private def isMember(s: Symbol) = s != null && s != NoSymbol && s.isTerm && !s.isOverloaded && !s.isModule && !s.hasPackageFlag && (s.owner.isClass || isClassParam(s)) && !s.name.containsName("$default$")
+  private val conversions = Set("toByte", "toShort", "toChar", "toInt", "toLong", "toFloat", "toDouble")
+  private object Widened {
+    def unapply(t: Tree): Option[(Tree, String)] = t match {
+      case Select(q, n) if conversions(n.toString) && q.tpe != null && definitions.isNumericValueType(q.tpe.widen) && t.pos.isDefined && q.pos.isDefined && t.pos.end == q.pos.end =>
+        Some((q, full(q.tpe.widen.dealias.typeSymbol) + " -> " + full(t.tpe.finalResultType.typeSymbol)))
+      case _ => None
+    }
+  }
+
   private def posOf(t: Tree): Position = t match { case Expanded(e) => posOf(e); case _ => t.pos }
 
   private class Dump(out: PrintWriter) extends Traverser {
     // A tree without a range is a copy that the compiler made: a default argument is also in the getters of apply and copy.
     private def event(pos: Position, start: Int, end: Int, kind: String, name: String, value: Boolean => String): Unit =
       if (pos.isRange || name.startsWith("new ") && pos.isDefined) out.println(List(pos.source.file.path, pos.source.offsetToLine(end) + 1, start, end, kind, name, value(false), value(true)).mkString("\t"))
+    private var calls = true
+    private var assigning = false // in x += 1 or x(i) += 1, whose reads and operator have no range
+    private def assign(on: Boolean)(op: => Unit): Unit = { val saved = assigning; assigning = on; op; assigning = saved }
+    private val seen = collection.mutable.HashSet[String]()
+    private def write(pos: Position, start: Int, end: Int, kind: String, name: String, value: String, detail: String): Unit = {
+      // The body of a partial function is there twice
+      val l = List(pos.source.file.path, pos.source.offsetToLine(end) + 1, start, end, kind, name, value, detail).mkString("\t")
+      if (seen.add(l)) out.println(l)
+    }
+    private def call(s: Symbol, pos: Position, end: Int): Unit = if (calls && isMember(s)) { val (id, sig) = member(s); write(pos, 0, end, "call", memberName(s), id, sig) }
+    // for { x <- xs; y = e } is xs.map { x => val y = e; (x, y) } first
+    private object Binding {
+      def unapply(t: Tree): Option[Tree] = t match {
+        case Apply(f, List(Function(List(_), b))) if t.symbol != null && t.symbol.name.string_==("map") && binds(b) && f.pos.isDefined => Some(treeInfo.dissectApplied(f).core).collect { case Select(q, _) if q.pos.isRange => q }
+        case Apply(f: Apply, _) => unapply(f)
+        case _ => None
+      }
+    }
+    private def binds(t: Tree): Boolean = t match {
+      case Block(_ :+ (_: ValDef), Apply(tuple, _ :: _ :: _)) => definitions.isTupleSymbol(tuple.symbol.owner.companionClass)
+      case Match(_, List(c)) => binds(c.body)
+      case _ => false
+    }
+    private val bindings = collection.mutable.HashSet[Position]()
     override def traverse(t: Tree): Unit = t match {
+      case Binding(q) if bindings.add(q.pos) => write(q.pos, 0, q.pos.end, "bind", "", "", ""); traverse(t)
       case Expanded(e) => traverse(e)
+      case Widened(q, types) =>
+        if (q.pos.isRange) write(q.pos, q.pos.start, q.pos.end, "num", "", types, types)
+        traverse(q)
+      case UnApply(f, as) =>
+        if (t.pos.isRange) call(treeInfo.dissectApplied(f).callee.symbol, t.pos, t.pos.end)
+        val saved = calls; calls = false; traverse(f); calls = saved
+        as.foreach(traverse)
+      case Apply(tt: TypeTree, as) => // a pattern of a case class, for which Scala 3 calls unapply
+        if (t.pos.isRange && calls) { val c = full(t.tpe.typeSymbol); write(t.pos, 0, t.pos.end, "call", "unapply", c + ".unapply", c + ".unapply(" + erasedName(t.tpe) + ")") }
+        as.foreach(traverse)
+      case Apply(f @ Select(q, n), as) if n.endsWith("_$eq") || n.string_==("update") =>
+        traverse(f); assign(true)(as.foreach(traverse))
+      case Assign(l, r) => traverse(l); assign(true)(traverse(r))
+      case d: DefDef if d.symbol != null && d.symbol.isSynthetic => // hashCode and the like of a case class
+        val saved = calls; calls = false; super.traverse(t); calls = saved
+      case _: Function | _: DefTree => assign(false)(super.traverse(t))
+      case Literal(c) =>
+        if (t.pos.isRange && c.tag != UnitTag && c.tag != ClazzTag) { val n = full(c.tpe.widen.typeSymbol); write(t.pos, t.pos.start, t.pos.end, "lit", "", n, n) }
+      case Select(_: Super, _) if t.symbol != null && t.symbol.isConstructor =>
+        if (t.pos.isDefined) call(t.symbol, t.pos, t.pos.end)
+      case r: RefTree if !r.isType =>
+        // applyOrElse passes on to its default
+        if (r.pos.isRange && !(r.pos.isTransparent && r.symbol.name.decoded == "apply")) call(r.symbol, r.pos, r.pos.end)
+        else if (assigning && r.pos.isDefined && !r.pos.isRange) call(r.symbol, r.pos, r.pos.point)
+        super.traverse(t)
       case a: ApplyToImplicitArgs =>
         val p = posOf(a.fun)
         event(p, 0, if (p.isRange) p.end else if (p.isDefined) p.point else 0, "arg", callee(a.fun), ty => a.args.map(render(_, ty)).mkString("; "))

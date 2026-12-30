@@ -1,9 +1,30 @@
 == -source:3.0-migration
-20 pairs, 18 the same, 1 instance, 1 types, 0 only 2.13, 0 only 3; 1 files, 0 in one dump only; 0 implicits in version-specific files left out
-instance | cases.scala:31 | implicitly | cases.Sink.any | cases.Sink.str
-types | cases.scala:34 | show | cases.Show.rows[String](cases.Row.row[String]) | cases.Show.rows[scala.Any](cases.Row.row[scala.Any])
+implicits: 29 pairs, 26 the same, 2 instance, 1 types; members: 152 pairs, 149 the same, 1 only 3, 3 overload; numbers: 50 pairs, 48 the same, 5 widening; 3 files, 0 in one dump only; 0 events in version-specific files left out; 23 by design: a parent class without arguments; 2 by design: a copy of a call on the same line, from desugaring; 2 by design: a parent class that 2.13 adds; 3 by design: a constant that 2.13 computes in typer
+instance	SortedMaps.scala:15	map	optimus.scalacompat.collection.MapBuildFromImplicitsLow.buildFromMapOpsToIterable	optimus.scalacompat.collection.MapBuildFromImplicits.buildFromMapOps
+instance	cases.scala:31	implicitly	cases.Sink.any	cases.Sink.str
+only 3	Results.scala:18	unapply		scala.Tuple2.unapply
+overload	Results.scala:13	*	scala.Int.*(scala.Long)	scala.Int.*(scala.Int)
+overload	Results.scala:15	-	scala.Int.-(scala.Int)	scala.Int.-(scala.Long)
+overload	cases.scala:52	over	cases.Differ2.over(scala.Double)	cases.Differ2.over(Object)
+types	cases.scala:34	show	cases.Show.rows[String](cases.Row.row[String])	cases.Show.rows[scala.Any](cases.Row.row[scala.Any])
+widening	Results.scala:13	conversion	scala.Long	scala.Int
+widening	Results.scala:15	conversion	scala.Int	scala.Long
+widening	cases.scala:50	conversion	scala.Int -> scala.Double	
+widening	cases.scala:51	conversion	scala.Int -> scala.Double	
+widening	cases.scala:52	conversion	scala.Int -> scala.Double	
 == -source:3.9
-20 pairs, 17 the same, 2 instance, 1 types, 0 only 2.13, 0 only 3; 1 files, 0 in one dump only; 0 implicits in version-specific files left out
-instance | cases.scala:31 | implicitly | cases.Sink.any | cases.Sink.str
-instance | cases.scala:32 | implicitly | outer | inner
-types | cases.scala:34 | show | cases.Show.rows[String](cases.Row.row[String]) | cases.Show.rows[scala.Any](cases.Row.row[scala.Any])
+implicits: 29 pairs, 25 the same, 3 instance, 1 types; members: 148 pairs, 144 the same, 1 order, 4 overload; numbers: 50 pairs, 48 the same, 5 widening; 3 files, 0 in one dump only; 0 events in version-specific files left out; 4 by design: a filter for a pattern in a for comprehension that always matches; 23 by design: a parent class without arguments; 2 by design: a copy of a call on the same line, from desugaring; 2 by design: a parent class that 2.13 adds; 1 by design: the calls that a for comprehension with x = e is written as; 3 by design: a constant that 2.13 computes in typer
+instance	SortedMaps.scala:15	map	optimus.scalacompat.collection.MapBuildFromImplicitsLow.buildFromMapOpsToIterable	optimus.scalacompat.collection.MapBuildFromImplicits.buildFromMapOps
+instance	cases.scala:31	implicitly	cases.Sink.any	cases.Sink.str
+instance	cases.scala:32	implicitly	outer	inner
+order	Results.scala:18	for		
+overload	Results.scala:13	*	scala.Int.*(scala.Long)	scala.Int.*(scala.Int)
+overload	Results.scala:15	-	scala.Int.-(scala.Int)	scala.Int.-(scala.Long)
+overload	Results.scala:17	apply	All.apply(scala.collection.immutable.List)	All.apply(scala.collection.immutable.Seq)
+overload	cases.scala:52	over	cases.Differ2.over(scala.Double)	cases.Differ2.over(Object)
+types	cases.scala:34	show	cases.Show.rows[String](cases.Row.row[String])	cases.Show.rows[scala.Any](cases.Row.row[scala.Any])
+widening	Results.scala:13	conversion	scala.Long	scala.Int
+widening	Results.scala:15	conversion	scala.Int	scala.Long
+widening	cases.scala:50	conversion	scala.Int -> scala.Double	
+widening	cases.scala:51	conversion	scala.Int -> scala.Double	
+widening	cases.scala:52	conversion	scala.Int -> scala.Double	

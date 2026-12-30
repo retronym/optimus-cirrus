@@ -60,6 +60,18 @@
 "target": "f-display"
 },
 {
+"source": "implicits",
+"target": "f-arithmetic"
+},
+{
+"source": "implicits",
+"target": "f-fororder"
+},
+{
+"source": "implicits",
+"target": "f-privateapply"
+},
+{
 "source": "calls",
 "target": "f-callsites"
 },
@@ -262,6 +274,10 @@
 {
 "source": "priql",
 "target": "f-rows"
+},
+{
+"source": "priql3",
+"target": "f-whitebox"
 },
 {
 "source": "priql3",
@@ -742,6 +758,46 @@
 {
 "source": "f-sortedmap",
 "target": "w-equiv"
+},
+{
+"source": "f-arithmetic",
+"target": "r-behaviour"
+},
+{
+"source": "f-arithmetic",
+"target": "w-lints"
+},
+{
+"source": "f-arithmetic",
+"target": "w-equiv"
+},
+{
+"source": "f-fororder",
+"target": "r-behaviour"
+},
+{
+"source": "f-fororder",
+"target": "w-lints"
+},
+{
+"source": "f-fororder",
+"target": "w-equiv"
+},
+{
+"source": "f-privateapply",
+"target": "r-behaviour"
+},
+{
+"source": "f-privateapply",
+"target": "w-lints"
+},
+{
+"source": "f-privateapply",
+"target": "w-equiv"
+},
+{
+"source": "f-whitebox",
+"target": "w-macros"
 },
 {
 "source": "f-nestedimplicit",

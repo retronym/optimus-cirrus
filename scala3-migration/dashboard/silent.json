@@ -117,5 +117,33 @@
   "on_3": "Returns a Map with one pair for each key",
   "catch": "probes/implicits, which compares the implicit resolved at each call",
   "fix": "Convert to the type you want before .apar, or define an Ordering"
+ },
+ {
+  "difference": "Arithmetic passed to an overloaded method whose overloads all take a Double or Long there",
+  "on_213": "at(\"\", 7 / 2) passes 3.5",
+  "on_3": "It passes 3.0: the division is done in Int. A product can overflow",
+  "catch": "probes/implicits, which compares what each compiler resolved",
+  "fix": "Convert an operand: 7 / 2.0"
+ },
+ {
+  "difference": "Int arithmetic where a java.lang.Long is expected",
+  "on_213": "Calculated in Int, so Int.MinValue - 1 is 2147483647",
+  "on_3": "Calculated in Long, so it is -2147483649",
+  "catch": "probes/implicits, which compares what each compiler resolved",
+  "fix": "Convert an operand: n - 1L"
+ },
+ {
+  "difference": "A for with x = e, where e or the body has side effects",
+  "on_213": "e is computed for every element, then the body runs for each",
+  "on_3": "From -source:3.9, the body runs right after e for each element",
+  "catch": "probes/implicits, which compares what each compiler resolved",
+  "fix": "Write out map and foreach where the order matters"
+ },
+ {
+  "difference": "Call to the companion of a case class with a private constructor, when the companion has another apply that fits",
+  "on_213": "Calls the generated apply",
+  "on_3": "From -source:3.9 the generated apply is private, so the other one is called",
+  "catch": "probes/implicits, which compares what each compiler resolved. -Xsource:3 warns too",
+  "fix": "Give the factory method another name"
  }
 ]

@@ -33,3 +33,22 @@ object Differ {
   def show[T](t: T)(implicit s: Show[T]) = s
   def rows(xs: List[String]) = show(xs)                  // Row[String], Row[Any]
 }
+object Same2 {
+  var v = 1
+  def assign() = { v = 2; v += 1; this.v = 3 }
+  def fors(xs: List[(Int, Int)], ys: List[Int]) = for { (a, b) <- xs; c = a + b; if c > 1; y <- ys } yield c + y
+  def partial: PartialFunction[Any, Int] = { case Some(x: Int) if x.toString.length > 1 => x + 1 }
+  def list(xs: List[Int]) = xs match { case a :: b :: _ => a :: xs; case List(a) => List(a); case _ => Nil }
+  def text(a: Int) = s"a$a" + a + new String("b").length
+  def constant = 1 + 2
+  def widened(i: Int, l: Long): Double = { val a: Long = i; val b: Double = 1; math.max(i, l) + a * i + b }
+  def literals = List(1, 2.5)
+  def explicitly(i: Int) = i.toLong
+}
+object Differ2 {
+  def over(x: Double) = "double"; def over(x: Any) = "any"
+  def branch(c: Boolean, i: Int, d: Double) = if (c) i else d         // Double on 2.13. Scala 3 keeps the Int
+  def elements(i: Int, d: Double) = List(i, d)
+  def overloaded(c: Boolean, i: Int, d: Double) = { val x = if (c) i else d; over(x) }
+  def default(o: Option[Double]) = o.getOrElse(0)
+}

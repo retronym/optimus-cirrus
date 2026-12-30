@@ -10,7 +10,7 @@ import tastyquery.SourcePosition
 import tastyquery.jdk.ClasspathLoaders
 import scala.util.control.NonFatal
 
-/** TastyImplicits <class path> <output>=<directory>...: writes every implicit that Scala 3 inserted in the classes of
+/** TastyImplicits <class path> <output>=<directory>...: writes the implicits, member references and numeric widenings in the classes of
  *  each directory, read from their TASTy files. The format is that of ImplicitDump. */
 object TastyImplicits:
   def main(args: Array[String]): Unit =
@@ -26,7 +26,7 @@ object TastyImplicits:
       val syms = ctx.findSymbolsByClasspathEntry(entries(paths.indexOf(dir))).toList
       for s <- syms; t <- s.tree do dump.traverse(t)
       out.close()
-      println(s"${dir.getFileName}: ${syms.size} symbols, ${dump.events} implicits, ${dump.failures.size} unreadable")
+      println(s"${dir.getFileName}: ${syms.size} symbols, ${dump.events} events, ${dump.failures.size} unreadable")
       dump.failures.groupBy(identity).toList.sortBy(-_._2.size).take(5).foreach((m, x) => println(s"  ${x.size} $m"))
 
 class Dump(out: PrintWriter)(using Context) extends TreeTraverser:
@@ -93,6 +93,33 @@ class Dump(out: PrintWriter)(using Context) extends TreeTraverser:
     case r: TermReferenceTree => clean(r.symbol.name.toString)
     case o => o.getClass.getSimpleName
 
+  // The declaration that a member overrides first, as in ImplicitDump
+  private val roots = scala.collection.mutable.HashMap[TermSymbol, (String, String)]()
+  private def member(s: TermSymbol): (String, String) = roots.getOrElseUpdate(s, {
+    val r = if s.name == tastyquery.Names.nme.Constructor then s else s.allOverriddenSymbols.toList.filterNot(o => s.owner.asClass.isModuleClass && o.owner.displayFullName.startsWith("scala.Function")).lastOption.map(_.asTerm).getOrElse(s)
+    val id = className(r.owner) + "." + memberName(r)
+    def params(s: TermSymbol) = if s.isMethod && !s.isSetter then s.signature.paramsSig.collect { case tastyquery.Signatures.ParamSig.Term(n) => clean(n.toString) }.mkString("(", ", ", ")") else ""
+    (id, id + params(r) + "\t" + (s :: s.allOverriddenSymbols.toList).map(o => className(o.owner)).mkString(" ") + params(s))
+  })
+  // Without the methods that a local class is in, as 2.13 writes it
+  private def className(s: Symbol): String =
+    val c = Iterator.iterate(s)(_.owner).takeWhile(_ != null).toList
+    if c.forall(o => o.isClass || o.isPackage) then clean(s.displayFullName) else (c.filter(_.isClass).reverse match { case cs => (cs.head.owner match { case p if p != null && p.isPackage => clean(p.displayFullName) + "."; case _ => "" }) + cs.map(x => clean(x.name.toString)).mkString(".") })
+  private def memberName(s: TermSymbol) = if s.name == tastyquery.Names.nme.Constructor then "new " + clean(s.owner.name.toString) else s.name.toString.stripSuffix("_=")
+  private def isMember(s: Symbol) = s.isTerm && s.owner != null && s.owner.isClass && !s.asTerm.isModuleVal && !s.isPackage && !s.name.toString.contains("$default$")
+  private def rightAssociative(s: Select) = try s.symbol.name.toString.endsWith(":") catch { case NonFatal(e) => false }
+  private val seen = scala.collection.mutable.HashSet[String]()
+  private var calls = true
+  private def once(p: SourcePosition, start: Int, kind: String, name: String, value: String, detail: String): Unit =
+    if !inserted(p) && inlinedIn.forall(_ == p.sourceFile.path) then
+      val l = List(p.sourceFile.path, p.endLine + 1, start, p.endOffset, kind, name, value, detail).mkString("\t")
+      if seen.add(l) then { events += 1; out.println(l) }
+  private def call(t: Tree, p: SourcePosition): Unit =
+    try core(t) match
+      case r: TermReferenceTree if calls && isMember(r.symbol) => val (id, sig) = member(r.symbol.asTerm); once(p, 0, "call", memberName(r.symbol.asTerm), id, if r.symbol.asTerm.isParamAccessor then sig + " param" else sig)
+      case _ =>
+    catch case NonFatal(e) => failed(e)
+
   private def widen(t: TermTree): Option[TypeOrMethodic] = t.tpe match
     case r: TermRef           => Some(r.underlyingOrMethodic)
     case o: TypeOrMethodic    => Some(o)
@@ -107,8 +134,46 @@ class Dump(out: PrintWriter)(using Context) extends TreeTraverser:
       events += 1
       out.println(List(p.sourceFile.path, line + 1, start, end, kind, name, value(false), value(true)).mkString("\t"))
 
+  // for { x <- xs; y = e } is xs.map { x => val y = e; (x, y) } first, below -source:3.9
+  private object Binding:
+    def unapply(t: Tree): Option[Tree] = t match
+      case Apply(f, List(l)) => (core(f), lambda(l)) match
+        case (Select(q, n), Some(b)) if n.toString.startsWith("map") && !inserted(q.pos) && binds(b) => Some(q)
+        case _ => None
+      case _ => None
+    private def binds(t: TermTree): Boolean = t match
+      case Block(vs, r) if vs.nonEmpty && vs.last.isInstanceOf[ValDef] => r match { case Apply(tuple, _ :: _ :: _) => isTuple(tuple); case Typed(Apply(tuple, _ :: _ :: _), _) => isTuple(tuple); case _ => false }
+      case Block(Nil, e) => binds(e)
+      case Match(_, List(c)) => binds(c.body)
+      case _ => false
+    private def isTuple(t: TermTree) = core(t) match { case Select(q: TermReferenceTree, _) => q.toString.contains("Tuple"); case _ => false }
+    private def lambda(t: TermTree): Option[TermTree] = t match
+      case Block(List(d: DefDef), _: Lambda) => d.rhs
+      case Block(Nil, e) => lambda(e)
+      case Typed(e, _) => lambda(e)
+      case _ => None
+  private val bindings = scala.collection.mutable.HashSet[(String, Int)]()
   override def traverse(t: Tree): Unit = t match
+    case Apply(f, List(a)) if (try core(f) match { case r: TermReferenceTree => widening(r.symbol) && inserted(r.pos) && r.symbol.name.toString.contains("2"); case _ => false } catch case NonFatal(e) => { failed(e); false }) =>
+      val types = "scala." + core(f).asInstanceOf[TermReferenceTree].symbol.name.toString.split("2").map(_.capitalize).mkString(" -> scala.")
+      once(a.pos, a.pos.startOffset, "num", "", types, types)
+      traverse(a)
+    case u: Unapply =>
+      call(u.fun, u.pos)
+      val saved = calls; calls = false; traverse(u.fun); calls = saved
+      u.patterns.foreach(traverse)
+    case Literal(c) =>
+      val n = c.value match
+        case null => "scala.Null"
+        case _: String => "java.lang.String"
+        case v: (Boolean | Byte | Short | Char | Int | Long | Float | Double) => "scala." + (v: Any).getClass.getSimpleName.replace("Integer", "Int").replace("Character", "Char")
+        case _ => ""
+      if n.nonEmpty then once(t.pos, t.pos.startOffset, "lit", "", n, n)
+    case Binding(q) if bindings.add((q.pos.sourceFile.path, q.pos.endOffset)) => once(q.pos, 0, "bind", "", "", ""); traverse(t)
     case a @ Apply(f, args) =>
+      core(f) match // x :: xs has no position of its own for the method
+        case s: Select if inserted(s.pos) && rightAssociative(s) => call(f, if inserted(a.pos) then s.qualifier.pos else a.pos)
+        case _ =>
       val kind =
         try
           val m = widen(f).collect { case m: MethodType => m }
@@ -130,4 +195,5 @@ class Dump(out: PrintWriter)(using Context) extends TreeTraverser:
       super.traverse(i)
       inlinedIn = saved
     case _: TypeTree => ()
+    case r: TermReferenceTree => call(r, r.pos); super.traverse(t)
     case _ => super.traverse(t)

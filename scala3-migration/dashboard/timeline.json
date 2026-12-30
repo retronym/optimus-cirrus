@@ -136,7 +136,7 @@
   "row": "Migration: the real work",
   "step": "7. Prove equivalence",
   "state": "Started",
-  "note": "Implicits, nodes, queries",
+  "note": "Resolved code, nodes, queries",
   "item": "w-equiv"
  },
  {
