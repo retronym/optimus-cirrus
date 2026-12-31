@@ -39,14 +39,14 @@ A new lint should start as a warning with a count per module, become an error fo
 | `for ((a: T, b) <- xs)` with a pattern that can fail | Error, or `MatchError` in one migration mode, where 2.13 skips | New 20402: 0 hits | Quick fix: write `case` in the generator, which both compilers accept |
 | Override of a node with no result type | The type, and the node's property info, come from the parent | `-Xsource:3-cross` | Quick fix writes the type; 121 hits |
 | Query lambda that is not reified | The filter runs on the client, with no error | Alarm 101002, shown with `-P:staging:debug:true` | Rewrite the query |
-| Varargs call without arguments, such as `f()` where `f(xs: String*)` | `xs` is `Nil` on 2.13 and an empty `ArraySeq` on Scala 3. They are equal, but print and serialize differently | New 20416: 10 hits in the buildtool, one of which changed a printed result | Pass a value such as `Nil` to another overload, or leave it if the argument is never printed or stored |
+| Varargs call without arguments, such as `f()` where `f(xs: String*)` | `xs` is `Nil` on 2.13 and an empty `ArraySeq` on Scala 3. They are equal, but print and serialize differently | New 20416: 10 hits in the buildtool, one of which changed a printed result | Pass a value such as `Nil` to another overload, use an existing empty value, or leave it if the argument is never printed or stored |
 | Companion of a value class with side effects, such as `val suffix = config.getString(...)` in `Host` | `Host("x")` is a plain `new` on 2.13. Scala 3 calls the companion, so its fields are initialised much earlier, and a failure there breaks code that never used them | Not covered; found by the DAL round trip. A lint can list value class companions with a `val` that isn't a constant | `lazy val` |
 
 ## Does not compile, or fails at startup
 
 | Construct | What goes wrong | Found on 2.13 by | Fix |
 |---|---|---|---|
-| `scala.reflect.runtime`, `TypeTag`, ToolBox | Crashes on the Scala 3.8+ library | New 20404: 178 hits in 23 files | Import `optimus.reflect` instead. For stored data a compile-time type descriptor, otherwise `ClassTag` or Java reflection where they are enough |
+| `scala.reflect.runtime`, `TypeTag`, ToolBox | Crashes on the Scala 3.8+ library | New 20404: 178 hits in 23 files | Import `optimus.reflect` instead, if the module can depend on it. For stored data a compile-time type descriptor, otherwise `ClassTag` or Java reflection where they are enough |
 | New macro definitions | Scala 2 macros can't be compiled by Scala 3 | New 20410: 120 definitions | Provide both versions |
 | Type inferred from branches such as `if (c) Tree.Empty else Tree.Node(l, r)`, then stored or sent by name | Scala 3 leaves `Product` and `Serializable` out of the inferred type, so its `TypeInfo` name changes | Not covered; found by the golden names | Write the type |
 | `A#Out`, where `A` is a type parameter or another abstract type | "Not a legal path", and only once every file type-checks. `-Xsource:3` gives no warning | New 20418: 41 hits in the buildtool, the lines rejected by Scala 3 | Make the projected type the type parameter: `def get[T](k: Key { type Out = T }): T` instead of `def get[K <: Key](k: K): K#Out` |
@@ -54,6 +54,7 @@ A new lint should start as a warning with a count per module, become an error fo
 | Structural call to a method with an array parameter | 3.9.0 crashes, with a `MatchError` on `JavaArrayType` (`probes/obt/repros`) | `-feature` lists structural calls | Java reflection |
 | `scala.compat.java8` | There is a Scala 3 build, but 2.13 already has everything in it | Not covered | `scala.jdk.OptionConverters` and lambdas, which need no library |
 | `import coursier._`, or any wildcard import of a library that has only a 2.13 build with macros | Scala 3 needs `scala-reflect` on the compile class path to read the signatures | Not covered | Add the jar for compiling only |
+| A lambda parameter with a type but no parentheses, such as `{ x: Int => ... }` | Syntax error | `-Xsource:3`: 7 hits in the buildtool | `{ (x: Int) => ... }` |
 | `do ... while` | Syntax error; `-Xsource:3` gives no warning | New 20414: 1 hit in the buildtool | `while` |
 | `x.toString()`, where the class declares `toString` without `()` and has overloads | Scala 3 applies the `()` to an overload | New 20415: 1 hit in the buildtool. It also reports overloaded methods declared with `()`, which are fine | Leave out the `()` |
 | `new { val p = 1 }` with members used later | The inferred type loses the members | `-Xsource:3`: 1 hit | Named class or explicit refinement |
@@ -68,7 +69,7 @@ A new lint should start as a warning with a count per module, become an error fo
 | `forSome` | Error | New 20409: 2 hits | Wildcard types |
 | `val (a: T, b) = x` where the pattern can fail | Error if `T` is narrower than the value's type | `-Xlint:valpattern`: 69 in `priql` | Match explicitly. A cast differs: it lets `null` through, where the pattern throws |
 | Value class that extends `Comparable` directly | 3.9 rejects it: a compiler bug, only for `Comparable`. The compiler treats it as allowed for value classes, then its class file's own signature overrides that | New 20412. Three found by compiling | `Ordered`, or a universal trait that extends `Comparable` |
-| Case class with a private constructor | `apply` and `copy` become private too at `-source:3.9`. If the companion has another `apply` that fits, calls compile and use that one: 2 in OBT | `-Xsource:3` | A factory method in the companion |
+| Case class with a private constructor | `apply` and `copy` become private too at `-source:3.9`. If the companion has another `apply` that fits, calls compile and use that one: 2 in OBT | `-Xsource:3` | Where the class is `private[pkg]`, the same modifier on the constructor. Otherwise a factory method in the companion |
 | Implicit with an inferred result type | Not found, or a cyclic reference. Caused nearly all of `spray_json`'s 100 errors | `-Xsource:3` | Write the type |
 | Argument passed explicitly to a context bound | Error for library methods built by Scala 3 | Not covered | Leave it out, or make the instance a local implicit |
 | `(x: @unchecked) match { case i: Array[Int] => new C(i): C[T] }` | Matching an array type tells Scala 3 nothing about `T` | Not covered; one place in `priql` | Name the type argument and cast |

@@ -59,6 +59,14 @@
   "kind": "log",
   "step": "",
   "state": "",
+  "note": "The end of this page now proposes how agents could port the monorepo module by module, with the compilers and recorded results as judges. The driver and the agent instructions are in the repository, and two agents used them to port two modules of OBT, with 999 of 999 recorded lines the same on both compilers",
+  "item": "",
+  "at": "2026-12-31T12:45:58Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
   "note": "The comparison of the two compilers now also covers overloads, number conversions and for comprehensions: 288,003 of 288,307 pairs are the same",
   "item": "",
   "at": "2026-12-30T23:32:22Z"
@@ -142,13 +150,5 @@
   "note": "Custom pickling no longer depends on which use of a class comes first: fields always get it, and keys that are not a single property never do. OBT's core, format and runconf now give identical results on both compilers",
   "item": "",
   "at": "2026-12-29T05:07:02Z"
- },
- {
-  "kind": "log",
-  "step": "",
-  "state": "",
-  "note": "A macro on both compilers now writes the type descriptor where code names a type. Collections, enumerations and dates pickle without loading any reflection library. It also turned up an old bug, where custom pickling depended on which use of a class came first",
-  "item": "",
-  "at": "2026-12-29T04:45:56Z"
  }
 ]

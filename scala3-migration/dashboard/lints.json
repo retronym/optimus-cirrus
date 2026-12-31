@@ -214,7 +214,7 @@
   "construct": "Case class with a private constructor",
   "problem": "apply and copy become private too at -source:3.9. If the companion has another apply that fits, calls compile and use that one: 2 in OBT",
   "found_by": "-Xsource:3",
-  "fix": "A factory method in the companion"
+  "fix": "The same private[pkg] on the constructor as on the class, or a factory method in the companion"
  },
  {
   "kind": "Won't compile or start",
@@ -404,6 +404,13 @@
   "problem": "Syntax error",
   "found_by": "New 20417: 4 hits in OBT. -Xsource:3 gives no warning",
   "fix": "Call with a dot"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "A lambda parameter with a type but no parentheses",
+  "problem": "Syntax error",
+  "found_by": "-Xsource:3: 7 hits in OBT",
+  "fix": "{ (x: Int) => ... }"
  },
  {
   "kind": "Won't compile or start",

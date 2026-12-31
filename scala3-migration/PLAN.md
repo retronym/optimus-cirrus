@@ -309,6 +309,8 @@ A projected query on a field inside an embeddable, such as `_.home.city.name`, t
 
 ## Phases
 
+[LOOP.md](LOOP.md) proposes how agents could run phases 1, 6 and 7 over the monorepo. DONE: the driver, its guard and the agent instructions, tried on two modules of the buildtool. TODO: a module with entities and queries, and a run in which the driver starts the agents itself.
+
 ### 0. Drop 2.12: DONE here
 
 Frees the version folders and the `@staged` machinery for 2.13 and 3.

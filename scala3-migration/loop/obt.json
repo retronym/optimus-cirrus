@@ -1,0 +1,22 @@
+{
+ "base": "loop-trial",
+ "attempts": 4,
+ "parallel": 3,
+ "open_reviews": 10,
+ "same_cause": 3,
+ "error": "[Ee]rror|Exception|[a-z]Failure",
+ "protected": ["*/src/test/*", "scala3-migration/*", ".claude/*", "*.obt"],
+ "gate_paths": ["scala3-migration/probes/obt"],
+ "stages": [
+  {"name": "pin", "gates": ["bash $LOOP_HERE/obt-gate.sh pin"]},
+  {"name": "lint", "gates": ["bash $LOOP_HERE/obt-gate.sh lint"]},
+  {"name": "compile", "order": "deps", "gates": ["bash $LOOP_HERE/obt-gate.sh compile"]},
+  {"name": "compare", "order": "deps", "gates": ["bash $LOOP_HERE/obt-gate.sh compare"]}
+ ],
+ "worker": "claude -p \"/scala3-port-module $LOOP_TASK\" --permission-mode acceptEdits --allowedTools 'Bash(git *)' --max-budget-usd 5",
+ "modules": {
+  "core": {"paths": ["optimus/buildtool/projects/core"]},
+  "format": {"paths": ["optimus/buildtool/projects/format"], "deps": ["core"]},
+  "runconf": {"paths": ["optimus/buildtool/projects/runconf"], "deps": ["core"]}
+ }
+}

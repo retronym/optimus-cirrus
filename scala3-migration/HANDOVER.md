@@ -79,6 +79,8 @@ All of this happens on 2.13 and is worth having even if the migration stops ther
 4. **Try one real module.** Choose one with entities, queries and a macro of its own, turn on `-Xsource:3-cross`, and record what changes in behaviour as well as what fails to compile.
 5. **Try loom mode under load.** The Scala 3 build has no state machines, so loom has to be acceptable on 2.13 first. This needs no Scala 3 at all.
 
+[LOOP.md](LOOP.md) proposes how to do the rest at scale, with agents making the edits and the compilers judging them.
+
 Stop and reconsider if the count finds many user-written macros or an essential library with no Scala 3 build, if loom mode is unacceptable under load, or if the incremental compilation fixes don't reach a release.
 
 ## What to take from this branch
