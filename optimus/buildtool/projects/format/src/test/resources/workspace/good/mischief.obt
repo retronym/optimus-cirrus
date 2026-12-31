@@ -1,0 +1,3 @@
+active = true
+mischief { scope = acme.libs.core.main, invalidateOnly = ["Foo.*"], extraScalacArgs = ["-Vprint"], extraScalacMessages = [ { msg = hello, severity = WARNING, file = "A.scala", line = 3 }, {} ] }
+freezer { save = false, compile = ["acme.web", "", "acme.libs.core.test"] }

@@ -1,0 +1,2 @@
+mischief { scope = short, speed = 1 }
+freezer { active = maybe }
