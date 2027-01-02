@@ -201,6 +201,7 @@
     <p class="s3-muted">Only the sorted map changed a result here. The other kinds are harmless in this code, but in a codebase the size of the monorepo they may not be. No compiler warned about any of them except the factory method.</p>
     <p class="s3-muted"><b>In the monorepo:</b> run it on each module when the module first compiles on Scala 3, and again when the module moves to -source:3.9. The differences are grouped by pattern, so people review each pattern once. After that, only new ones fail the check.</p>
     <p class="s3-small">Covers the platform, the examples and OBT: probes/implicits, about a minute and a half. It does not compare inferred types, code inside macro expansions, or files that only one compiler sees. Other tests still have to cover those.</p>
+    <p>The same comparison is now an open-source tool, <a href="https://github.com/retronym/scala-migration-assistant" target="_blank" rel="noopener">scala-migration-assistant</a>. It was run on 31 open-source projects, among them Spark, Play and the standard library. Two findings change a result. <a href="https://retronym.github.io/scala-migration-assistant/" target="_blank" rel="noopener">Read the reports</a>.</p>
   </section>
   <div class="s3-counts" data-draw="counts" data-source="items"></div>
   <nav class="s3-tabs" role="tablist" aria-label="Views">
