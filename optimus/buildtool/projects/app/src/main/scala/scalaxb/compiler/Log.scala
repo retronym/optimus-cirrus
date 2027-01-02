@@ -45,7 +45,7 @@ final case class Log(logger: Logger) {
     if (args.toSeq.isEmpty) logger.info(message)
     else
       try {
-        logger.info(message format (args.toSeq: _*))
+        logger.info(message.format(args.toSeq: _*))
       } catch {
         case _: Throwable => logger.info(message)
       }
@@ -55,7 +55,7 @@ final case class Log(logger: Logger) {
     if (args.toSeq.isEmpty) logger.debug(message)
     else
       try {
-        logger.debug(message format (args.toSeq: _*))
+        logger.debug(message.format(args.toSeq: _*))
       } catch {
         case _: Throwable => logger.debug(message)
       }
@@ -65,7 +65,7 @@ final case class Log(logger: Logger) {
     if (args.toSeq.isEmpty) logger.warn(message)
     else
       try {
-        logger.warn(message format (args.toSeq: _*))
+        logger.warn(message.format(args.toSeq: _*))
       } catch {
         case _: Throwable => logger.warn(message)
       }
@@ -75,7 +75,7 @@ final case class Log(logger: Logger) {
     if (args.toSeq.isEmpty) logger.error(message)
     else
       try {
-        logger.error(message format (args.toSeq: _*))
+        logger.error(message.format(args.toSeq: _*))
       } catch {
         case _: Throwable => logger.error(message)
       }

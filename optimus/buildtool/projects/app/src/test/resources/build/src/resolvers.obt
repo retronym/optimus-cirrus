@@ -1,0 +1,2 @@
+central { name = central, root = "https://repo.invalid/maven2", poms = [""], artifacts = [""] }
+maven-resolvers = [ ${central} ]

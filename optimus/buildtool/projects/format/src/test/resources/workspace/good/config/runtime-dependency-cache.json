@@ -1,0 +1,2 @@
+{ "runtime-dependency-cache-path": "/cache", "cache-prefix": "p", "base-artifact-path": "a/b",
+  "cached-releases-revisions": [ { "path": "x/y.jar", "release-revision": "b" } ] }

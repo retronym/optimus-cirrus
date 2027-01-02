@@ -1,0 +1,4 @@
+main { compile.customScopes { includes = ["("], excludes = [3] } }
+none.runtime.customScopes {}
+py.python { libs = [missing, 3], type = conda, variant = "2.7", speed = 1 }
+interop.interop { jvm-module = nope }

@@ -19,6 +19,7 @@ import com.github.plokhotnyuk.jsoniter_scala.macros.JsonCodecMaker
 import optimus.buildtool.artifacts.CachedArtifactType
 import optimus.buildtool.artifacts.CompilerMessagesArtifact
 import optimus.buildtool.artifacts.IncrementalArtifact
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.artifacts.Severity.Warning
 import optimus.buildtool.cache.ArtifactStoreBase
 import optimus.buildtool.cache.CacheMode
@@ -274,8 +275,9 @@ object DHTStore extends Log {
     }
   }
 
-  @async override protected[buildtool] def write[A <: CachedArtifactType](
-      tpe: A)(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: A#A): A#A = {
+  @async override protected[buildtool] def write[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T])(
+      id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: T): T = {
     artifact match {
       case _ if !cacheMode.canWrite                       => // don't write if we're not configured to
       case cma: CompilerMessagesArtifact if cma.hasErrors => // don't write failure artifacts, may be non-rt failure
@@ -291,20 +293,20 @@ object DHTStore extends Log {
     artifact
   }
 
-  @async override def get[A <: CachedArtifactType](
+  @async override def get[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHash: String,
-      tpe: A,
-      discriminator: Option[String]): Option[A#A] = {
+      tpe: CachedArtifactType.Of[T],
+      discriminator: Option[String]): Option[T] = {
     val key = ArtifactKey(id, fingerprintHash, tpe, discriminator, artifactVersion)
     val storedAsset = cachedGet(key, pathBuilder.outputPathFor(id, fingerprintHash, tpe, discriminator))
     tpe.fromRemoteAsset(storedAsset, id, key.toString, stat)
   }
 
-  @async override def check[A <: CachedArtifactType](
+  @async override def check[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHashes: Set[String],
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]): Set[String] = {
     AdvancedUtils.timed {
       ObtTrace.traceTask(id, KeyQuery(clusterType, ArtifactCacheTraceType(tpe)), failureSeverity = Warning) {

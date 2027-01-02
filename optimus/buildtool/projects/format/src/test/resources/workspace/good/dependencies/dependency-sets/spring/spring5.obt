@@ -1,0 +1,3 @@
+jvm-dependencies {
+  spring-core { noAfs = true, maven."org.springframework".spring-core.version = "5.3" }
+}

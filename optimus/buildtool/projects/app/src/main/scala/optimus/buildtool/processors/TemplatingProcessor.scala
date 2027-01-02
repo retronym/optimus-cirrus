@@ -25,7 +25,7 @@ import optimus.buildtool.utils.HashedContent
 import optimus.platform._
 import optimus.platform.util.Log
 
-import scala.reflect.internal.util.ScalaClassLoader.URLClassLoader
+import java.net.URLClassLoader
 import scala.util.control.NonFatal
 
 @entity trait TemplatingProcessor extends ScopeProcessor {
@@ -79,7 +79,7 @@ import scala.util.control.NonFatal
       pathingArtifact: PathingArtifact,
       dependencyArtifacts: Seq[Artifact]): Either[CompilationMessage, (RelativePath, String)] = {
     val in = inputs()
-    val classLoader = new URLClassLoader(Seq(pathingArtifact.path.toUri.toURL), null)
+    val classLoader = new URLClassLoader(Array(pathingArtifact.path.toUri.toURL), null)
     try {
       val objects = loadAndInitializeClasses(in.objectsContent.map(_._2), classLoader)
       val templateWithHeaderAndFooter = (in.templateHeaderContent ++ in.templateContent ++ in.templateFooterContent)

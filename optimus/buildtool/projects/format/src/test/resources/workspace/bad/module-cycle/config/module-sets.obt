@@ -1,0 +1,4 @@
+module-sets {
+  base { public.acme.libs { core { owner = a, group = b }, util { owner = a, group = b } }, can-depend-on = ["other"] }
+  other { can-depend-on = ["base"] }
+}

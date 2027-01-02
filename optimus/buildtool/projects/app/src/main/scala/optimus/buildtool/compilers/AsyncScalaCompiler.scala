@@ -225,7 +225,7 @@ import scala.util.control.NonFatal
     var signaturesComplete = false
 
     val cancelScope = EvaluationContext.cancelScope
-    val listener = { _: CancellationScope =>
+    val listener = { (_: CancellationScope) =>
       compiler.cancel()
     }
     cancelScope.addListener(listener)
@@ -240,7 +240,7 @@ import scala.util.control.NonFatal
           // This callback will be triggered when SignatureArtifacts are available. If the compilation fails before
           // they are available we'll get completed by the generateClasses node instead (probably with error
           // CompilationMessages or a throwable of some kind) - see ClassNodeToSignatureNode
-          Some { result: Try[SignatureCompilerOutput] =>
+          Some { (result: Try[SignatureCompilerOutput]) =>
             // once signatures are available, we record the remaining scalac time as Scalac
             val endTime = patch.MilliInstant.now()
             if (!signaturesComplete) {

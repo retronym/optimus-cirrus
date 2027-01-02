@@ -15,6 +15,7 @@ import msjava.slf4jutils.scalalog.getLogger
 import optimus.platform.OptimusApp
 import optimus.platform.entersGraph
 
+import java.lang.reflect.InvocationTargetException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
@@ -32,12 +33,15 @@ object OpenApiSpecBuilder extends OptimusApp[OpenApiSpecBuilderCmdLine] {
   // This corresponds to the surface we need from OptimusRestApp
   // in order to invoke the app, get the spec, and shut it down cleanly
   // changes here should be reflected in OptimusRestApp and vice-versa.
-  // We use this type to cast the reflected object into a fake type
   // (n.b. we can't cast it to the real type due to classloading across jars)
-  // and then invoke what we need without further reflective calls to the methods
-  type ReflectedApp = {
-    def invokeAndGetPort(args: Array[String]): Int
-    def maybeShutdown(): Unit
+  final class ReflectedApp(app: Any) {
+    private def call(name: String, parameters: Class[_]*)(args: Any*): Any =
+      try app.getClass.getMethod(name, parameters: _*).invoke(app, args.map(_.asInstanceOf[AnyRef]): _*)
+      catch { case e: InvocationTargetException => throw e.getCause }
+
+    def invokeAndGetPort(args: Array[String]): Int =
+      call("invokeAndGetPort", classOf[Array[String]])(args).asInstanceOf[Int]
+    def maybeShutdown(): Unit = call("maybeShutdown")()
   }
 
   def getRestApp(fqn: String): ReflectedApp = {
@@ -47,7 +51,7 @@ object OpenApiSpecBuilder extends OptimusApp[OpenApiSpecBuilderCmdLine] {
     val constructor = clazz.getDeclaredConstructors.headOption.getOrElse(
       throw new IllegalStateException(s"No constructor found for $objectFqn!"))
     constructor.setAccessible(true)
-    constructor.newInstance().asInstanceOf[ReflectedApp]
+    new ReflectedApp(constructor.newInstance())
   }
 
   private val specArgs = Array("--env", "none", "--port", "0", "--disableCrumbs")

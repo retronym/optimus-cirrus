@@ -1,0 +1,5 @@
+rules = [
+  { key = no-println, title = "No println", description = "Use a logger", severity-level = error, filter = core-scala, new = true, upToLine = 10
+    patterns = [ { pattern = "println\\(", message = "Found it" }, { pattern = "// ok", exclude = true } ] }
+  { key = tabs, title = Tabs, description = "No tabs", severity-level = warning, file-patterns = [".*\\.java"], patterns = [ { pattern = "\\t" } ] }
+]

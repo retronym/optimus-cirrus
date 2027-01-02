@@ -49,7 +49,7 @@ final case class WarningsConfiguration(
   import WarningsConfiguration._
   import WarningOverride._
 
-  def fingerprint: Seq[String] = Seq(asJson.toString())
+  def fingerprint: Seq[String] = Seq(asJson.compactPrint)
 
   // sorted and distinct-ed for fingerprinting
   private def overridesStrings = allOverrides.map(_.original).distinct.sorted

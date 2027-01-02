@@ -41,6 +41,7 @@ import scala.collection.immutable.IndexedSeq
 ) extends PartialScopedCompilation {
 
   override type ArtifactTypeBound = AT
+  override type ArtifactBound = optimus.buildtool.artifacts.Artifact
 
   @node protected def containsRelevantSources: Boolean = runtimeArtifacts.nonEmpty
   @node protected def upstreamArtifacts: IndexedSeq[Artifact] =

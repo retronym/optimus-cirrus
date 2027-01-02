@@ -1,0 +1,18 @@
+applications {
+  NoMain { javaOpts = ["-Da=b"] }
+  WrongTypes { mainClass = [a, b], javaOpts = "-ea", env = 3, launcher = rocket, allowDTC = maybe }
+  Typo { mainClas = acme.A, mainClass = acme.A, enviroment { a = b } }
+  TestOnly { mainClass = acme.A, package = p, maxParallelForks = 2 }
+  Orphan { mainClass = acme.A, parents = [Nobody, NoMain] }
+  LoopA { mainClass = acme.A, parents = [LoopB] }
+  LoopB { mainClass = acme.A, parents = [LoopA] }
+  "Odd name" { mainClass = acme.A }
+  BadSuite { mainClass = acme.A, suites { x { includes = 1 } } }
+}
+tests {
+  Both { package = p, mainClass = acme.A, method = m }
+  BadPct { jacoco { minCoveragePct = 101 } }
+  BadPct2 { jacoco { minCoveragePct = lots, unknown = 1 } }
+  BadForks { maxParallelForks = "many", forkEvery = 1.5 }
+}
+templates { T { nonsense = 1 } }

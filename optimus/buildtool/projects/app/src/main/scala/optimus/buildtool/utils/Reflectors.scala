@@ -28,9 +28,9 @@ object Reflectors {
   import java.util.function.Function
 
   /**
-   * Instantiate a `BiConsumer[A,B]` from an implementation `what`.
+   * Instantiate a `BiConsumer[A,B]` from the class called `what`, which only has to exist on `classpath`.
    */
-  def biConsumer[T, U](what: Class[_ <: BiConsumer[T, U]], classpath: Seq[URL]): BiConsumer[T, U] = {
+  def biConsumer[T, U](what: String, classpath: Seq[URL]): BiConsumer[T, U] = {
     new UnsafeReflectingFactory(what, classpath).construct().asInstanceOf[BiConsumer[T, U]]
   }
 
@@ -38,7 +38,7 @@ object Reflectors {
    * Instantiate a `Function[A,B]` from an implementation `what`.
    */
   def function[T, R](what: Class[_ <: Function[T, R]], classpath: Seq[URL]): Function[T, R] = {
-    new UnsafeReflectingFactory(what, classpath).construct().asInstanceOf[Function[T, R]]
+    new UnsafeReflectingFactory(what.getName, classpath).construct().asInstanceOf[Function[T, R]]
   }
 }
 
@@ -48,7 +48,7 @@ object Reflectors {
  * This is useful when we want to use some code in OBT without having to make it an OBT dependency and thus dependent on
  * the OBT release cycle.
  */
-private class UnsafeReflectingFactory(what: Class[_], classpath: Seq[URL]) {
+private class UnsafeReflectingFactory(what: String, classpath: Seq[URL]) {
   import UnsafeReflectingFactory._
 
   /**
@@ -58,12 +58,12 @@ private class UnsafeReflectingFactory(what: Class[_], classpath: Seq[URL]) {
    *
    * This isn't very safe! You should if possible use the safer stuff in [[Reflectors]].
    */
-  def construct(args: ({ type pair[A] = (Class[_ <: A], A) })#pair[_]*): Any = {
+  def construct(args: (Class[_], Any)*): Any = {
     val (argsT, argsV) = args.map { case (t, v) =>
       t.asInstanceOf[Class[AnyRef]] -> v.asInstanceOf[AnyRef]
     }.unzip
     val loader = createIsolatedClassloader(classpath, what)
-    val targetClass = loader.loadClass(what.getName)
+    val targetClass = loader.loadClass(what)
     targetClass.getDeclaredConstructor(argsT: _*).newInstance(argsV: _*)
   }
 }
@@ -75,14 +75,14 @@ private object UnsafeReflectingFactory {
   // reason I cannot cajole the JVM into reliably cleaning up the associated metaspace usage.
   // This cache really should only have one element anyways, possibly 2 if you are switching
   // between two scala versions.
-  private val classloaderCache: LoadingCache[(Seq[URL], Class[_]), URLClassLoader] = Caffeine
+  private val classloaderCache: LoadingCache[(Seq[URL], String), URLClassLoader] = Caffeine
     .newBuilder()
     .build(key => createIsolatedClassloaderSync(key._1, key._2))
 
-  private def createIsolatedClassloader(classpath: Seq[URL], compiler: Class[_]): ClassLoader =
+  private def createIsolatedClassloader(classpath: Seq[URL], compiler: String): ClassLoader =
     classloaderCache.get((classpath, compiler))
 
-  private def createIsolatedClassloaderSync(classpathUrls: Seq[URL], compiler: Class[_]): URLClassLoader = {
+  private def createIsolatedClassloaderSync(classpathUrls: Seq[URL], compiler: String): URLClassLoader = {
     // inconveniently the overload of loadClass which takes the resolve parameter is protected on ClassLoader,
     // so we have to do a little dance here to expose it, so that we can call it below.
     class ExposedClassLoader(parent: ClassLoader) extends ClassLoader(parent) {

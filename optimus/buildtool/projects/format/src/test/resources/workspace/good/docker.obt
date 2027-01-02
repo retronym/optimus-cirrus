@@ -1,0 +1,2 @@
+configuration { defaults { registry = "registry.example.com", baseImage = "base/java:21", imageSysName = java }, excludes = ["*.txt"] }
+images { server { scopes = [acme.web.server.main] } }

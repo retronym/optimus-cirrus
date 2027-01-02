@@ -22,7 +22,6 @@ import optimus.buildtool.trace.MessageTrace
 import optimus.buildtool.utils.Reflectors
 import optimus.buildtool.utils.StackUtils
 import optimus.buildtool.utils.Utils
-import optimus.tools.metadata.updater.JsonUpdaterReflectiveStub
 import sbt.internal.inc.javac.JavaNoPosition
 import sbt.internal.inc.javac.JavaProblem
 
@@ -32,6 +31,8 @@ import xsbti.Severity
 
 object IsolatedJsonUpdaterClient {
   private val log = msjava.slf4jutils.scalalog.getLogger(this)
+  // The entity plugin that OBT was built with may be for another version of Scala, and have no such class.
+  private val JsonUpdater = "optimus.tools.metadata.updater.JsonUpdaterReflectiveStub"
   private val PlatformEntityPluginScopeId = ScopeId("optimus", "platform", "entityplugin", "main")
 
   def convertToClassNames(classes: Seq[ClassInJarVirtualFile]): Seq[String] =
@@ -70,7 +71,7 @@ class IsolatedJsonUpdaterClient(reporter: Reporter, scopeId: ScopeId, traceType:
       val deletedClassNames = convertToClassNames(deletedClasses)
       try {
         Reflectors
-          .biConsumer(classOf[JsonUpdaterReflectiveStub], classpath)
+          .biConsumer[Path, Array[String]](JsonUpdater, classpath)
           .accept(outputJar.path, deletedClassNames.toArray)
       } catch {
         case NonFatal(exception) =>

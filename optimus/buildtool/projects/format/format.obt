@@ -40,6 +40,7 @@ test {
       ossscala.scalatestplus-junit-4-12
     ]
     modules = [
+      optimus.buildtool.core.test,
       optimus.stratosphere.bootstrap,
       optimus.stratosphere.common
     ]

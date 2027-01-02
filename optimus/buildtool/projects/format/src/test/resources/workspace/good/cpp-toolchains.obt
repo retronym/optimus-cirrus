@@ -1,0 +1,16 @@
+toolchains {
+  gcc {
+    type = gcc
+    compiler = "/tools/gcc"
+    compilerPath = ["/tools/bin"]
+    compilerFlags = [debug, calling-convention.c-decl, language-standard.cpp11]
+    symbols = [NDEBUG]
+    warningLevel = 3
+    includes = ["/tools/include"]
+    compilerArgs = ["-O2"]
+    linker = "/tools/ld"
+    linkerFlags = [non-incremental, optimizations.whole-program.incremental]
+    libPath = ["/tools/lib"]
+    linkerArgs = ["-z"]
+  }
+}

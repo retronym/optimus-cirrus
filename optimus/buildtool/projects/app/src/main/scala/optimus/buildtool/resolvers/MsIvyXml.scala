@@ -46,7 +46,8 @@ private[resolvers] object MsIvyXml {
         node.attribute("name").toOption.toSeq.map(_ -> node)
       }
       .map { case (name, node) =>
-        Configuration(name) -> (node.attribute("extends").toOption.toList.flatMap(_.split(',')).map(Configuration(_)))
+        Configuration(name) -> (node.attribute("extends").toOption.toList.flatMap(_.split(',').toSeq)
+          .map(Configuration(_)))
       }
       .toList
 
@@ -83,7 +84,7 @@ private[resolvers] object MsIvyXml {
           .flatMap { node0 =>
             val org = node0.attribute("org").toOption.getOrElse("*")
             val name = node0.attribute("module").toOption.orElse(node0.attribute("name").toOption).getOrElse("*")
-            val confs = node0.attribute("conf").toOption.filter(_.nonEmpty).fold(Seq("*"))(_.split(','))
+            val confs = node0.attribute("conf").toOption.filter(_.nonEmpty).fold(Seq("*"))(_.split(',').toSeq)
             confs.map(_ -> (Organization(org), ModuleName(name)))
           }
           .groupBy { case (conf, _) => conf }
@@ -137,7 +138,7 @@ private[resolvers] object MsIvyXml {
         val name = node.attribute("name").toOption.getOrElse("")
         val type0 = node.attribute("type").toOption.getOrElse("jar")
         val ext = node.attribute("ext").toOption.getOrElse(type0)
-        val confs = node.attribute("conf").toOption.fold(Seq("*"))(_.split(','))
+        val confs = node.attribute("conf").toOption.fold(Seq("*"))(_.split(',').toSeq)
         val classifier = node.attribute("classifier").toOption.getOrElse("")
         confs.map(_ -> Publication(name, Type(type0), Extension(ext), Classifier(classifier)))
       }

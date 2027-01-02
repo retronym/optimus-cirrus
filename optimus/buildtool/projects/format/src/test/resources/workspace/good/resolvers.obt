@@ -1,0 +1,5 @@
+local { name = local, root = "/repo", ivys = ["[organisation]/ivy.xml"], artifacts = ["[artifact].jar"] }
+central { name = central, root = "https://repo.example.com/maven", poms = ["[module].pom"], artifacts = ["[artifact].jar", "alt/[artifact].jar"] }
+ivy-resolvers = [ ${local} ]
+maven-resolvers = [ ${central} ]
+spare { name = spare, poms = ["[module].pom"], artifacts = ["[artifact].jar"] }

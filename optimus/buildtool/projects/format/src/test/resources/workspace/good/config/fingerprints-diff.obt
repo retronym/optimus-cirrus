@@ -1,0 +1,2 @@
+supportedExtensions = [scala, java], unsupportedFiles = [big]
+ignoredDiffs = [ { category = Scala, id = one } ]

@@ -1,0 +1,20 @@
+dependencies {
+  acme.legacy {
+    version = "1.0"
+    configuration = compile
+    transitive = false
+    force = true
+    containsMacros = true
+    resolvers = ["spare"]
+    excludes = [ { group = bad, name = worse }, { group = awful } ]
+    artifacts.legacy-api { type = jar, ext = jar }
+    variants.next { version = "2.0", reason = "Trying the next one" }
+  }
+  ossscala.scala { version = ${versions.scala}, scala = true }
+}
+excludes = [ { group = globally, name = excluded } ]
+nativeDependencies {
+  blas = ["/opt/blas/lib"]
+  mkl { paths = ["/opt/mkl/lib"], extraFiles = ["/opt/mkl/license.txt"] }
+}
+groups.both = ["ossscala.scala", "acme.legacy"]

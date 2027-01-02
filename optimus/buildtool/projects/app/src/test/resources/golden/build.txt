@@ -1,0 +1,463 @@
+clean configuration = WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+clean configuration = WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+clean configuration = WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+clean successful = true
+clean ran = acme.libs.app.main Scala
+clean ran = acme.libs.app.main Signatures
+clean ran = acme.libs.app.test Scala
+clean ran = acme.libs.app.test Signatures
+clean ran = acme.libs.base.main Java
+clean ran = acme.libs.base.main Scala
+clean ran = acme.libs.base.main Signatures
+clean message = .:config-messages WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+clean message = .:config-messages WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+clean message = .:config-messages WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+clean message = acme.libs.app.main:scala-messages WARNING acme/libs/app/src/main/scala/acme/Main.scala:[1:84]:[1:94] method unit in object Shape is deprecated (since 1): use Square
+clean message = acme.libs.app.test:scala-messages INFO acme/libs/app/src/:[0:0]:[0:0] ScopeLocator
+clean message = acme.libs.base.main:java-messages INFO Annotation processing is enabled because one or more processors were found\n  on the class path. A future release of javac may disable annotation processing\n  unless at least one processor is specified by name (-processor), or a search\n  path is specified (--processor-path, --processor-module-path), or annotation\n  processing is enabled explicitly (-proc:only, -proc:full).\n  Use -Xlint:-options to suppress this message.\n  Use -proc:none to disable annotation processing.
+clean message = acme.libs.base.main:scala-messages INFO acme/libs/base/src/:[0:0]:[0:0] ScopeLocator
+clean output = build_obt/1.66/compilation-fingerprint/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.fingerprint.zstd
+clean   line = [Source]acme/Main.scala@HASH935ac404118f6957de2fc5e1cb58c66796dca4bd12b6e9ca5dcda76bbfba1eb2
+clean   line = [Dependency]acme.libs.base.main:signatures@HASHae5f23690a19f06d15394cc2515caa229bb97bbf35f484de2ef213c85271ad65
+clean   line = [Dependency]org.scala-lang:scala-library:2.13.18:scala-library-2.13.18.jar@ASSUMED_IMMUTABLE
+clean   line = [Zinc:scala]HASHeebee88a07a9de4d9757b0cc55a53ac21870bb501138ef04c8b865f372132ce1@HASH947df78b1c2af679b84ae53a8b9cad95174fc788edc3fa08acb4e463def60a0a
+clean   line = [Zinc:scala]java.specification.version=21
+clean   line = [Zinc:scala]java.class.version=65.0
+clean   line = [Zinc:scala]scalaMajorVersion=2.13
+clean   line = [Zinc:java]HASHeebee88a07a9de4d9757b0cc55a53ac21870bb501138ef04c8b865f372132ce1@HASH947df78b1c2af679b84ae53a8b9cad95174fc788edc3fa08acb4e463def60a0a
+clean   line = [Zinc:java]java.specification.version=21
+clean   line = [Zinc:java]java.class.version=65.0
+clean   line = [Zinc:java]scalaMajorVersion=2.13
+clean   line = [MiscScalaParam]-deprecation
+clean   line = [ContainsMacros]false
+clean   line = [JavaRelease]21
+clean   line = [ScalaWarnings]{}
+clean   line = [MiscJavaParam]--release
+clean   line = [MiscJavaParam]21
+clean   line = [JavaWarnings]{}
+clean output = build_obt/1.66/compilation-fingerprint/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.fingerprint.zstd
+clean   line = [Source]acme/MainCheck.scala@HASH9f094cefc4769e5c2fa21cf74864c8b669c20580bf1649de13fe4040d9513c35
+clean   line = [Dependency]acme.libs.app.main:signatures@HASHea7e5e5a4acaaa311d01dcfaa816907c5984803381a62d0f11f3d9f68ae2bbc5
+clean   line = [Dependency]acme.libs.base.main:signatures@HASHae5f23690a19f06d15394cc2515caa229bb97bbf35f484de2ef213c85271ad65
+clean   line = [Dependency]org.scala-lang:scala-library:2.13.18:scala-library-2.13.18.jar@ASSUMED_IMMUTABLE
+clean   line = [Zinc:scala]HASHeebee88a07a9de4d9757b0cc55a53ac21870bb501138ef04c8b865f372132ce1@HASH947df78b1c2af679b84ae53a8b9cad95174fc788edc3fa08acb4e463def60a0a
+clean   line = [Zinc:scala]java.specification.version=21
+clean   line = [Zinc:scala]java.class.version=65.0
+clean   line = [Zinc:scala]scalaMajorVersion=2.13
+clean   line = [Zinc:java]HASHeebee88a07a9de4d9757b0cc55a53ac21870bb501138ef04c8b865f372132ce1@HASH947df78b1c2af679b84ae53a8b9cad95174fc788edc3fa08acb4e463def60a0a
+clean   line = [Zinc:java]java.specification.version=21
+clean   line = [Zinc:java]java.class.version=65.0
+clean   line = [Zinc:java]scalaMajorVersion=2.13
+clean   line = [MiscScalaParam]-deprecation
+clean   line = [ContainsMacros]false
+clean   line = [JavaRelease]21
+clean   line = [ScalaWarnings]{}
+clean   line = [MiscJavaParam]--release
+clean   line = [MiscJavaParam]21
+clean   line = [JavaWarnings]{}
+clean output = build_obt/1.66/compilation-fingerprint/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.fingerprint.zstd
+clean   line = [Source]acme/Shape.scala@HASH6142da4a47a402df9c8f5126524e1abdd505efdd3974ee47ce3ca84e64b506e0
+clean   line = [Source]acme/Units.java@HASHa23ab3fbbafd3a28c1070366e11ecf08805b2bf3fbca2d14b8222f9dc2996ca0
+clean   line = [Dependency]org.scala-lang:scala-library:2.13.18:scala-library-2.13.18.jar@ASSUMED_IMMUTABLE
+clean   line = [Zinc:scala]HASHeebee88a07a9de4d9757b0cc55a53ac21870bb501138ef04c8b865f372132ce1@HASH947df78b1c2af679b84ae53a8b9cad95174fc788edc3fa08acb4e463def60a0a
+clean   line = [Zinc:scala]java.specification.version=21
+clean   line = [Zinc:scala]java.class.version=65.0
+clean   line = [Zinc:scala]scalaMajorVersion=2.13
+clean   line = [Zinc:java]HASHeebee88a07a9de4d9757b0cc55a53ac21870bb501138ef04c8b865f372132ce1@HASH947df78b1c2af679b84ae53a8b9cad95174fc788edc3fa08acb4e463def60a0a
+clean   line = [Zinc:java]java.specification.version=21
+clean   line = [Zinc:java]java.class.version=65.0
+clean   line = [Zinc:java]scalaMajorVersion=2.13
+clean   line = [MiscScalaParam]-deprecation
+clean   line = [ContainsMacros]false
+clean   line = [JavaRelease]21
+clean   line = [ScalaWarnings]{}
+clean   line = [MiscJavaParam]--release
+clean   line = [MiscJavaParam]21
+clean   line = [JavaWarnings]{}
+clean output = build_obt/1.66/compile-only-resolution-fingerprint/acme.libs.app.main.HASH7ccbe17aa57a14c4c1e0aa5b22ba64d03cb196ff303f090559363d4ea7461616.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/compile-only-resolution-fingerprint/acme.libs.app.test.HASH7ccbe17aa57a14c4c1e0aa5b22ba64d03cb196ff303f090559363d4ea7461616.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/compile-only-resolution-fingerprint/acme.libs.base.main.HASH7ccbe17aa57a14c4c1e0aa5b22ba64d03cb196ff303f090559363d4ea7461616.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/compile-only-resolution/acme.libs.app.main.HASH7ccbe17aa57a14c4c1e0aa5b22ba64d03cb196ff303f090559363d4ea7461616.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"main"},"tpe":"compile-only-resolution"},"taskCategory":{"type":"CompileOnlyResolve"},"hasErrors":false}
+clean output = build_obt/1.66/compile-only-resolution/acme.libs.app.test.HASH7ccbe17aa57a14c4c1e0aa5b22ba64d03cb196ff303f090559363d4ea7461616.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"test"},"tpe":"compile-only-resolution"},"taskCategory":{"type":"CompileOnlyResolve"},"hasErrors":false}
+clean output = build_obt/1.66/compile-only-resolution/acme.libs.base.main.HASH7ccbe17aa57a14c4c1e0aa5b22ba64d03cb196ff303f090559363d4ea7461616.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"base","tpe":"main"},"tpe":"compile-only-resolution"},"taskCategory":{"type":"CompileOnlyResolve"},"hasErrors":false}
+clean output = build_obt/1.66/compile-resolution-fingerprint/acme.libs.app.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = requested-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/compile-resolution-fingerprint/acme.libs.app.test.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = requested-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/compile-resolution-fingerprint/acme.libs.base.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = requested-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/compile-resolution/acme.libs.app.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"main"},"tpe":"compile-resolution"},"resolvedArtifactsToDepInfos":[[{"type":"CachedExternalClassFileArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.jar","tpe":{"type":"ClassJar"},"isMaven":false},"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar","assumedImmutable":true,"containsPlugin":false,"containsAgent":false,"containsOrUsedByMacros":false,"isMaven":false},["org.scala-lang,,scala-library,,,,2.13.18,,false","org.scala-lang,,scala-library,,default,,2.13.18,,false"]]],"taskCategory":{"type":"CompileResolve"},"hasErrors":false,"resolvedMetadataArtifacts":[{"type":"CachedExternalMetadataArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.pom","tpe":{"type":"MetadataXml"},"isMaven":true},"isMaven":true,"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.pom"}]}
+clean output = build_obt/1.66/compile-resolution/acme.libs.app.test.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"test"},"tpe":"compile-resolution"},"resolvedArtifactsToDepInfos":[[{"type":"CachedExternalClassFileArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.jar","tpe":{"type":"ClassJar"},"isMaven":false},"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar","assumedImmutable":true,"containsPlugin":false,"containsAgent":false,"containsOrUsedByMacros":false,"isMaven":false},["org.scala-lang,,scala-library,,,,2.13.18,,false","org.scala-lang,,scala-library,,default,,2.13.18,,false"]]],"taskCategory":{"type":"CompileResolve"},"hasErrors":false,"resolvedMetadataArtifacts":[{"type":"CachedExternalMetadataArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.pom","tpe":{"type":"MetadataXml"},"isMaven":true},"isMaven":true,"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.pom"}]}
+clean output = build_obt/1.66/compile-resolution/acme.libs.base.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"base","tpe":"main"},"tpe":"compile-resolution"},"resolvedArtifactsToDepInfos":[[{"type":"CachedExternalClassFileArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.jar","tpe":{"type":"ClassJar"},"isMaven":false},"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar","assumedImmutable":true,"containsPlugin":false,"containsAgent":false,"containsOrUsedByMacros":false,"isMaven":false},["org.scala-lang,,scala-library,,,,2.13.18,,false","org.scala-lang,,scala-library,,default,,2.13.18,,false"]]],"taskCategory":{"type":"CompileResolve"},"hasErrors":false,"resolvedMetadataArtifacts":[{"type":"CachedExternalMetadataArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.pom","tpe":{"type":"MetadataXml"},"isMaven":true},"isMaven":true,"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.pom"}]}
+clean output = build_obt/1.66/java-analysis/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   entry = api_companions.bin
+clean   entry = inc_compile.bin
+clean output = build_obt/1.66/java-messages/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.mgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"base","tpe":"main"},"tpe":"java-messages"},"messages":[{"msg":"Annotation processing is enabled because one or more processors were found\n  on the class path. A future release of javac may disable annotation processing\n  unless at least one processor is specified by name (-processor), or a search\n  path is specified (--processor-path, --processor-module-path), or annotation\n  processing is enabled explicitly (-proc:only, -proc:full).\n  Use -Xlint:-options to suppress this message.\n  Use -proc:none to disable annotation processing.","severity":"INFO","originalSeverity":"INFO"}],"category":{"type":"Java"},"incremental":false,"hasErrors":false}
+clean output = build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   entry = META-INF/optimus/contentHash.sha256 d0b50ae548c2e468
+clean   entry = META-INF/optimus/entryHashes.sha256 d0d8c48e071f0670
+clean   entry = acme/Units.class 8eade5a5589ef9c0
+clean output = build_obt/1.66/locator/java-analysis/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.json
+clean   json = {"analysisType":"java-analysis","artifactHash":"HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33","timestamp":"TIME"}
+clean output = build_obt/1.66/locator/scala-analysis/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.json
+clean   json = {"analysisType":"scala-analysis","artifactHash":"HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f","timestamp":"TIME"}
+clean output = build_obt/1.66/locator/scala-analysis/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.json
+clean   json = {"analysisType":"scala-analysis","artifactHash":"HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690","timestamp":"TIME"}
+clean output = build_obt/1.66/locator/scala-analysis/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.json
+clean   json = {"analysisType":"scala-analysis","artifactHash":"HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33","timestamp":"TIME"}
+clean output = build_obt/1.66/pathing-fingerprint/acme.libs.app.main.HASH.fingerprint.zstd
+clean   line = [Main]Class-Path=file:///WORKSPACE/build_obt/1.66/scala/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar file:///WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/depcopy/https/repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar
+clean   line = [Main]MS-class-jar=/WORKSPACE/build_obt/1.66/scala/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar
+clean   line = [Main]MS-cpp-fallback=false
+clean   line = [Main]MS-external-jni-path=
+clean   line = [Main]MS-extra-files=
+clean   line = [Main]MS-java-agent-path=
+clean   line = [Main]MS-jni-fallback-path=
+clean   line = [Main]MS-jni-scopes=
+clean   line = [Main]MS-module-loads=
+clean   line = [Main]MS-native-library-path=
+clean   line = [Main]MS-packaged-electron=
+clean   line = [Main]MS-packaged-jni-libraries=
+clean   line = [Main]MS-packaged-preload-debug-libraries=
+clean   line = [Main]MS-packaged-preload-release-libraries=
+clean   line = [Main]MS-preload-debug-fallback-path=
+clean   line = [Main]MS-preload-debug-scopes=
+clean   line = [Main]MS-preload-path=
+clean   line = [Main]MS-preload-release-fallback-path=
+clean   line = [Main]MS-preload-release-scopes=
+clean   line = [Main]Manifest-Version=1.0
+clean output = build_obt/1.66/pathing-fingerprint/acme.libs.app.test.HASH.fingerprint.zstd
+clean   line = [Main]Class-Path=file:///WORKSPACE/build_obt/1.66/scala/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar file:///WORKSPACE/build_obt/1.66/scala/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar file:///WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/depcopy/https/repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar
+clean   line = [Main]MS-class-jar=/WORKSPACE/build_obt/1.66/scala/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar
+clean   line = [Main]MS-cpp-fallback=false
+clean   line = [Main]MS-external-jni-path=
+clean   line = [Main]MS-extra-files=
+clean   line = [Main]MS-java-agent-path=
+clean   line = [Main]MS-jni-fallback-path=
+clean   line = [Main]MS-jni-scopes=
+clean   line = [Main]MS-module-loads=
+clean   line = [Main]MS-native-library-path=
+clean   line = [Main]MS-packaged-electron=
+clean   line = [Main]MS-packaged-jni-libraries=
+clean   line = [Main]MS-packaged-preload-debug-libraries=
+clean   line = [Main]MS-packaged-preload-release-libraries=
+clean   line = [Main]MS-preload-debug-fallback-path=
+clean   line = [Main]MS-preload-debug-scopes=
+clean   line = [Main]MS-preload-path=
+clean   line = [Main]MS-preload-release-fallback-path=
+clean   line = [Main]MS-preload-release-scopes=
+clean   line = [Main]Manifest-Version=1.0
+clean output = build_obt/1.66/pathing-fingerprint/acme.libs.base.main.HASH.fingerprint.zstd
+clean   line = [Main]Class-Path=file:///WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/depcopy/https/repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar
+clean   line = [Main]MS-class-jar=/WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar;/WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   line = [Main]MS-cpp-fallback=false
+clean   line = [Main]MS-external-jni-path=
+clean   line = [Main]MS-extra-files=
+clean   line = [Main]MS-java-agent-path=
+clean   line = [Main]MS-jni-fallback-path=
+clean   line = [Main]MS-jni-scopes=
+clean   line = [Main]MS-module-loads=
+clean   line = [Main]MS-native-library-path=
+clean   line = [Main]MS-packaged-electron=
+clean   line = [Main]MS-packaged-jni-libraries=
+clean   line = [Main]MS-packaged-preload-debug-libraries=
+clean   line = [Main]MS-packaged-preload-release-libraries=
+clean   line = [Main]MS-preload-debug-fallback-path=
+clean   line = [Main]MS-preload-debug-scopes=
+clean   line = [Main]MS-preload-path=
+clean   line = [Main]MS-preload-release-fallback-path=
+clean   line = [Main]MS-preload-release-scopes=
+clean   line = [Main]Manifest-Version=1.0
+clean output = build_obt/1.66/pathing/acme.libs.app.main.HASH.jar
+clean   manifest = Class-Path=file:///WORKSPACE/build_obt/1.66/scala/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar file:///WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/depcopy/https/repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar
+clean   manifest = MS-class-jar=/WORKSPACE/build_obt/1.66/scala/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar
+clean   manifest = MS-cpp-fallback=false
+clean   manifest = MS-external-jni-path=
+clean   manifest = MS-extra-files=
+clean   manifest = MS-java-agent-path=
+clean   manifest = MS-jni-fallback-path=
+clean   manifest = MS-jni-scopes=
+clean   manifest = MS-module-loads=
+clean   manifest = MS-native-library-path=
+clean   manifest = MS-packaged-electron=
+clean   manifest = MS-packaged-jni-libraries=
+clean   manifest = MS-packaged-preload-debug-libraries=
+clean   manifest = MS-packaged-preload-release-libraries=
+clean   manifest = MS-preload-debug-fallback-path=
+clean   manifest = MS-preload-debug-scopes=
+clean   manifest = MS-preload-path=
+clean   manifest = MS-preload-release-fallback-path=
+clean   manifest = MS-preload-release-scopes=
+clean   manifest = Manifest-Version=1.0
+clean output = build_obt/1.66/pathing/acme.libs.app.test.HASH.jar
+clean   manifest = Class-Path=file:///WORKSPACE/build_obt/1.66/scala/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar file:///WORKSPACE/build_obt/1.66/scala/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar file:///WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/depcopy/https/repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar
+clean   manifest = MS-class-jar=/WORKSPACE/build_obt/1.66/scala/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar
+clean   manifest = MS-cpp-fallback=false
+clean   manifest = MS-external-jni-path=
+clean   manifest = MS-extra-files=
+clean   manifest = MS-java-agent-path=
+clean   manifest = MS-jni-fallback-path=
+clean   manifest = MS-jni-scopes=
+clean   manifest = MS-module-loads=
+clean   manifest = MS-native-library-path=
+clean   manifest = MS-packaged-electron=
+clean   manifest = MS-packaged-jni-libraries=
+clean   manifest = MS-packaged-preload-debug-libraries=
+clean   manifest = MS-packaged-preload-release-libraries=
+clean   manifest = MS-preload-debug-fallback-path=
+clean   manifest = MS-preload-debug-scopes=
+clean   manifest = MS-preload-path=
+clean   manifest = MS-preload-release-fallback-path=
+clean   manifest = MS-preload-release-scopes=
+clean   manifest = Manifest-Version=1.0
+clean output = build_obt/1.66/pathing/acme.libs.base.main.HASH.jar
+clean   manifest = Class-Path=file:///WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar file:///WORKSPACE/depcopy/https/repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar
+clean   manifest = MS-class-jar=/WORKSPACE/build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar;/WORKSPACE/build_obt/1.66/java/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   manifest = MS-cpp-fallback=false
+clean   manifest = MS-external-jni-path=
+clean   manifest = MS-extra-files=
+clean   manifest = MS-java-agent-path=
+clean   manifest = MS-jni-fallback-path=
+clean   manifest = MS-jni-scopes=
+clean   manifest = MS-module-loads=
+clean   manifest = MS-native-library-path=
+clean   manifest = MS-packaged-electron=
+clean   manifest = MS-packaged-jni-libraries=
+clean   manifest = MS-packaged-preload-debug-libraries=
+clean   manifest = MS-packaged-preload-release-libraries=
+clean   manifest = MS-preload-debug-fallback-path=
+clean   manifest = MS-preload-debug-scopes=
+clean   manifest = MS-preload-path=
+clean   manifest = MS-preload-release-fallback-path=
+clean   manifest = MS-preload-release-scopes=
+clean   manifest = Manifest-Version=1.0
+clean output = build_obt/1.66/regex-messages-fingerprint/acme.libs.app.main.HASH89bef800daad62d76807b9f7a786fc7a750053e17733ee6a4dc0e69361c42d00.fingerprint.zstd
+clean   line = [Source]acme/Main.scala@HASH935ac404118f6957de2fc5e1cb58c66796dca4bd12b6e9ca5dcda76bbfba1eb2
+clean output = build_obt/1.66/regex-messages-fingerprint/acme.libs.app.test.HASH274fd4a8d83ea5cc798c94a0933e9a2811c9d626fffb91a35668e93180e1d10a.fingerprint.zstd
+clean   line = [Source]acme/MainCheck.scala@HASH9f094cefc4769e5c2fa21cf74864c8b669c20580bf1649de13fe4040d9513c35
+clean output = build_obt/1.66/regex-messages-fingerprint/acme.libs.base.main.HASH944acffd3035f648c5ff4e386eb4106ba32b358000d34f8a05dc923ed51bdb5b.fingerprint.zstd
+clean   line = [Source]acme/Shape.scala@HASH6142da4a47a402df9c8f5126524e1abdd505efdd3974ee47ce3ca84e64b506e0
+clean   line = [Source]acme/Units.java@HASHa23ab3fbbafd3a28c1070366e11ecf08805b2bf3fbca2d14b8222f9dc2996ca0
+clean output = build_obt/1.66/runtime-resolution-fingerprint/acme.libs.app.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = requested-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/runtime-resolution-fingerprint/acme.libs.app.test.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = requested-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/runtime-resolution-fingerprint/acme.libs.base.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.fingerprint.zstd
+clean   line = matadata-pattern:https://repo.invalid/maven2/
+clean   line = artifact-pattern:https://repo.invalid/maven2/
+clean   line = requested-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = default-dependency-definition:org.scala-lang:scala-library:2.13.18:isMaven=true:publicationSettings():resolvers=central
+clean   line = enableValidation: true
+clean   line = skipDependencyMappingValidation:false
+clean output = build_obt/1.66/runtime-resolution/acme.libs.app.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"main"},"tpe":"runtime-resolution"},"resolvedArtifactsToDepInfos":[[{"type":"CachedExternalClassFileArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.jar","tpe":{"type":"ClassJar"},"isMaven":false},"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar","assumedImmutable":true,"containsPlugin":false,"containsAgent":false,"containsOrUsedByMacros":false,"isMaven":false},["org.scala-lang,,scala-library,,,,2.13.18,,false","org.scala-lang,,scala-library,,default,,2.13.18,,false"]]],"taskCategory":{"type":"RuntimeResolve"},"hasErrors":false,"resolvedMetadataArtifacts":[{"type":"CachedExternalMetadataArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.pom","tpe":{"type":"MetadataXml"},"isMaven":true},"isMaven":true,"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.pom"}]}
+clean output = build_obt/1.66/runtime-resolution/acme.libs.app.test.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"test"},"tpe":"runtime-resolution"},"resolvedArtifactsToDepInfos":[[{"type":"CachedExternalClassFileArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.jar","tpe":{"type":"ClassJar"},"isMaven":false},"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar","assumedImmutable":true,"containsPlugin":false,"containsAgent":false,"containsOrUsedByMacros":false,"isMaven":false},["org.scala-lang,,scala-library,,,,2.13.18,,false","org.scala-lang,,scala-library,,default,,2.13.18,,false"]]],"taskCategory":{"type":"RuntimeResolve"},"hasErrors":false,"resolvedMetadataArtifacts":[{"type":"CachedExternalMetadataArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.pom","tpe":{"type":"MetadataXml"},"isMaven":true},"isMaven":true,"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.pom"}]}
+clean output = build_obt/1.66/runtime-resolution/acme.libs.base.main.HASHca3307af92214eeb7431dfbe26e168e14db60c8eacd2bacb0d4c56c8770198a8.rgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"base","tpe":"main"},"tpe":"runtime-resolution"},"resolvedArtifactsToDepInfos":[[{"type":"CachedExternalClassFileArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.jar","tpe":{"type":"ClassJar"},"isMaven":false},"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.jar","assumedImmutable":true,"containsPlugin":false,"containsAgent":false,"containsOrUsedByMacros":false,"isMaven":false},["org.scala-lang,,scala-library,,,,2.13.18,,false","org.scala-lang,,scala-library,,default,,2.13.18,,false"]]],"taskCategory":{"type":"RuntimeResolve"},"hasErrors":false,"resolvedMetadataArtifacts":[{"type":"CachedExternalMetadataArtifact","id":{"type":"VersionedExternalArtifactId","group":"org.scala-lang","name":"scala-library","version":"2.13.18","artifactName":"scala-library-2.13.18.pom","tpe":{"type":"MetadataXml"},"isMaven":true},"isMaven":true,"file":"https://repo.invalid/maven2/org/scala-lang/scala-library/2.13.18/scala-library-2.13.18.pom"}]}
+clean output = build_obt/1.66/scala-analysis/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar
+clean   entry = api_companions.bin
+clean   entry = inc_compile.bin
+clean output = build_obt/1.66/scala-analysis/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar
+clean   entry = api_companions.bin
+clean   entry = inc_compile.bin
+clean output = build_obt/1.66/scala-analysis/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   entry = api_companions.bin
+clean   entry = inc_compile.bin
+clean output = build_obt/1.66/scala-messages/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.mgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"main"},"tpe":"scala-messages"},"messages":[{"pos":{"filepath":"acme/libs/app/src/main/scala/acme/Main.scala","startLine":1,"startColumn":84,"endLine":1,"endColumn":94,"startPoint":83,"endPoint":93},"msg":"method unit in object Shape is deprecated (since 1): use Square","severity":"WARNING","originalSeverity":"WARNING"}],"category":{"type":"Scala"},"incremental":false,"hasErrors":false}
+clean output = build_obt/1.66/scala-messages/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.mgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"test"},"tpe":"scala-messages"},"messages":[{"pos":{"filepath":"acme/libs/app/src/","startLine":0,"startColumn":0,"endLine":0,"endColumn":0,"startPoint":0,"endPoint":0},"msg":"ScopeLocator","severity":"INFO","originalSeverity":"INFO","alarmId":"10000"}],"category":{"type":"Scala"},"incremental":false,"hasErrors":false}
+clean output = build_obt/1.66/scala-messages/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.mgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"base","tpe":"main"},"tpe":"scala-messages"},"messages":[{"pos":{"filepath":"acme/libs/base/src/","startLine":0,"startColumn":0,"endLine":0,"endColumn":0,"startPoint":0,"endPoint":0},"msg":"ScopeLocator","severity":"INFO","originalSeverity":"INFO","alarmId":"10000"}],"category":{"type":"Scala"},"incremental":false,"hasErrors":false}
+clean output = build_obt/1.66/scala/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar
+clean   manifest = Main-Class=acme.Main
+clean   manifest = Manifest-Version=1.0
+clean   manifest = Scala-Compiler-Version=2.13.18
+clean   entry = META-INF/optimus/contentHash.sha256 00d5af8b636fe102
+clean   entry = META-INF/optimus/entryHashes.sha256 8d69051cb9d83141
+clean   entry = acme/Main$.class 474810e70832c5fb
+clean   entry = acme/Main.class fb14bf0be2bbe99c
+clean output = build_obt/1.66/scala/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar
+clean   manifest = Manifest-Version=1.0
+clean   manifest = Scala-Compiler-Version=2.13.18
+clean   entry = META-INF/optimus/contentHash.sha256 407677e952965593
+clean   entry = META-INF/optimus/entryHashes.sha256 463cfc3c276a2527
+clean   entry = acme/MainCheck.class fa5d8637f62bf650
+clean output = build_obt/1.66/scala/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   manifest = Manifest-Version=1.0
+clean   manifest = Scala-Compiler-Version=2.13.18
+clean   entry = META-INF/optimus/contentHash.sha256 6fe217e5d6ed07c7
+clean   entry = META-INF/optimus/entryHashes.sha256 70e91764c1c99f34
+clean   entry = acme/Shape$.class 1d5988b9897e6963
+clean   entry = acme/Shape.class 81bdf0a4a20d4ef8
+clean   entry = acme/Square$.class a5cb12b033d04482
+clean   entry = acme/Square.class d5062b61845c1d00
+clean output = build_obt/1.66/signature-analysis/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar
+clean   entry = api_companions.bin
+clean   entry = inc_compile.bin
+clean output = build_obt/1.66/signature-analysis/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar
+clean   entry = api_companions.bin
+clean   entry = inc_compile.bin
+clean output = build_obt/1.66/signature-analysis/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   entry = api_companions.bin
+clean   entry = inc_compile.bin
+clean output = build_obt/1.66/signature-messages/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.mgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"main"},"tpe":"signature-messages"},"category":{"type":"Signatures"},"incremental":false,"hasErrors":false}
+clean output = build_obt/1.66/signature-messages/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.mgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"app","tpe":"test"},"tpe":"signature-messages"},"category":{"type":"Signatures"},"incremental":false,"hasErrors":false}
+clean output = build_obt/1.66/signature-messages/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.mgz
+clean   json = {"id":{"scopeId":{"meta":"acme","bundle":"libs","module":"base","tpe":"main"},"tpe":"signature-messages"},"category":{"type":"Signatures"},"incremental":false,"hasErrors":false}
+clean output = build_obt/1.66/signatures/acme.libs.app.main.HASH7037f6f5c68169094114fe74f5411c3788764f5532458503f1b1e0df6a980e6f.jar
+clean   manifest = Manifest-Version=1.0
+clean   manifest = Scala-Compiler-Version=2.13.18
+clean   entry = META-INF/optimus/contentHash.sha256 0d2db3654651fcaa
+clean   entry = META-INF/optimus/entryHashes.sha256 6c04ade27614de39
+clean   entry = acme/Main.sig c98d534a2fe1271b
+clean output = build_obt/1.66/signatures/acme.libs.app.test.HASH09a6fa9eca9befa57df6e599df549de31bcf04009b62a25457e6ff18ef128690.jar
+clean   manifest = Manifest-Version=1.0
+clean   manifest = Scala-Compiler-Version=2.13.18
+clean   entry = META-INF/optimus/contentHash.sha256 e294f54785a8f453
+clean   entry = META-INF/optimus/entryHashes.sha256 8aab4b58e7f75ec9
+clean   entry = acme/MainCheck.sig dcfba2742e1e9522
+clean output = build_obt/1.66/signatures/acme.libs.base.main.HASHdaea894ff39809bd74b30df95eb7368cd2211b8be447d782399dccc73a730f33.jar
+clean   manifest = Manifest-Version=1.0
+clean   manifest = Scala-Compiler-Version=2.13.18
+clean   entry = META-INF/optimus/contentHash.sha256 fddde756c925ff4b
+clean   entry = META-INF/optimus/entryHashes.sha256 37cd1a49e65d52a4
+clean   entry = acme/Shape.sig e94d86f5c9bcb3b8
+clean   entry = acme/Square.sig c44f3c1a3b54a6ce
+clean   entry = acme/Units.sig 339c1d6914452dd7
+clean output = build_obt/1.66/source-fingerprint/acme.libs.app.main.HASH89bef800daad62d76807b9f7a786fc7a750053e17733ee6a4dc0e69361c42d00.fingerprint.zstd
+clean   line = [Source]acme/Main.scala@HASH935ac404118f6957de2fc5e1cb58c66796dca4bd12b6e9ca5dcda76bbfba1eb2
+clean output = build_obt/1.66/source-fingerprint/acme.libs.app.test.HASH274fd4a8d83ea5cc798c94a0933e9a2811c9d626fffb91a35668e93180e1d10a.fingerprint.zstd
+clean   line = [Source]acme/MainCheck.scala@HASH9f094cefc4769e5c2fa21cf74864c8b669c20580bf1649de13fe4040d9513c35
+clean output = build_obt/1.66/source-fingerprint/acme.libs.base.main.HASH944acffd3035f648c5ff4e386eb4106ba32b358000d34f8a05dc923ed51bdb5b.fingerprint.zstd
+clean   line = [Source]acme/Shape.scala@HASH6142da4a47a402df9c8f5126524e1abdd505efdd3974ee47ce3ca84e64b506e0
+clean   line = [Source]acme/Units.java@HASHa23ab3fbbafd3a28c1070366e11ecf08805b2bf3fbca2d14b8222f9dc2996ca0
+clean output = build_obt/classpath-mapping.txt
+clean output = build_obt/source-artifact-mapping.txt
+unchanged configuration = WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+unchanged configuration = WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+unchanged configuration = WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+unchanged successful = true
+unchanged message = .:config-messages WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+unchanged message = .:config-messages WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+unchanged message = .:config-messages WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+unchanged message = acme.libs.app.main:scala-messages WARNING acme/libs/app/src/main/scala/acme/Main.scala:[1:84]:[1:94] method unit in object Shape is deprecated (since 1): use Square
+unchanged message = acme.libs.app.test:scala-messages INFO acme/libs/app/src/:[0:0]:[0:0] ScopeLocator
+unchanged message = acme.libs.base.main:java-messages INFO Annotation processing is enabled because one or more processors were found\n  on the class path. A future release of javac may disable annotation processing\n  unless at least one processor is specified by name (-processor), or a search\n  path is specified (--processor-path, --processor-module-path), or annotation\n  processing is enabled explicitly (-proc:only, -proc:full).\n  Use -Xlint:-options to suppress this message.\n  Use -proc:none to disable annotation processing.
+unchanged message = acme.libs.base.main:scala-messages INFO acme/libs/base/src/:[0:0]:[0:0] ScopeLocator
+body changed configuration = WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+body changed configuration = WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+body changed configuration = WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+body changed successful = true
+body changed ran = acme.libs.base.main Java
+body changed ran = acme.libs.base.main Scala
+body changed ran = acme.libs.base.main Signatures
+body changed message = .:config-messages WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+body changed message = .:config-messages WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+body changed message = .:config-messages WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+body changed message = acme.libs.app.main:scala-messages WARNING acme/libs/app/src/main/scala/acme/Main.scala:[1:84]:[1:94] method unit in object Shape is deprecated (since 1): use Square
+body changed message = acme.libs.app.test:scala-messages INFO acme/libs/app/src/:[0:0]:[0:0] ScopeLocator
+body changed message = acme.libs.base.main:java-messages INFO acme/libs/base/src/:[0:0]:[0:0] ScopeLocator
+body changed message = acme.libs.base.main:scala-messages INFO acme/libs/base/src/:[0:0]:[0:0] ScopeLocator
+signature changed configuration = WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+signature changed configuration = WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+signature changed configuration = WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+signature changed successful = true
+signature changed ran = acme.libs.app.main Scala
+signature changed ran = acme.libs.app.main Signatures
+signature changed ran = acme.libs.app.test Scala
+signature changed ran = acme.libs.app.test Signatures
+signature changed ran = acme.libs.base.main Java
+signature changed ran = acme.libs.base.main Scala
+signature changed ran = acme.libs.base.main Signatures
+signature changed message = .:config-messages WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+signature changed message = .:config-messages WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+signature changed message = .:config-messages WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+signature changed message = acme.libs.app.main:scala-messages WARNING acme/libs/app/src/main/scala/acme/Main.scala:[1:84]:[1:94] method unit in object Shape is deprecated (since 1): use Square
+signature changed message = acme.libs.app.test:scala-messages INFO acme/libs/app/src/:[0:0]:[0:0] ScopeLocator
+signature changed message = acme.libs.base.main:java-messages INFO Annotation processing is enabled because one or more processors were found\n  on the class path. A future release of javac may disable annotation processing\n  unless at least one processor is specified by name (-processor), or a search\n  path is specified (--processor-path, --processor-module-path), or annotation\n  processing is enabled explicitly (-proc:only, -proc:full).\n  Use -Xlint:-options to suppress this message.\n  Use -proc:none to disable annotation processing.
+signature changed message = acme.libs.base.main:scala-messages INFO acme/libs/base/src/:[0:0]:[0:0] ScopeLocator
+broken configuration = WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+broken configuration = WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+broken configuration = WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+broken successful = false
+broken ran = acme.libs.base.main Signatures
+broken message = .:config-messages WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+broken message = .:config-messages WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+broken message = .:config-messages WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+broken message = acme.libs.base.main:signature-messages ERROR acme/libs/base/src/main/scala/acme/Shape.scala:[2:57]:[2:64] not found: value missing
+broken, command line exit code = 1
+broken, command line console = ERROR ZincLogger: [acme.libs.base.main:scala-zinc] 
+broken, command line console = ERROR ZincLogger: [acme.libs.base.main:scala-zinc] error: acme/libs/base/src/main/scala/acme/Shape.scala:2:57: not found: value missing
+broken, command line console = ERROR ZincLogger: [acme.libs.base.main:scala-zinc] sealed trait Shape { def area: Double; def sides: Int = missing }
+broken, command line console = ERROR ZincLogger: [acme.libs.base.main:scala-zinc]                                                         ^
+broken, command line console = ERROR failure: [acme.libs.base.main:scala] Completing signature compilation with errors
+broken, command line console = ERROR StandardBuilder: Artifact generation failed for 1 scope(s): acme.libs.base.main
+broken, command line console = ERROR failure: =====
+broken, command line console = ERROR StandardBuilder: [acme.libs.base.main:signature-messages] acme/libs/base/src/main/scala/acme/Shape.scala:2: not found: value missing
+broken, command line console = ERROR failure: =====
+broken, command line console = ERROR failure: BUILD COMPLETED with failures in TIME
+broken, command line console = exiting with return code 1
+restored configuration = WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+restored configuration = WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+restored configuration = WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+restored successful = true
+restored message = .:config-messages WARNING dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies.obt
+restored message = .:config-messages WARNING dependencies/build-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/build-dependencies.obt
+restored message = .:config-messages WARNING dependencies/jvm-dependencies.obt:[0:-1]:[0:-1] OBT file missing: dependencies/jvm-dependencies.obt
+restored message = acme.libs.app.main:scala-messages WARNING acme/libs/app/src/main/scala/acme/Main.scala:[1:84]:[1:94] method unit in object Shape is deprecated (since 1): use Square
+restored message = acme.libs.app.test:scala-messages INFO acme/libs/app/src/:[0:0]:[0:0] ScopeLocator
+restored message = acme.libs.base.main:java-messages INFO Annotation processing is enabled because one or more processors were found\n  on the class path. A future release of javac may disable annotation processing\n  unless at least one processor is specified by name (-processor), or a search\n  path is specified (--processor-path, --processor-module-path), or annotation\n  processing is enabled explicitly (-proc:only, -proc:full).\n  Use -Xlint:-options to suppress this message.\n  Use -proc:none to disable annotation processing.
+restored message = acme.libs.base.main:scala-messages INFO acme/libs/base/src/:[0:0]:[0:0] ScopeLocator
+restored, command line exit code = 0
+restored, command line console = exiting with return code 0

@@ -723,7 +723,7 @@ object CoursierArtifactResolver {
         origProj.module.attributes
           .get(NativeIvyConstants.JNIPathAttrib)
           .map(_.split(NativeIvyConstants.JNIPathSepRegex))
-          .getOrElse(Array())
+          .getOrElse(Array.empty[String])
           .toIndexedSeq
       }
       .getOrElse(Nil)

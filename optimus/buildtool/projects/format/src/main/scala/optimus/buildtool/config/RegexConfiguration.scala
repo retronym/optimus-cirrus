@@ -36,7 +36,7 @@ object Pattern {
   }
 }
 
-private[buildtool] final case class CodeFlaggingRule private (
+private[buildtool] final case class CodeFlaggingRule(
     key: String,
     title: String,
     description: String,

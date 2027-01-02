@@ -33,6 +33,7 @@ class ConfigurationMessagesScopedCompilation(
     allDependencies: Seq[ScopeDependencies])
     extends PartialScopedCompilation {
   override type ArtifactTypeBound = ArtifactType.ValidationMessages.type
+  override type ArtifactBound = optimus.buildtool.artifacts.Artifact
   @node private def scopeId = scope.id
   @node override protected def upstreamArtifacts: IndexedSeq[Artifact] = IndexedSeq.empty
   @node override protected def containsRelevantSources: Boolean = forbiddenDependencies.nonEmpty

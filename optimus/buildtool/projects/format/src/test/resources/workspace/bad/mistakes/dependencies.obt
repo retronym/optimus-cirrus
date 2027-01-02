@@ -1,0 +1,5 @@
+dependencies {
+  acme { zeta.version = "1", alpha { version = "1", colour = red }, none {}, bad { version = "1", resolvers = ["nope"], variants.x {} } }
+}
+groups.g = ["acme.unknown"]
+nativeDependencies.n = 3

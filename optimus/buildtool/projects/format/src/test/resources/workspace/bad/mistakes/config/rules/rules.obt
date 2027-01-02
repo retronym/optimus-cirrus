@@ -1,0 +1,4 @@
+rules = [
+  { key = a, title = b, description = c, severity-level = fatal, filter = missing, file-patterns = [x], patterns = [ 1, { pattern = a, b = c } ] }
+  { key = a, title = b, severity-level = info, patterns = [] }
+]

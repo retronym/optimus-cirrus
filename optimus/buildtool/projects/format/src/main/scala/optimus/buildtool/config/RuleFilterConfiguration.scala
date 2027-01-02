@@ -17,13 +17,13 @@ private[buildtool] final case class RuleFilterConfiguration(
     filters: Seq[Filter]
 )
 
-private[buildtool] final case class Filter private (
+private[buildtool] final case class Filter(
     name: String,
     all: Seq[Group],
     any: Seq[Group],
     exclude: Seq[Group]
 )
 
-private[buildtool] final case class Group private (name: String, filePaths: Seq[String], inScopes: Set[ScopeId]) {
+private[buildtool] final case class Group(name: String, filePaths: Seq[String], inScopes: Set[ScopeId]) {
   @transient lazy val filePathRegexes: Seq[Regex] = filePaths.map(_.r)
 }

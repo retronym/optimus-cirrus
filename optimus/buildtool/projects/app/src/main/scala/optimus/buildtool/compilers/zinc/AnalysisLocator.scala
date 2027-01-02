@@ -172,7 +172,7 @@ final case class AnalysisLocatorImpl(
       localArtifactStore.getAll(id, ArtifactType.Locator, discriminator).sortBy(_.timestamp).reverse
 
     // Note: commitHashes is reverse ordered by commitTime
-    candidateCommits.optionally(_.nonEmpty).flatMap { recentCommits: Seq[Commit] =>
+    candidateCommits.optionally(_.nonEmpty).flatMap { (recentCommits: Seq[Commit]) =>
       log.debug(s"[$id] Recent commit hashes: ${recentCommits.mkString(", ")}")
       val commitHashes = recentCommits.map(NamingConventions.COMMIT + _.hash)
 
@@ -288,8 +288,8 @@ final case class AnalysisLocatorImpl(
     // then this will also ensure that other remote artifacts are copied locally.
     val (analysis, otherRequiredArtifacts, _) = apar(
       store.get(id, fingerprintHash, analysisType, None),
-      otherRequiredTypes.apar.map(t => store.get(id, fingerprintHash, t, None)),
-      optionalTypes.apar.map(t => store.get(id, fingerprintHash, t, None))
+      otherRequiredTypes.apar.map(t => store.get[t.A](id, fingerprintHash, t, None)),
+      optionalTypes.apar.map(t => store.get[t.A](id, fingerprintHash, t, None))
     )
     if (otherRequiredArtifacts.forall(_.isDefined)) analysis
     else None

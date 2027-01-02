@@ -1,0 +1,4 @@
+module-sets.all.public.acme.libs {
+  app { owner = "tester", group = "testers" }
+  base { owner = "tester", group = "testers" }
+}

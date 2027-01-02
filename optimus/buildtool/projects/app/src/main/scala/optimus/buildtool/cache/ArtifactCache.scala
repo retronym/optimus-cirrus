@@ -11,6 +11,7 @@
  */
 package optimus.buildtool.cache
 
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.artifacts.CachedArtifactType
 import optimus.buildtool.artifacts.MessagesArtifact
 import optimus.buildtool.config.ScopeId
@@ -75,22 +76,22 @@ object RemoteArtifactCacheTracker extends RemoteDownloadTracker {
 }
 
 @entity trait ArtifactCache {
-  @alwaysAutoAsyncArgs def getOrCompute[A <: CachedArtifactType](
+  @alwaysAutoAsyncArgs def getOrCompute[T <: PathedArtifact](
       id: ScopeId,
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String],
       fingerprintHash: String
   )(
-      computer: => Option[A#A]
-  ): Option[A#A] = needsPluginAlwaysAutoAsyncArgs
-  @node def getOrCompute$NF[A <: CachedArtifactType](
+      computer: => Option[T]
+  ): Option[T] = needsPluginAlwaysAutoAsyncArgs
+  @node def getOrCompute$NF[T <: PathedArtifact](
       id: ScopeId,
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String],
       fingerprintHash: String
   )(
-      computer: NodeFunction0[Option[A#A]]
-  ): Option[A#A]
+      computer: NodeFunction0[Option[T]]
+  ): Option[T]
 
   @async def close(): Unit
 }
@@ -104,23 +105,23 @@ trait HasArtifactStore {
   protected def cacheMode: CacheMode
   protected def ignoreErroneousArtifacts: Boolean
 
-  @async def onWrite[B <: CachedArtifactType](
+  @async def onWrite[T <: PathedArtifact](
       id: ScopeId,
-      tpe: B,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String],
       fingerprintHash: String,
-      artifact: B#A
+      artifact: T
   ) = {}
 
-  @node override def getOrCompute$NF[B <: CachedArtifactType](
+  @node override def getOrCompute$NF[T <: PathedArtifact](
       id: ScopeId,
-      tpe: B,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String],
       fingerprintHash: String
   )(
-      computer: NodeFunction0[Option[B#A]]
-  ): Option[B#A] = {
-    val read: Option[B#A] = if (cacheMode.read) store.get(id, fingerprintHash, tpe, discriminator) else None
+      computer: NodeFunction0[Option[T]]
+  ): Option[T] = {
+    val read: Option[T] = if (cacheMode.read) store.get(id, fingerprintHash, tpe, discriminator) else None
     val ret = read match {
       case None =>
         computer() // no artifact found in cache
@@ -177,12 +178,12 @@ object SimpleArtifactCache {
     override val cacheMode: CacheMode = CacheMode.ReadWrite,
     override val ignoreErroneousArtifacts: Boolean = SimpleArtifactCache.IgnoreErroneousArtifacts
 ) extends SimpleArtifactCache[A](store, cacheMode, ignoreErroneousArtifacts) {
-  @async override def onWrite[B <: CachedArtifactType](
+  @async override def onWrite[T <: PathedArtifact](
       id: ScopeId,
-      tpe: B,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String],
       fingerprintHash: String,
-      artifact: B#A): Unit = {
+      artifact: T): Unit = {
     if (artifact.shouldBeStored) { // this guard matches the guard on put
       val size = Files.size(artifact.path)
       if (size >= artifactSizeThresholdBytes) {

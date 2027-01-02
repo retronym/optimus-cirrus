@@ -24,7 +24,6 @@ import optimus.buildtool.format.ConfigUtils._
 import optimus.buildtool.utils.PathUtils
 
 import scala.collection.compat._
-import scala.reflect.runtime.universe._
 
 final case class CppToolchainStructure(toolchains: Set[CppToolchain])
 
@@ -71,14 +70,10 @@ object CppToolchainStructure {
       .withProblems(cfg.checkExtraProperties(origin, Keys.cppToolchain))
   }
 
-  // Getting runtime mirror is expensive! Here is ok cause we do it only once since we are inside an object
-  private val mirror = runtimeMirror(getClass.getClassLoader)
   private def parseFlag[A <: Flag](prefix: String, flagStr: String): A = {
-    // calling-convention.c-decl => CallingConvention.CDecl
-    val objName = s"$prefix.${NamingConventions.convert(flagStr, Seq('.' -> ".", '-' -> ""))}"
-    // Consider refactoring to use Java reflection (see RuntimeMirror.moduleByName) from 2.13
-    val obj = mirror.staticModule(objName)
-    mirror.reflectModule(obj).instance.asInstanceOf[A]
+    // calling-convention.c-decl => CallingConvention$CDecl$
+    val objName = s"$prefix$$${NamingConventions.convert(flagStr, Seq('.' -> "$", '-' -> ""))}$$"
+    Class.forName(objName).getField("MODULE$").get(null).asInstanceOf[A]
   }
 
   private def printFlag[A <: Flag](prefix: String, f: A): String = {
@@ -87,14 +82,12 @@ object CppToolchainStructure {
     classStyleName.replace('$', '.').replaceAll("""([\w])([A-Z])""", "$1-$2").toLowerCase
   }
 
-  private val rawCompilerFlagClass = classOf[CompilerFlag].getName
-  private val compilerFlagClass = rawCompilerFlagClass.replace('$', '.')
+  private val compilerFlagClass = classOf[CompilerFlag].getName
   def parseCompilerFlag(flagStr: String): CompilerFlag = parseFlag[CompilerFlag](compilerFlagClass, flagStr)
-  def printCompilerFlag(flag: CompilerFlag): String = printFlag[CompilerFlag](rawCompilerFlagClass, flag)
+  def printCompilerFlag(flag: CompilerFlag): String = printFlag[CompilerFlag](compilerFlagClass, flag)
 
-  private val rawLinkerFlagClass = classOf[LinkerFlag].getName
-  private val linkerFlagClass = rawLinkerFlagClass.replace('$', '.')
+  private val linkerFlagClass = classOf[LinkerFlag].getName
   def parseLinkerFlag(flagStr: String): LinkerFlag = parseFlag[LinkerFlag](linkerFlagClass, flagStr)
-  def printLinkerFlag(flag: LinkerFlag): String = printFlag[LinkerFlag](rawLinkerFlagClass, flag)
+  def printLinkerFlag(flag: LinkerFlag): String = printFlag[LinkerFlag](linkerFlagClass, flag)
 
 }

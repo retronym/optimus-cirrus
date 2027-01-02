@@ -24,7 +24,12 @@ main.compile {
 test {
   includeInClassBundle = false // prevent class with buildtool.format resources
 
-  compile.libs = [
-    ossjava.junit
-  ]
+  compile {
+    modules = [
+      optimus.buildtool.core.test
+    ]
+    libs = [
+      ossjava.junit
+    ]
+  }
 }

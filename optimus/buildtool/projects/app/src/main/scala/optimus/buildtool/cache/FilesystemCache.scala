@@ -11,6 +11,7 @@
  */
 package optimus.buildtool.cache
 
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.app.IncrementalMode
 import optimus.buildtool.config.ScopeId
 import optimus.buildtool.artifacts.CachedArtifactType
@@ -28,12 +29,12 @@ import optimus.platform._
   override val cacheType: String = "FileSystem"
   override val stat: ObtStats.Cache = ObtStats.FilesystemStore
 
-  @async override def get[A <: CachedArtifactType](
+  @async override def get[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHash: String,
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
-  ): Option[A#A] = {
+  ): Option[T] = {
     val file = pathBuilder.outputPathFor(id, fingerprintHash, tpe, discriminator)
     if (file.existsUnsafe) {
       artifact(id, file, tpe)
@@ -43,7 +44,8 @@ import optimus.platform._
     }
   }
 
-  @async override def getAll[A <: CachedArtifactType](id: ScopeId, tpe: A, discriminator: Option[String]): Seq[A#A] = {
+  @async override def getAll[T <: PathedArtifact](
+      id: ScopeId, tpe: CachedArtifactType.Of[T], discriminator: Option[String]): Seq[T] = {
     val dir = pathBuilder.outputDirFor(tpe, discriminator)
     // Since this method is legitimately called from a @node in such a way that the non-RT nature of this
     // method is irrelevant, we need to use `listFilesUnsafe` here until we have a construct to allow us to call
@@ -70,8 +72,9 @@ import optimus.platform._
     }
   }
 
-  @async override protected[buildtool] def write[A <: CachedArtifactType](
-      tpe: A)(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: A#A): A#A = {
+  @async override protected[buildtool] def write[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T])(
+      id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: T): T = {
     // no put required - compiler job will automatically place artifacts in the correct location
     val path = artifact.path
     val expectedFile = pathBuilder.outputPathFor(id, fingerprintHash, tpe, discriminator)
@@ -83,10 +86,10 @@ import optimus.platform._
     artifact
   }
 
-  @async override def check[A <: CachedArtifactType](
+  @async override def check[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHashes: Set[String],
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
   ): Set[String] = {
     val useIncrementalArtifacts = incrementalMode.useIncrementalArtifacts

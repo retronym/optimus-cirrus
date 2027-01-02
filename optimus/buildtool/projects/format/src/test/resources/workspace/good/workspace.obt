@@ -1,0 +1,17 @@
+all {
+  root = "src/main"
+  sources = ["scala", "java"]
+  resources = ["resources"]
+  javac { release = 21, options = ["-Xlint:all"] }
+  scalac {
+    options = ["-deprecation"]
+    warnings { warnings-are-fatal = true, overrides = ["nonfatal:optimus:17001", "new:optimus:12"] }
+  }
+}
+main.usePipelining = true
+test { root = "src/test", extends = ["main"] }
+conditionals {
+  libdefaults { ids = ["acme.libs", "-acme.libs.util"], configuration.main.compile.mavenLibs = ["org.slf4j.slf4j-api"] }
+  testdefaults { ids = ["(base)"], configuration.test.runtime.mavenLibs = ["org.scalatest.scalatest_2.13"] }
+  webdefaults { ids = ["."], exclude = false, configuration.main.scalac.options = ["-Xweb"] }
+}

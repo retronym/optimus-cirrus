@@ -90,7 +90,7 @@ private[zinc] trait VirtualJar extends PathBasedFile {
 }
 
 /** Classes in jars - foo/bar/baz.jar!my/great/Class.class, etc. */
-private[zinc] final case class ClassInJarVirtualFile private (jar: String, clazz: String)
+private[zinc] final case class ClassInJarVirtualFile(jar: String, clazz: String)
     extends VirtualFileRef
     with VirtualJar {
   // it seems empirically that this is only called at the moment of writing protobufs, so it's a useful memory
@@ -109,7 +109,7 @@ private[zinc] final case class ClassInJarVirtualFile private (jar: String, clazz
  * Typically these will be external dependency jars. We don't use PlainVirtualFile because it passes non-platform
  * independent Path#toString to the BasicVirtualFileRef.
  */
-private[zinc] final case class SimpleVirtualFile private (override val id: String)
+private[zinc] final case class SimpleVirtualFile(override val id: String)
     extends BasicVirtualFileRef(id)
     with VirtualJar {
   override def contentHash(): Long = ???

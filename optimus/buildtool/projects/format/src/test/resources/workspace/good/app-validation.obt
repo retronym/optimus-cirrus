@@ -1,0 +1,5 @@
+appValidation = [
+  { message = "No debug agent", when { parameter = javaOpts, contains = "-agentlib:jdwp" } }
+  { message = "Needs home", not.when { parameter = env, key = HOME } }
+  { message = "Both", and = [ { when { parameter = env, key = A, valueContains = x } }, { or = [ { when { parameter = env, key = B } }, { when { parameter = javaOpts, contains = "-Dc" } } ] } ] }
+]

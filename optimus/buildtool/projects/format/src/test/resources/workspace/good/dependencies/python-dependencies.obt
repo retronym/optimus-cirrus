@@ -1,0 +1,8 @@
+python {
+  version = "3.11", path = "/python/3.11", thin-pyapp = "1.0", ruff = "0.5"
+  variants.py312 { version = "3.12", path = "/python/3.12", thin-pyapp = "1.0", ruff = "0.5", reason = "New one" }
+}
+dependencies {
+  numpy { pypi.numpy.version = "1.26", variants.two.pypi { version = "2.0", reason = "Major" } }
+  internal { afs.acme.py-internal.version = "5" }
+}

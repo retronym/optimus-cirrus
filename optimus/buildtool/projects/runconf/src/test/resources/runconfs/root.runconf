@@ -1,0 +1,6 @@
+templates {
+  ApplicationDefaults { javaOpts = ["-Xmx1g", "-Dsource=root"], env { ROOT = root } }
+  TestDefaults { moduleName = test, javaOpts = ["-ea"], maxParallelForks = 3 }
+  Big { javaOpts = ${templates.ApplicationDefaults.javaOpts} ["-Xmx8g"], env { BIG = "$ROOT/big", PATHS = [a, "%b%"] } }
+  Unused { mainClassArgs = [x] }
+}

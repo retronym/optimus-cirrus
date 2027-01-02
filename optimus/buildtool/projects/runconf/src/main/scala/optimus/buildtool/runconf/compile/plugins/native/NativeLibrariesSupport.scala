@@ -62,7 +62,7 @@ object NativeLibrariesSupport {
           reorder = extractor.extractSeqOfSeq(names.reorder).collect { case Seq(a, b) => ReorderSpec(a, b) }
         )
       }
-      .getOrElse(NativeLibraries())
+      .getOrElse(NativeLibraries.empty)
   }
 
   def merge(target: NativeLibraries, source: NativeLibraries): NativeLibraries = {

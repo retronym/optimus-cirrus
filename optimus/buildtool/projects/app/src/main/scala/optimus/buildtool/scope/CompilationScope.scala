@@ -11,6 +11,7 @@
  */
 package optimus.buildtool.scope
 
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.app.CompilationNodeFactory
 import optimus.buildtool.artifacts.Artifact
 import optimus.buildtool.artifacts.Artifact.InternalArtifact
@@ -272,16 +273,17 @@ import scala.collection.immutable.SortedMap
   }
 
   // noinspection ScalaUnusedSymbol
-  @alwaysAutoAsyncArgs def cached[A <: CachedArtifactType](
-      tpe: A,
+  @alwaysAutoAsyncArgs def cached[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String],
       fingerprintHash: String
   )(
-      nf: => Option[A#A]
-  ): Seq[A#A] = needsPluginAlwaysAutoAsyncArgs
+      nf: => Option[T]
+  ): Seq[T] = needsPluginAlwaysAutoAsyncArgs
 
-  @node def cached$NF[A <: CachedArtifactType](tpe: A, discriminator: Option[String], fingerprintHash: String)(
-      nf: NodeFunction0[Option[A#A]]): Seq[A#A] = {
+  @node def cached$NF[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T], discriminator: Option[String], fingerprintHash: String)(
+      nf: NodeFunction0[Option[T]]): Seq[T] = {
     val artifact =
       if (factory.mischiefScope(id)) nf()
       else cache.getOrCompute$NF(id, tpe, discriminator, fingerprintHash)(nf)

@@ -11,6 +11,7 @@
  */
 package optimus.buildtool.cache
 
+import optimus.buildtool.artifacts.PathedArtifact
 import optimus.buildtool.artifacts.CachedArtifactType
 import optimus.buildtool.config.ScopeId
 import optimus.buildtool.files.FileAsset
@@ -21,22 +22,23 @@ import java.net.URL
 @entity class EmptyCache extends SimpleArtifactCache(EmptyStore)
 
 object EmptyStore extends SearchableArtifactStore with WriteableArtifactStore {
-  @async override protected[buildtool] def write[A <: CachedArtifactType](
-      tpe: A
-  )(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: A#A): A#A =
+  @async override protected[buildtool] def write[T <: PathedArtifact](
+      tpe: CachedArtifactType.Of[T]
+  )(id: ScopeId, fingerprintHash: String, discriminator: Option[String], artifact: T): T =
     artifact
-  @async override def get[A <: CachedArtifactType](
+  @async override def get[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHash: String,
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
-  ): Option[A#A] = None
-  @async override def getAll[A <: CachedArtifactType](id: ScopeId, tpe: A, discriminator: Option[String]): Seq[A#A] =
+  ): Option[T] = None
+  @async override def getAll[T <: PathedArtifact](
+      id: ScopeId, tpe: CachedArtifactType.Of[T], discriminator: Option[String]): Seq[T] =
     Nil
-  @async override def check[A <: CachedArtifactType](
+  @async override def check[T <: PathedArtifact](
       id: ScopeId,
       fingerprintHashes: Set[String],
-      tpe: A,
+      tpe: CachedArtifactType.Of[T],
       discriminator: Option[String]
   ): Set[String] =
     Set.empty

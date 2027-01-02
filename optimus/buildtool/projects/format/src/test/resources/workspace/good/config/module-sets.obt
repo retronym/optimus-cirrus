@@ -1,0 +1,9 @@
+module-sets {
+  base {
+    public.acme.libs {
+      core { owner = "core-team", group = "core-group" }
+      util { owner = "core-team", group = "core-group" }
+    }
+    dependency-sets = ["spring"]
+  }
+}

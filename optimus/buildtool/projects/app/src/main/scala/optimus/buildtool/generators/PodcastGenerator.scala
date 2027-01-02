@@ -42,7 +42,6 @@ import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.util.Properties
 import scala.jdk.CollectionConverters._
-import scala.reflect.internal.MissingRequirementError
 import scala.util.Using
 
 @entity class PodcastGenerator(
@@ -184,8 +183,6 @@ import scala.util.Using
           msgs
         }
         metadataMessages ++ generationMessages
-      }.recover { case e: MissingRequirementError =>
-        Seq(CompilationMessage(None, s"Error during code generation: ${e.getMessage}", CompilationMessage.Error))
       }.get
 
     context.createArtifact(messages)

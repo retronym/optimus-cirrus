@@ -1,0 +1,199 @@
+{
+ "compilers": {
+  "scala2": "2.13.18",
+  "scala3": "3.9.0",
+  "source": "3.9"
+ },
+ "modules": {
+  "core": {
+   "scala_files": 24,
+   "scala_lines": 1802,
+   "files_touched": 0,
+   "added": 0,
+   "removed": 0,
+   "scala3_errors_unchanged": 0,
+   "status": "both"
+  },
+  "format": {
+   "scala_files": 110,
+   "scala_lines": 14057,
+   "files_touched": 6,
+   "added": 14,
+   "removed": 21,
+   "scala3_errors_unchanged": 8,
+   "status": "both"
+  },
+  "runconf": {
+   "scala_files": 38,
+   "scala_lines": 4110,
+   "files_touched": 2,
+   "added": 2,
+   "removed": 2,
+   "scala3_errors_unchanged": 6,
+   "status": "both"
+  },
+  "app_and_rest": {
+   "scala_files": 315,
+   "scala_lines": 51567,
+   "files_touched": 35,
+   "added": 181,
+   "removed": 165,
+   "lines_cut": 328,
+   "files_cut": 4,
+   "status": "both",
+   "scala3_errors_after_lints_uncut": {
+    "errors": 30,
+    "files": 19
+   }
+  },
+  "htmlreport": {
+   "java_lines": 3943,
+   "status": "not started"
+  }
+ },
+ "version_folder_files": 0,
+ "unchanged_errors_by_cause": {
+  "format": {
+   "private_constructor": 4,
+   "do_while": 1,
+   "reflection": 1,
+   "lambda_parentheses": 1,
+   "overloaded_tostring": 1
+  },
+  "runconf": {
+   "lambda_parentheses": 6
+  }
+ },
+ "app_error_waves": [
+  {
+   "after": "nothing",
+   "errors": 294
+  },
+  {
+   "after": "lint fixes",
+   "errors": 274
+  },
+  {
+   "after": "spread arguments",
+   "errors": 38
+  },
+  {
+   "after": "typer errors",
+   "errors": 42
+  },
+  {
+   "after": "projections and wildcard",
+   "errors": null,
+   "note": "compiler crash"
+  },
+  {
+   "after": "structural call",
+   "errors": 3
+  },
+  {
+   "after": "scala-reflect on the class path",
+   "errors": 0
+  }
+ ],
+ "app_sites_by_cause": {
+  "abstract_projection": 41,
+  "lambda_parentheses": 5,
+  "infix_spread": 4,
+  "private_constructor_classes": 4,
+  "reflect_internal_files": 3,
+  "using_argument": 2,
+  "array_seq": 4,
+  "structural_call_types": 2,
+  "implicits": 2,
+  "wildcard_type_lambda": 1,
+  "entity_plugin_class": 2,
+  "private_trait_field": 1
+ },
+ "lint_hits": {
+  "20403": {
+   "core": 26,
+   "format": 191,
+   "runconf": 23,
+   "app": 408
+  },
+  "20404": {
+   "format": 3,
+   "app": 5
+  },
+  "20409_false_positives": {
+   "app": 2
+  },
+  "20413": {
+   "app": 2
+  },
+  "20414": {
+   "format": 1
+  },
+  "20415": {
+   "format": 1
+  },
+  "20416": {
+   "format": 9,
+   "runconf": 1,
+   "app": 8
+  },
+  "20417": {
+   "app": 4
+  },
+  "20418": {
+   "app": 41
+  },
+  "20419": {
+   "app": 3
+  }
+ },
+ "new_lints": [
+  20414,
+  20415,
+  20416,
+  20417,
+  20418,
+  20419
+ ],
+ "tests": {
+  "format": {
+   "213": "2/2",
+   "3": "2/2",
+   "identical": true
+  },
+  "runconf": {
+   "213": "1/1",
+   "3": "1/1",
+   "identical": true,
+   "lines_differing_before_fix": "72 of 217"
+  },
+  "app": {
+   "213": "1/1",
+   "3": "1/1",
+   "identical": true,
+   "lines": 463,
+   "command_line_builds": 2,
+   "in_process_builds": 6
+  }
+ },
+ "silent_changes": [
+  "empty varargs call passes an empty ArraySeq instead of Nil",
+  "private val of a trait has no generic signature, so args4j rejects the command line"
+ ],
+ "entity_plugin_bugs": [
+  "node whose signature names a type of its class (fixed)",
+  "nodes that return Unit listed in @loom: 35 methods not transformed, 5 classes that fail to load (fixed)",
+  "super accessors listed in @loom: NoSuchMethodError (fixed)"
+ ],
+ "compiler_problems": [
+  "crash on a structural call with an array argument",
+  "-Ycheck:typer failure on a default argument of Vector.empty",
+  "no generic signature for a private val of a trait"
+ ],
+ "run_time_failures_after_app_compiled": [
+  "private val of a trait",
+  "plugin: Unit nodes",
+  "plugin: super accessors",
+  "scala-reflect missing from the class path"
+ ]
+}

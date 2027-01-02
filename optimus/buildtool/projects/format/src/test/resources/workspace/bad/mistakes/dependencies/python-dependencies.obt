@@ -1,0 +1,2 @@
+python { version = "3.11", variants.v { version = "1" } }
+dependencies { two { afs.a { b.version = "1", c.version = "2" } }, three { conda = 1 } }

@@ -1,0 +1,1 @@
+toolchains.other { type = gcc, compiler = "/c", linker = "/l", shape = square }

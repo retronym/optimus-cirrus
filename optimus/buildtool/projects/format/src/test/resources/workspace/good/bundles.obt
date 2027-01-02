@@ -1,0 +1,5 @@
+acme {
+  libs { modulesRoot = "acme/libs", eonId = 11 }
+  tools { eonId = 12 }
+  web { modulesRoot = "acme/web", eonId = 13, root = true }
+}

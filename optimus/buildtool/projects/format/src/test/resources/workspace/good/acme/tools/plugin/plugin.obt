@@ -1,0 +1,10 @@
+main {
+  isCompilerPlugin = true
+  agent { agentClass = acme.Agent, excludes = [acme.libs.util.main] }
+  cpp {
+    toolchain = gcc, outputType = library, compilerFlags = [exceptions.standard-cpp], libs = [m]
+    linux { symbols = [LINUX], precompiledHeader { "foo.cpp" = "foo.h" } }
+    "linux.debug" { warningLevel = 4 }
+  }
+  archive { type = war, tokens { a = b }, excludes = [ { group = c } ] }
+}

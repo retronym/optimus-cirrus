@@ -616,7 +616,11 @@ import scala.util.control.NonFatal
 
   object MethodHasScopeId {
     def unapply(nt: NodeTask): Option[ScopeId] =
-      Try(nt.asInstanceOf[{ def id: ScopeId }].id).toOption
+      Try {
+        val id = nt.getClass.getMethod("id")
+        id.setAccessible(true)
+        id.invoke(nt).asInstanceOf[ScopeId]
+      }.toOption
   }
 
   object EntityHasScopeId {

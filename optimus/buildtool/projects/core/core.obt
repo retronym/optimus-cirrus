@@ -26,8 +26,11 @@ main {
   }
 }
 
-test.compile.libs = [
-  hamcrest,
-  ossjava.junit,
-  ossscala.scalatest
-]
+test {
+  open = true // the golden results used by the tests of other modules
+  compile.libs = [
+    hamcrest,
+    ossjava.junit,
+    ossscala.scalatest
+  ]
+}
