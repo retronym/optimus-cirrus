@@ -1,0 +1,97 @@
+1 | instance | orderingToOrdered | scala.math.LowPriorityOrderingImplicits.comparatorToOrdering(optimus.buildtool.config.ScalaVersion.scalaVersionOrdering) | optimus.buildtool.config.ScalaVersion.scalaVersionOrdering | obt-app optimus/buildtool/compilers/zinc/ScalacProvider.scala:65
+2 | method | uriString | optimus.buildtool.files.PathedOps.uriString | optimus.buildtool.files.Pathed.uriString | obt-format optimus/buildtool/files/RuntimeDependencyPathResolver.scala:92
+1 | method | dirFilter | optimus.buildtool.files.DirectoryEntity.dirFilter | optimus.buildtool.files.Directory.dirFilter | obt-app optimus/buildtool/files/ReactiveDirectory.scala:71
+1 | method | dirFilter | optimus.buildtool.files.DirectoryOps.dirFilter | optimus.buildtool.files.Directory.dirFilter | obt-format optimus/buildtool/files/Directory.scala:110
+1 | method | fileFilter | optimus.buildtool.files.DirectoryEntity.fileFilter | optimus.buildtool.files.Directory.fileFilter | obt-app optimus/buildtool/files/ReactiveDirectory.scala:71
+1 | method | fileFilter | optimus.buildtool.files.DirectoryOps.fileFilter | optimus.buildtool.files.Directory.fileFilter | obt-format optimus/buildtool/files/Directory.scala:110
+1 | method | new SimpleJavaFileObject | javax.tools.SimpleJavaFileObject.new SimpleJavaFileObject | javax.tools.JavaFileObject.Kind.SOURCE | obt-app optimus/buildtool/compilers/AsyncJmhCompiler.scala:501
+1 | method | pathString | optimus.buildtool.files.PathedEntity.pathString | optimus.buildtool.files.Pathed.pathString | obt-app optimus/buildtool/files/ReactiveDirectory.scala:46
+1 | method | pathString | optimus.buildtool.files.PathedOps.pathString | optimus.buildtool.files.Pathed.pathString | obt-format optimus/buildtool/files/Assets.scala:131
+1 | method | toSeq | scala.collection.IterableOnceOps.toSeq | scala.collection.IterableOnceExtensionMethods.toSeq | obt-app optimus/buildtool/builders/postbuilders/installer/component/TestplanInstaller.scala:290
+31 | only 2.13 | toVector | scala.collection.IterableOnceOps.toVector |  | obt-app optimus/buildtool/builders/reporter/HtmlReporter.scala:61
+2 | only 2.13 | new Logger | sbt.util.Logger.new Logger |  | obt-app optimus/buildtool/compilers/zinc/ZincLogger.scala:91
+1 | only 2.13 | conversion | scala.Int.int2long |  | obt-app optimus/buildtool/trace/TimingsRecorder.scala:106
+1 | only 2.13 | map | scala.util.Either.map |  | obt-app optimus/buildtool/resolvers/MsIvyXml.scala:39
+1 | only 2.13 | new OptimusAppCmdLine | optimus.platform.OptimusAppCmdLine.new OptimusAppCmdLine |  | obt-app optimus/buildtool/app/OptimusBuildToolCmdLine.scala:275
+4 | only 3 | containsAgent |  | optimus.buildtool.artifacts.ClassFileArtifact.containsAgent | obt-app optimus/buildtool/artifacts/Artifacts.scala:442
+4 | only 3 | containsOrUsedByMacros |  | optimus.buildtool.artifacts.ClassFileArtifact.containsOrUsedByMacros | obt-app optimus/buildtool/artifacts/Artifacts.scala:443
+4 | only 3 | containsPlugin |  | optimus.buildtool.artifacts.ClassFileArtifact.containsPlugin | obt-app optimus/buildtool/artifacts/Artifacts.scala:441
+4 | only 3 | file |  | optimus.buildtool.artifacts.ClassFileArtifact.file | obt-app optimus/buildtool/artifacts/Artifacts.scala:440
+3 | only 3 | apply |  | optimus.buildtool.utils.SimpleLookup.apply | obt-core optimus/buildtool/utils/ParameterExpansionParser.scala:42
+3 | only 3 | dirFilter |  | optimus.buildtool.files.Directory.dirFilter | obt-app optimus/buildtool/files/ReactiveDirectory.scala:76
+3 | only 3 | fileFilter |  | optimus.buildtool.files.Directory.fileFilter | obt-app optimus/buildtool/files/ReactiveDirectory.scala:75
+3 | only 3 | incremental |  | optimus.buildtool.artifacts.IncrementalArtifact.incremental | obt-app optimus/buildtool/artifacts/Artifacts.scala:474
+3 | only 3 | maxDepth |  | optimus.buildtool.files.Directory.maxDepth | obt-app optimus/buildtool/files/ReactiveDirectory.scala:77
+3 | only 3 | path |  | optimus.buildtool.files.Pathed.path | obt-app optimus/buildtool/files/ReactiveDirectory.scala:74
+3 | only 3 | precomputedContentsHash |  | optimus.buildtool.artifacts.PreHashedArtifact.precomputedContentsHash | obt-app optimus/buildtool/artifacts/Artifacts.scala:813
+2 | only 3 | id |  | optimus.buildtool.artifacts.Artifact.id | obt-app optimus/buildtool/artifacts/Artifacts.scala:911
+2 | only 3 | sourcePredicate |  | optimus.buildtool.generators.sandboxed.SandboxedInputs.sourcePredicate | obt-app optimus/buildtool/generators/sandboxed/SandboxedInputs.scala:45
+1 | only 3 | apply |  | optimus.buildtool.files.Directory.IntersectionFilter.apply | obt-format optimus/buildtool/files/Directory.scala:284
+1 | only 3 | apply |  | optimus.buildtool.files.Directory.Not.apply | obt-app optimus/buildtool/builders/postbuilders/installer/component/CopyFilesInstaller.scala:350
+1 | only 3 | apply |  | optimus.buildtool.files.Directory.UnionFilter.apply | obt-format optimus/buildtool/files/Directory.scala:285
+1 | only 3 | apply |  | optimus.buildtool.format.Error.apply | obt-format optimus/buildtool/format/OrderingUtils.scala:112
+1 | only 3 | apply |  | optimus.buildtool.format.Warning.apply | obt-format optimus/buildtool/format/OrderingUtils.scala:112
+1 | only 3 | apply |  | optimus.buildtool.runconf.compile.Types.StringLiteral.apply | obt-runconf optimus/buildtool/runconf/compile/Compiler.scala:107
+1 | only 3 | conversion |  | scala.collection.IterableOnce.iterableOnceExtensionMethods | obt-app optimus/buildtool/builders/postbuilders/installer/component/TestplanInstaller.scala:290
+1 | only 3 | externalDeps |  | optimus.buildtool.artifacts.CompilerMessagesArtifact.externalDeps | obt-app optimus/buildtool/artifacts/Artifacts.scala:1117
+1 | only 3 | file |  | optimus.buildtool.artifacts.CompiledRunconfArtifact.file | obt-app optimus/buildtool/artifacts/Artifacts.scala:843
+1 | only 3 | file |  | optimus.buildtool.artifacts.ElectronArtifact.file | obt-app optimus/buildtool/artifacts/Artifacts.scala:812
+1 | only 3 | file |  | optimus.buildtool.artifacts.GenericFilesArtifact.file | obt-app optimus/buildtool/artifacts/Artifacts.scala:875
+1 | only 3 | file |  | optimus.buildtool.artifacts.InternalCppArtifact.file | obt-app optimus/buildtool/artifacts/Artifacts.scala:732
+1 | only 3 | file |  | optimus.buildtool.artifacts.PythonArtifact.file | obt-app optimus/buildtool/artifacts/Artifacts.scala:778
+1 | only 3 | fingerprintFile |  | optimus.buildtool.artifacts.FingerprintArtifactImpl.fingerprintFile | obt-app optimus/buildtool/artifacts/Artifacts.scala:307
+1 | only 3 | hash |  | optimus.buildtool.artifacts.FingerprintArtifact.hash | obt-app optimus/buildtool/artifacts/Artifacts.scala:308
+1 | only 3 | internalDeps |  | optimus.buildtool.artifacts.CompilerMessagesArtifact.internalDeps | obt-app optimus/buildtool/artifacts/Artifacts.scala:1116
+1 | only 3 | messageFile |  | optimus.buildtool.artifacts.CompilerMessagesArtifact.messageFile | obt-app optimus/buildtool/artifacts/Artifacts.scala:1114
+1 | only 3 | messages |  | optimus.buildtool.artifacts.MessagesArtifact.messages | obt-app optimus/buildtool/artifacts/Artifacts.scala:1115
+1 | only 3 | new SimpleJavaFileObject |  | javax.tools.SimpleJavaFileObject.new SimpleJavaFileObject | obt-app optimus/buildtool/compilers/AsyncJmhCompiler.scala:499
+1 | only 3 | retryIntervalSeconds |  | optimus.buildtool.oci.ImageBuilderDelegate.retryIntervalSeconds | obt-app optimus/buildtool/oci/ImageBuilderDelegate.scala:55
+1 | only 3 | retryIntervalSeconds |  | optimus.buildtool.resolvers.MavenUtils.retryIntervalSeconds | obt-app optimus/buildtool/resolvers/MavenUtils.scala:114
+1 | only 3 | scopeId |  | optimus.buildtool.artifacts.CompiledRunconfArtifact.scopeId | obt-app optimus/buildtool/artifacts/Artifacts.scala:842
+1 | only 3 | scopeId |  | optimus.buildtool.artifacts.ElectronArtifact.scopeId | obt-app optimus/buildtool/artifacts/Artifacts.scala:811
+1 | only 3 | scopeId |  | optimus.buildtool.artifacts.GenericFilesArtifact.scopeId | obt-app optimus/buildtool/artifacts/Artifacts.scala:874
+1 | only 3 | signatureFile |  | optimus.buildtool.artifacts.SignatureArtifact.signatureFile | obt-app optimus/buildtool/artifacts/Artifacts.scala:912
+1 | only 3 | taskCategory |  | optimus.buildtool.artifacts.MessagesArtifact.taskCategory | obt-app optimus/buildtool/artifacts/Artifacts.scala:1118
+26 | order | for |  |  | obt-app optimus/buildtool/compilers/cpp/CppUtils.scala:57
+4 | overload | opt | optimus.utils.BooleanOpsMacros.opt(scala.Function0) | optimus.utils.BooleanOpsMacros.opt(Object) | obt-app optimus/buildtool/builders/postbuilders/installer/BundleFingerprints.scala:109
+2 | overload | apply | optimus.buildtool.app.ScopeSelector.apply(optimus.buildtool.app.ScopeArgs, optimus.buildtool.config.ScopeConfigurationSource, optimus.buildtool.files.Directory, optimus.buildtool.files.Directory) | optimus.buildtool.app.ScopeSelector.apply(optimus.buildtool.app.ScopeArgs, optimus.buildtool.config.DockerConfigurationSupport, optimus.buildtool.files.Directory, optimus.buildtool.files.Directory) | obt-app optimus/buildtool/app/OptimusBuildToolImpl.scala:640
+2 | overload | apply | optimus.buildtool.trace.MultiwayTraceListener.apply(scala.collection.immutable.List) | optimus.buildtool.trace.MultiwayTraceListener.apply(scala.collection.immutable.Seq) | obt-app optimus/buildtool/bsp/BuildServerProtocolService.scala:473
+1 | overload | * | scala.Int.*(scala.Long) | scala.Int.*(scala.Int) | obt-app optimus/buildtool/app/OptimusBuildToolBootstrap.scala:94
+1 | overload | new ImageBuilder | optimus.buildtool.oci.ImageBuilder.new ImageBuilder(optimus.buildtool.config.ScopeConfigurationSource, optimus.buildtool.config.VersionConfiguration, optimus.buildtool.files.WorkspaceSourceRoot, optimus.buildtool.files.Directory, optimus.buildtool.config.DockerImage, optimus.buildtool.files.Directory, optimus.buildtool.app.ScopedCompilationFactory, scala.Boolean, scala.Option, optimus.buildtool.files.DirectoryFactory, optimus.buildtool.utils.process.ExternalProcessBuilder, scala.Int, scala.Boolean, optimus.buildtool.files.Directory, optimus.buildtool.files.Directory, scala.Option, optimus.buildtool.builders.postbuilders.installer.component.DockerGenericRunnerGenerator, scala.Option) | optimus.buildtool.oci.ImageBuilder.new ImageBuilder(optimus.buildtool.config.DockerConfigurationSupport, optimus.buildtool.config.VersionConfiguration, optimus.buildtool.files.WorkspaceSourceRoot, optimus.buildtool.files.Directory, optimus.buildtool.config.DockerImage, optimus.buildtool.files.Directory, optimus.buildtool.app.ScopedCompilationFactory, scala.Boolean, scala.Option, optimus.buildtool.files.DirectoryFactory, optimus.buildtool.utils.process.ExternalProcessBuilder, scala.Int, scala.Boolean, optimus.buildtool.files.Directory, optimus.buildtool.files.Directory, scala.Option, optimus.buildtool.builders.postbuilders.installer.component.DockerGenericRunnerGenerator, scala.Option) | obt-app optimus/buildtool/app/OptimusBuildToolImpl.scala:1099
+1 | overload | orNull | scala.Option.orNull(scala.<:<) | scala.Option.orNull | obt-app optimus/buildtool/generators/FixGenerator.scala:134
+12 | types |  | scala.Seq | scala.collection.immutable.Seq | obt-app optimus/buildtool/bsp/StructureBuilder.scala:176
+6 | types |  |  | scala.Tuple2[String, String] | | obt-app optimus/buildtool/compilers/AsyncRunConfCompiler.scala:408
+4 | types |  | optimus.buildtool.format.Message | optimus.buildtool.format.Error | obt-format optimus/buildtool/dependencies/MultiSourceDependenciesLoader.scala:150
+4 | types |  | scala.Any | String | obt-app optimus/buildtool/resolvers/WebDependencyResolver.scala:175
+2 | types |  | _ | scala.Any | obt-app optimus/buildtool/trace/BreadcrumbTrace.scala:69
+2 | types |  | com.typesafe.config.Config | _ | obt-format optimus/buildtool/format/ConfigUtils.scala:98
+2 | types |  | optimus.buildtool.artifacts.Artifact | optimus.buildtool.artifacts.ExternalClassFileArtifact | obt-app optimus/buildtool/generators/CppBridgeGenerator.scala:72
+2 | types |  | optimus.buildtool.artifacts.CachedArtifactType.A | optimus.buildtool.artifacts.PathedArtifact | obt-app optimus/buildtool/compilers/zinc/AnalysisLocator.scala:291
+2 | types |  | optimus.buildtool.format.Message | optimus.buildtool.format.Warning | obt-format optimus/buildtool/format/ConfigUtils.scala:134
+2 | types |  | scala.Any | optimus.buildtool.config.ScopeConfiguration | obt-app optimus/buildtool/builders/postbuilders/metadata/DependenciesReport.scala:116
+1 | types |  |  | String | | obt-app optimus/buildtool/compilers/AsyncRunConfCompiler.scala:406
+1 | types |  |  | | String | obt-app optimus/buildtool/compilers/AsyncRunConfCompiler.scala:415
+1 | types |  |  | | scala.Tuple2[String, String] | obt-app optimus/buildtool/compilers/AsyncRunConfCompiler.scala:407
+1 | types |  | & scala.Product & java.io.Serializable |  | obt-core optimus/buildtool/utils/ParameterExpansionParser.scala:112
+1 | types |  | _ & Object | T | obt-app optimus/buildtool/processors/ScopeProcessor.scala:168
+1 | types |  | optimus.buildtool.artifacts.Artifact | optimus.buildtool.artifacts.InMemoryMessagesArtifact | obt-app optimus/buildtool/artifacts/Artifacts.scala:97
+1 | types |  | optimus.buildtool.artifacts.CachedArtifactType & optimus.buildtool.artifacts.ArtifactType.BaseArtifactType & scala.Product & java.io.Serializable | optimus.buildtool.artifacts.ArtifactType.BaseArtifactType & optimus.buildtool.artifacts.CachedArtifactType | obt-app optimus/buildtool/compilers/AsyncScalaCompiler.scala:210
+1 | types |  | optimus.buildtool.artifacts.CachedArtifactType & optimus.buildtool.artifacts.ArtifactType.BaseArtifactType & scala.Product & java.io.Serializable, scala.collection.immutable.Seq[optimus.buildtool.artifacts.CachedArtifactType & optimus.buildtool.artifacts.ArtifactType.BaseArtifactType & scala.Product & java.io.Serializable | optimus.buildtool.artifacts.ArtifactType.BaseArtifactType & optimus.buildtool.artifacts.CachedArtifactType, scala.collection.immutable.Seq[optimus.buildtool.artifacts.ArtifactType.BaseArtifactType & optimus.buildtool.artifacts.CachedArtifactType | obt-app optimus/buildtool/compilers/AsyncScalaCompiler.scala:210
+1 | types |  | optimus.buildtool.artifacts.ExternalHashedArtifact | optimus.buildtool.artifacts.ExternalClassFileArtifact | optimus.buildtool.artifacts.ExternalBinaryArtifact | optimus.buildtool.artifacts.ExternalMetadataArtifact | obt-app optimus/buildtool/resolvers/CoursierArtifactResolver.scala:822
+1 | types |  | optimus.buildtool.builders.postbuilders.PostBuilder | optimus.buildtool.builders.postbuilders.installer.Installer | optimus.buildtool.builders.postbuilders.sourcesync.CppSourceSync | optimus.buildtool.builders.postbuilders.sourcesync.GeneratedScalaSourceSync | optimus.buildtool.builders.postbuilders.DocumentationInstaller | optimus.buildtool.rubbish.ArtifactRecency | obt-app optimus/buildtool/app/OptimusBuildToolImpl.scala:1161
+1 | types |  | optimus.buildtool.cache.ArtifactStore | optimus.buildtool.cache.WriteableArtifactStore] | optimus.buildtool.cache.SimpleArtifactCache[optimus.buildtool.cache.FileSystemStore | obt-app optimus/buildtool/app/OptimusBuildToolImpl.scala:631
+1 | types |  | optimus.buildtool.format.Result | optimus.buildtool.format.Success | obt-format optimus/buildtool/dependencies/LegacyAfsDependenciesLoader.scala:126
+1 | types |  | scala.Any | optimus.buildtool.scope.ScopedCompilation | obt-app optimus/buildtool/builders/postbuilders/metadata/DependenciesReport.scala:155
+1 | types |  | scala.Any | optimus.buildtool.utils.HashedContent | obt-app optimus/buildtool/scope/sources/RunconfCompilationSources.scala:280
+1 | types |  | scala.Any | scala.collection.immutable.Map[String, Object] | obt-app optimus/buildtool/resolvers/WebDependencyResolver.scala:267
+1 | types |  | scala.Any | scala.collection.immutable.Map[optimus.buildtool.artifacts.InternalArtifactId, optimus.buildtool.files.JarAsset] | obt-app optimus/buildtool/builders/postbuilders/installer/BaseInstaller.scala:115
+1 | types |  | scala.Any | scala.collection.immutable.Seq[optimus.buildtool.builders.postbuilders.installer.ScopeArtifacts] | obt-app optimus/buildtool/builders/postbuilders/installer/component/ClassJarInstaller.scala:121
+1 | types |  | scala.Any | spray.json.JsValue | obt-app optimus/buildtool/resolvers/WebDependencyResolver.scala:295
+1 | types |  | scala.Product & optimus.buildtool.compilers.AsyncCppCompiler.BuildType & java.io.Serializable | optimus.buildtool.compilers.AsyncCppCompiler.BuildType.Release] | scala.Tuple3[optimus.buildtool.config.ScopeId, String, optimus.buildtool.compilers.AsyncCppCompiler.BuildType.Debug | obt-app optimus/buildtool/compilers/cpp/CppUtils.scala:53
+1 | types |  | scala.Product & optimus.buildtool.generators.sandboxed.SandboxedFiles.FileType & java.io.Serializable | optimus.buildtool.generators.sandboxed.SandboxedFiles.FileType | obt-app optimus/buildtool/generators/AnyBufGenerator.scala:88
+1 | types |  | scala.Product & optimus.buildtool.generators.sandboxed.SandboxedFiles.FileType & java.io.Serializable, scala.collection.immutable.Seq[scala.Product & optimus.buildtool.generators.sandboxed.SandboxedFiles.FileType & java.io.Serializable | optimus.buildtool.generators.sandboxed.SandboxedFiles.FileType, scala.collection.immutable.Seq[optimus.buildtool.generators.sandboxed.SandboxedFiles.FileType | obt-app optimus/buildtool/generators/AnyBufGenerator.scala:88
+1 | types |  | scala.collection.immutable.IndexedSeq | scala.collection.immutable.Vector | obt-app optimus/buildtool/scope/UpstreamArtifacts.scala:131
+1 | types |  | scala.util.Either[String, scala.collection.immutable.Seq[String] | scala.util.Left[String, scala.Nothing | obt-runconf optimus/buildtool/runconf/compile/plugins/TestSuitesSupport.scala:48
+2 | widening | conversion |  | scala.Int -> scala.Long | obt-app optimus/buildtool/app/OptimusBuildToolBootstrap.scala:94
+1 | widening | conversion | scala.Int | scala.Long | obt-app optimus/buildtool/rubbish/RubbishTidyer.scala:255
+1 | widening | conversion | scala.Long | scala.Int | obt-app optimus/buildtool/app/OptimusBuildToolBootstrap.scala:94

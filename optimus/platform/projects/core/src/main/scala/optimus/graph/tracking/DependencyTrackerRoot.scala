@@ -151,7 +151,7 @@ final class DependencyTrackerRoot private (
     s"the parent scenario stack cannot be tracked - tweakableListener is ${parentScenarioStack.tweakableListener}"
   )
 
-  override protected[optimus] def root = this
+  override private[optimus] def root = this
 
   // TODO (OPTIMUS-14037): ReportChange should be driven by the TrackingScope, or removed
   var reportChange = false

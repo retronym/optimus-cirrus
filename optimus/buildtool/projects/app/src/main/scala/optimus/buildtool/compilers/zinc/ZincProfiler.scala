@@ -30,7 +30,7 @@ import optimus.buildtool.utils.OptimusBuildToolProperties
 import optimus.buildtool.utils.Utils
 import optimus.buildtool.utils.stats.SourceCodeStats
 import optimus.platform._
-import optimus.tools.scalacplugins.entity.ThresholdProfiler
+import optimus.tools.scalacplugins.entity.SlowCompilationMessage
 import sbt.internal.inc.MiniSetupUtil
 import sbt.internal.prof.Zprof
 import sbt.internal.prof.Zprof.ZincRun
@@ -330,7 +330,7 @@ class ZincProfiler(scopeId: ScopeId, traceType: MessageTrace, compilerInputs: Co
    */
   private def republishSlowCompilationWarnings(messages: Seq[CompilationMessage]): Seq[Double] = {
     messages.collect {
-      case CompilationMessage(pos, msg @ ThresholdProfiler.MessageString(_, durationInSecs), _, _, _, _, _) =>
+      case CompilationMessage(pos, msg @ SlowCompilationMessage(_, durationInSecs), _, _, _, _, _) =>
         val posStr = pos.map(p => s"${p.filepath.split("/").last}:${p.startLine}").getOrElse("?:?")
         val str = s"$prefix$msg ($posStr)"
         log.warn(s"$prefix$msg")

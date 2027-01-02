@@ -369,7 +369,7 @@ object NPTableRenderer {
       val tnode = table.getTRow(row)
       val children = tnode.getChildren
       val allNodes = NPTreeNodeExt.expandTree(children, forceOpen = false)
-      rows.insertAll(modelRow + 1, allNodes)
+      rows.insertAll(modelRow + 1, allNodes.asInstanceOf[Iterable[T]])
       rows.remove(modelRow)
       model.fireTableRowsUpdated(row, row)
       if (allNodes.length > 1)
@@ -404,7 +404,7 @@ object NPTableRenderer {
         tnode.open = true
         // if ctrlDown, force open all child nodes
         val addNodes = NPTreeNodeExt.expandTree(tnode.getChildren, ctrlDown, shiftDown)
-        table.Rows.insertAll(modelRow + 1, addNodes)
+        table.Rows.insertAll(modelRow + 1, addNodes.asInstanceOf[Iterable[RType]])
         val model = table.getModel.asInstanceOf[AbstractTableModel]
         model.fireTableRowsInserted(modelRow + 1, modelRow + addNodes.length)
         model.fireTableCellUpdated(row, col)

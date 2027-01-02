@@ -179,16 +179,16 @@ class Tweak private[optimus] (
     hb.namedGroup("Tweak") {
       val infected = ignoreTracing || hb.displayInColour(this.id)
       val xsftDependsOn = if (hb.tpdMask eq null) false else hb.tpdMask.intersects(target.propertyInfo.tweakMask)
-      hb.buildPrettyLeaf(
-        if (infected) TweakTargetStyle else if (xsftDependsOn) TweakMid else TweakLow,
-        target.writePrettyString _)
+      def targetStyle(c: StringContents): StyledLeafHtmlNode =
+        if (infected) TweakTargetStyle(c) else if (xsftDependsOn) TweakMid(c) else TweakLow(c)
+      hb.buildPrettyLeaf(targetStyle _, target.writePrettyString _)
 
-      hb.buildPrettyLeaf(
-        if (infected) TweakVal else if (xsftDependsOn) TweakMid else TweakLow,
-        tweakTemplate.writePrettyString(_, this))
+      def valueStyle(c: StringContents): StyledLeafHtmlNode =
+        if (infected) TweakVal(c) else if (xsftDependsOn) TweakMid(c) else TweakLow(c)
+      hb.buildPrettyLeaf(valueStyle _, tweakTemplate.writePrettyString(_, this))
       hb.removeSeparator()
 
-      hb.buildLeaf(TweakLow) { sb =>
+      hb.buildLeaf((c: StringContents) => TweakLow(c)) { sb =>
         if (!hb.short) sb ++= " #" ++= hashCode.toHexString
         if (isContextDependent) sb ++= evaluateInDisplayValue
       }

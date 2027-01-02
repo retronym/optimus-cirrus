@@ -265,7 +265,7 @@ trait EntityResolverWriteImpl extends EntityResolverWriteOps { this: DSIResolver
       cmdToEntity: Map[WriteBusinessEvent.Put, Entity]): Unit = {
     cmdToResult.foreach { case (cmd, result) =>
       val entity = cmdToEntity(cmd)
-      if (entity.dal$entityRef == null) entity.dal$entityRef = result.permRef
+      if (entity.dal$entityRef == null) entity.dal$entityRef_=(result.permRef)
       else assert(entity.dal$entityRef == result.permRef)
       entity.dal$storageInfoUpdate(
         new DSIStorageInfo(result.lockToken, result.vtInterval, result.txTime, result.versionedRef))
@@ -471,7 +471,7 @@ trait EntityResolverWriteImpl extends EntityResolverWriteOps { this: DSIResolver
   private def mutateEntityWithPutResult(entity: Entity, pr: PutResult): Unit = {
     // Must be assigned prior to dsi operation as of ages ago.
     if (entity.dal$entityRef == null)
-      entity.dal$entityRef = pr.permRef // the eref assignment is changed into post save phase instead of pre save phase
+      entity.dal$entityRef_=(pr.permRef) // the eref assignment is changed into post save phase instead of pre save phase
     else assert(entity.dal$entityRef == pr.permRef)
     entity.dal$storageInfoUpdate(new DSIStorageInfo(pr.lockToken, pr.vtInterval, pr.txTime, pr.versionedRef))
   }

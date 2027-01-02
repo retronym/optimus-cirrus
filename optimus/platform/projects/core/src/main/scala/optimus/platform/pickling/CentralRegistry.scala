@@ -14,8 +14,7 @@ package optimus.platform.pickling
 import java.util.concurrent.ConcurrentHashMap
 import optimus.platform.util.RuntimeServicesLoader
 
-import scala.reflect.runtime.universe._
-import PicklingReflectionUtils._
+import optimus.reflect.universe._
 import optimus.core.config.StaticConfig
 
 /**
@@ -98,7 +97,7 @@ trait CentralRegistry[Value[_]] {
     hintMsg + docStr
   }
 
-  private val cache: ConcurrentHashMap[Type, LazyWrapper[Value[_]]] = new ConcurrentHashMap()
+  private val cache: ConcurrentHashMap[TypeDesc, LazyWrapper[Value[_]]] = new ConcurrentHashMap()
 
   final def lazyInstanceFor[T: TypeTag]: LazyWrapper[Value[T]] = {
     val tpe = typeOf[T]
@@ -106,45 +105,49 @@ trait CentralRegistry[Value[_]] {
   }
 
   // NOTE: Use only for classes with no type parameters!
-  final def unsafeLazyInstanceFor[T](clazz: Class[T]): LazyWrapper[Value[T]] = {
-    val tpe = classToType(clazz)
-    lazyInstanceFor(tpe).asInstanceOf[LazyWrapper[Value[T]]]
-  }
+  final def unsafeLazyInstanceFor[T](
+      clazz: Class[T],
+      preResolve: TypeDesc => Option[Value[_]]): LazyWrapper[Value[T]] =
+    lazyInstanceFor(TypeDesc.ofClass(clazz), preResolve).asInstanceOf[LazyWrapper[Value[T]]]
 
-  final def lazyInstanceFor(tpe: Type): LazyWrapper[Value[_]] = lazyInstanceFor(tpe, _ => None)
+  // Apart from the others, so that it doesn't matter whether a class is first asked for with its custom pickling
+  private val standardCache: ConcurrentHashMap[TypeDesc, LazyWrapper[Value[_]]] = new ConcurrentHashMap()
 
-  final def lazyInstanceFor(tpe: Type, preResolve: Type => Option[Value[_]]): LazyWrapper[Value[_]] =
-    cache.computeIfAbsent(keyOf(tpe), t => new LazyWrapper[Value[_]](preResolve(tpe).getOrElse(generate(t))))
+  private[pickling] final def standardInstanceFor[T](clazz: Class[T]): LazyWrapper[Value[T]] =
+    standardCache
+      .computeIfAbsent(TypeDesc.ofClass(clazz), d => new LazyWrapper[Value[_]](generate(d)))
+      .asInstanceOf[LazyWrapper[Value[T]]]
 
-  private def keyOf(tpe: Type): Type = tpeDeepDealias(tpe)
+  final def lazyInstanceFor(tpe: Type): LazyWrapper[Value[_]] = lazyInstanceFor(TypeDesc.of(tpe))
 
-  private def generate(tpe: Type): Value[_] = {
+  final def lazyInstanceFor(desc: TypeDesc): LazyWrapper[Value[_]] = lazyInstanceFor(desc, _ => None)
+
+  final def lazyInstanceFor(desc: TypeDesc, preResolve: TypeDesc => Option[Value[_]]): LazyWrapper[Value[_]] =
+    cache.computeIfAbsent(desc, d => new LazyWrapper[Value[_]](preResolve(d).getOrElse(generate(d))))
+
+  private def generate(desc: TypeDesc): Value[_] = {
     val generatedValues: List[Value[_]] = {
-      val highPriorityValues = applyHighPriorityRules(tpe)
+      val highPriorityValues = applyHighPriorityRules(desc)
       if (highPriorityValues.nonEmpty) highPriorityValues
-      else applyLowPriorityRules(tpe)
+      else applyLowPriorityRules(desc)
     }
     generatedValues match {
       case List(valueOfT) => valueOfT
       case valuesOfT =>
         throw new IllegalStateException(
-          s"Registry $getClass: expecting exactly one value generated for $tpe, but found ${valuesOfT.size}. HINT: $hint")
+          s"Registry $getClass: expecting exactly one value generated for $desc, but found ${valuesOfT.size}. HINT: $hint")
     }
   }
 
-  private def applyHighPriorityRules(tpe: Type): List[Value[_]] = {
-    val classKey = extractName(tpe)
-    factories.flatMap(_.createInstanceFromClass(tpe, classKey))
-  }
+  private def applyHighPriorityRules(desc: TypeDesc): List[Value[_]] =
+    factories.flatMap(_.createInstanceFromClass(desc))
 
-  private def applyLowPriorityRules(tpe: Type): List[Value[_]] = {
-    val superclasses = getSuperclassKeys(tpe)
+  private def applyLowPriorityRules(desc: TypeDesc): List[Value[_]] = {
+    val superclasses = desc.superclasses
     factories.flatMap { factory =>
-      factory.createInstanceFromSuperclass(tpe, superclasses)
+      factory.createInstanceFromSuperclass(desc, superclasses.map(factory.superclassKeyOf))
     }
   }
-
-  private def getSuperclassKeys(tpe: Type): List[String] = baseClasses(tpe).map(extractName)
 }
 
 // The cache is a ConcurrentHashMap populated using `computeIfAbsent`, which requires computations to be

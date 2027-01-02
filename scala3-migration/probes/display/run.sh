@@ -1,0 +1,15 @@
+# run.sh: the tests of core and priql that fix which columns a row has, on classes built by each compiler.
+# Needs probes/corpus in $REF_WORK or $S3_WORK, and probes/core3 and probes/priql3 (build.sh and b213.sh) in $S3_WORK. Exits 0 if every test passes on both. Under a minute.
+H=$(cd $(dirname $0) && pwd); S=${S3_WORK:?}; R=$(git -C $H rev-parse --show-toplevel)/optimus/platform/projects; O=${REF_WORK:-$S}/corpus/out213; Q=$S/priql3; C=$S/core3; W=$S/display; J=~/.sdkman/candidates/java/21.0.12+1.1-tem/bin
+mkdir -p $W/{a,c}; find $W/{a,c} -type f -delete; L2=$(cat $S/corpus/libs-2.13.cp); L3=$(cat $S/corpus/libs-3.cp); JU=$(coursier fetch -p junit:junit:4.13.2)
+TQ=$(ls ~/Library/Caches/Coursier/v1/https/repo1.maven.org/maven2/ch/epfl/scala/tasty-query_3/1.9.0/*.jar); J8=$(coursier fetch --intransitive org.scala-lang.modules:scala-java8-compat_3:1.0.2)
+D=; for m in $(ls $O); do D=$O/$m:$D; done; D2=$Q/out213:$D$L2:$JU; D3=$Q/out:$C/out:$(ls -d $C/deps/* | paste -sd:):$O/stubs:$O/inputs:$O/entityagent:$TQ:$L3:$J8:$JU
+P=$O/entityplugin:$O/spray_json:$O/utils:$O/collections:$O/alarms:$O/scala_compat:$O/annotations:$O/stagingplugin:$O/core_macro:$(tr : "\n" <<< $L2 | grep -vE "scala-(library|reflect|compiler)" | paste -sd:)
+Y=-Yimports:java.lang,scala,scala.Predef,optimus.scala212.DefaultSeq; T="$R/core/src/test/scala/optimus/platform/relational/tree/TypeInfoPropertiesTest.scala $R/priql/src/test/scala/optimus/platform/relational/formatter/TabulatorTest.scala"
+printf 'Premain-Class: optimus.EntityAgent\nCan-Redefine-Classes: true\nCan-Retransform-Classes: true\n' > $W/m.mf; $J/jar cfm $W/agent.jar $W/m.mf -C $O/entityagent .
+OPENS="--add-exports java.base/jdk.internal.vm=ALL-UNNAMED --add-exports java.base/jdk.internal.misc=ALL-UNNAMED --add-exports java.management/sun.management=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED"
+go() { timeout 90 $J/java -XX:+UseSerialGC -javaagent:$W/agent.jar $OPENS -Doptimus.loom.transformations=true -Doptimus.loom.compiler.level=1 -Doptimus.graph.async.profiler=false -cp $W/$1:$2 org.junit.runner.JUnitCore optimus.platform.relational.tree.TypeInfoPropertiesTest optimus.platform.relational.formatter.TabulatorTest > $W/$1.log 2>&1
+  r=$?; echo "$3: $(grep -E '^OK|^Tests run' $W/$1.log)"; [ $r = 0 ] || grep -A${N:-3} -E '^[0-9]+\) ' $W/$1.log | cut -c1-400; return $r; }
+{ $J/java -Xss16m -cp $L2 scala.tools.nsc.Main -nowarn -language:_ $Y -Xplugin:$P -P:entity:enableStaging:true -P:entity:loom:true -cp $D2 -d $W/a $T > $W/a.out 2>&1 && go a $D2 2.13 || { tail -${N:-30} $W/a.out; false; }; } & a=$!
+{ $J/java -Xss16m -cp $L3 dotty.tools.dotc.Main -color:never -nowarn $Y -Xplugin:$Q/plug -P:entityprobe:optimus -P:entityprobe:loom -source:3.0-migration -Ycheck:all -language:implicitConversions -classpath $D3 -d $W/c $T > $W/c.out 2>&1 && go c $D3 'Scala 3' || { grep -v ^checking $W/c.out | head -${N:-30}; false; }; } & c=$!
+wait $a; x=$?; wait $c && exit $x

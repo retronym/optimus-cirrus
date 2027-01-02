@@ -1,0 +1,429 @@
+[
+ {
+  "kind": "Behaves differently",
+  "construct": "Mixed numeric types in if, match, List(i, d)",
+  "problem": "2.13 converts 1 to 1.0; Scala 3 keeps Int, and overloads can change",
+  "found_by": "New 20401: 1 hit. -Wnumeric-widen also finds it, among 129 warnings",
+  "fix": "Quick fix: .toDouble"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Contravariant implicits",
+  "problem": "A different instance is resolved",
+  "found_by": "-Xsource:3-cross applies the new rule on 2.13. A dump of resolved implicits under both rules found no difference here in about 297,000 references",
+  "fix": "Pass the instance explicitly, or remove one"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Mapping a sorted map with .apar to keys that have no Ordering",
+  "problem": "2.13 returns an Iterable of all pairs, Scala 3 a Map, so pairs with equal keys are dropped",
+  "found_by": "Not covered, by -Xsource:3-cross either. probes/implicits: none",
+  "fix": "Convert to the type you want before .apar, or define an Ordering"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "An implicit parameter or val inside the scope of another that also fits",
+  "problem": "-source:3.9 resolves to the inner one, 2.13 to the more specific one",
+  "found_by": "Not covered. No warning at -source:3.0-migration. probes/implicits: none in OBT; the platform isn't compiled at 3.9 yet",
+  "fix": "Pass the instance explicitly, or give both the same name"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Serializable without @SerialVersionUID",
+  "problem": "The computed ID differs, so the two builds can't read each other's data",
+  "found_by": "New 20403: 1,160 hits. It also lists classes that are never serialized",
+  "fix": "Tool adds the ID that 2.13 computes"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "A with B as a parameter, field or result type, where neither extends the other",
+  "problem": "2.13 erases to the first, Scala 3 may erase to another, so calls between the two builds fail when run",
+  "found_by": "Not covered by a lint. probes/core3/LinkCheck.java lists the broken calls in class files",
+  "fix": "Put first the type that Scala 3 erases to"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "classOf of a class in scala-reflect or scala-compiler",
+  "problem": "Those jars are absent on Scala 3, so the enclosing object fails to load",
+  "found_by": "Not covered by a lint. LinkCheck.java finds it",
+  "fix": "Use the name as a string"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Lambda, lazy val and bitmap names; order of getDeclaredFields and getDeclaredMethods",
+  "problem": "Generated names and field order differ",
+  "found_by": "New 20405 (38 hits) for member lists; new 20406 (2 hits) for names in string literals",
+  "fix": "Look up by name, or sort"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Reflection from a runtime Class: classSymbol, reflectModule, knownDirectSubclasses",
+  "problem": "On Scala 3 classes: wrong constructor, different member order, no annotations or sealed children",
+  "found_by": "Breadcrumb from RuntimeMirror, plus a lint",
+  "fix": "Descriptor in the companion, MODULE$, or Java reflection"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Case objects and Enumeration values written by Jackson",
+  "problem": "Case objects fail; Enumeration fails before a newer Jackson",
+  "found_by": "Golden JSON files",
+  "fix": "Upgrade Jackson; give case objects a serializer"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Method names taken from stack traces",
+  "problem": "Lambda names differ",
+  "found_by": "New 20411: 16 hits, mostly for display, so advisory only",
+  "fix": "Use an explicit label"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Type names that are stored or sent",
+  "problem": "Names built from reflection differ for nested types and objects",
+  "found_by": "New lint, plus golden files",
+  "fix": "One shared name function"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "for ((a: T, b) <- xs) with a pattern that can fail",
+  "problem": "Error, or MatchError in one migration mode, where 2.13 skips",
+  "found_by": "New 20402: 0 hits",
+  "fix": "Quick fix: write case in the generator, which both compilers accept"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Override of a node with no result type",
+  "problem": "The type, and the node's property info, come from the parent",
+  "found_by": "-Xsource:3-cross",
+  "fix": "Quick fix writes the type; 121 hits"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Query lambda that is not reified",
+  "problem": "The filter runs on the client, with no error",
+  "found_by": "Alarm 101002, shown with -P:staging:debug:true",
+  "fix": "Rewrite the query"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "scala.reflect.runtime, TypeTag, ToolBox",
+  "problem": "Crashes on the Scala 3.8+ library",
+  "found_by": "New 20404: 178 hits in 23 files before the move to optimus.reflect",
+  "fix": "Import optimus.reflect instead. Then a compile-time descriptor, ClassTag or Java reflection where it pays"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "New macro definitions",
+  "problem": "Scala 2 macros can't be compiled by Scala 3",
+  "found_by": "New 20410: 120 definitions",
+  "fix": "Provide both versions"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Type inferred from branches, then stored or sent by name",
+  "problem": "Scala 3 leaves Product and Serializable out, so the name changes",
+  "found_by": "Not covered; found by the golden names",
+  "fix": "Write the type"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "new { val p = 1 } with members used later",
+  "problem": "The inferred type does not include the members",
+  "found_by": "-Xsource:3: 1 hit",
+  "fix": "Named class or explicit refinement"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Case class companion passed as a function",
+  "problem": "It no longer extends FunctionN",
+  "found_by": "-Xsource:3-cross: 2 hits",
+  "fix": "Foo.apply"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Any as a type constructor argument",
+  "problem": "Kind error",
+  "found_by": "New 20407: 0 hits left",
+  "fix": "type AnyConstr[X] = Any"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x _ on a by-name parameter",
+  "problem": "Error",
+  "found_by": "-Xsource:3: 106 hits, all in core",
+  "fix": "Quick fix: () => x"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "given and enum as identifiers",
+  "problem": "Now keywords",
+  "found_by": "-Xsource:3: 8 hits",
+  "fix": "Quick fix: backticks, or an alias"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "using as the first argument or parameter name, as in @JsonSerialize(using = ...)",
+  "problem": "Syntax error, which also stops the plugin from running",
+  "found_by": "New 20413: 2 hits. -Xsource:3 gives no warning",
+  "fix": "Backticks, by quick fix"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "implicitly[Manifest[(A, B)]] on type parameters",
+  "problem": "Scala 3 has no manifest for it",
+  "found_by": "Not covered; 9 in dal_client",
+  "fix": "Manifest.classType"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "val refs = new Refs[Ref], where Ref extends refs.Linked",
+  "problem": "Cyclic reference",
+  "found_by": "Not covered; two in platform",
+  "fix": "Write the type"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "{ _: R => as a self type",
+  "problem": "Error",
+  "found_by": "New 20408: 3 hits",
+  "fix": "Quick fix: this: R =>"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "forSome",
+  "problem": "Error",
+  "found_by": "New 20409: 2 hits",
+  "fix": "Wildcard types"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "val (a: T, b) = x where the pattern can fail",
+  "problem": "Error if T is narrower than the value's type",
+  "found_by": "-Xlint:valpattern: 69 in priql",
+  "fix": "Match explicitly. A cast differs: it lets null through, where the pattern throws"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Value class that extends Comparable directly",
+  "problem": "3.9 rejects it: a compiler bug, only for Comparable. The compiler treats it as allowed for value classes, then its class file's own signature overrides that",
+  "found_by": "New 20412. Three found by compiling",
+  "fix": "Ordered, or a universal trait that extends Comparable"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Case class with a private constructor",
+  "problem": "apply and copy become private too at -source:3.9. If the companion has another apply that fits, calls compile and use that one: 2 in OBT",
+  "found_by": "-Xsource:3",
+  "fix": "The same private[pkg] on the constructor as on the class, or a factory method in the companion"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Implicit with an inferred result type",
+  "problem": "Not found, or a cyclic reference. Caused nearly all of spray_json's 100 errors",
+  "found_by": "-Xsource:3",
+  "fix": "Write the type"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Argument passed explicitly to a context bound",
+  "problem": "Error for library methods built by Scala 3",
+  "found_by": "Not covered",
+  "fix": "Leave it out, or make the instance a local implicit"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "(x: @unchecked) match { case i: Array[Int] => new C(i): C[T] }",
+  "problem": "On Scala 3, matching an array type adds no constraint on T",
+  "found_by": "Not covered; one place in priql",
+  "fix": "Name the type argument and cast"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Type names imported by two wildcards",
+  "problem": "Ambiguous, for example Type from both ASM and scala-reflect",
+  "found_by": "Not covered",
+  "fix": "Hide one: {Type => _, _}"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Implicit found through a package prefix",
+  "problem": "Not found",
+  "found_by": "-Xsource:3: 3 hits",
+  "fix": "Import it"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Companion of a value class with fields that do work, such as reading configuration",
+  "problem": "Host(\"x\") is a plain new on 2.13. Scala 3 calls the companion, so its fields are initialised much earlier",
+  "found_by": "Not covered; found by the DAL test",
+  "fix": "lazy val"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Contravariant type class whose generic instance depends on an invariant implicit for the same type, such as Tabulator",
+  "problem": "Scala 3 can infer Any for that parameter. Query.display then prints no columns",
+  "found_by": "Not covered, by -Xsource:3-cross either",
+  "fix": "Add a ClassTag of the type as the first implicit, or make the type class invariant. See TABULATOR.md"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Reflection that treats every public method without parameters as a property",
+  "problem": "Scala 3 case classes also have _1, _2 and so on, so TypeInfo lists extra fields and Query.display prints extra columns",
+  "found_by": "Not covered; search for getMethods filtered by parameter count",
+  "fix": "Exclude these names, except on tuples"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "DelayedInit, including every LegacyOptimusApp",
+  "problem": "It has no effect on Scala 3: the body runs before main parses the command line",
+  "found_by": "Not covered; search for classes that inherit DelayedInit",
+  "fix": "OptimusApp with run(). Until then a plugin phase keeps the old order"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x.foo = y, where only an implicit class has foo_=",
+  "problem": "\"Reassignment to val\"",
+  "found_by": "Not covered; 3 in dal_client",
+  "fix": "x.foo_=(y)"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Extension method with the name of a private[pkg] member",
+  "problem": "Scala 3 stops at the member it can't use",
+  "found_by": "Not covered; 6 in platform_profiler and dal_client",
+  "fix": "Call the implicit class explicitly"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Case class that inherits a copy with default arguments",
+  "problem": "The generated copy clashes with it",
+  "found_by": "Not covered; one in dal_core",
+  "fix": "Write a private copy"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "protected[x] member overriding a private[x] one, or the reverse",
+  "problem": "The typer accepts it. The weaker access violates a check in a later phase, which runs only with -Ycheck:all",
+  "found_by": "Not covered; 8 in dal_client and platform",
+  "fix": "Use the same modifier on both"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Tweak handler foo_:= whose result isn't exactly Seq[Tweak], or whose parameters differ from the node's",
+  "problem": "The loom agent matches handlers by exact signature, so this one is not found at run time. 2.13 without loom accepts subtypes such as List[Tweak]",
+  "found_by": "An error in loom mode, on 2.13 and 3",
+  "fix": "Correct the types"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "Inherited method declared again without a body",
+  "problem": "Hides the concrete one, so super.m in a subclass fails",
+  "found_by": "Not covered; 2 found",
+  "fix": "Delete the declaration"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x.asInstanceOf[{ def m: T }].m",
+  "problem": "Needs an import that 2.13 lacks",
+  "found_by": "-feature lists structural calls",
+  "fix": "Java reflection"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "println(a, b), where println is overloaded",
+  "problem": "Scala 3 does not turn the arguments into a tuple",
+  "found_by": "-Xlint:adapted-args; two in the examples",
+  "fix": "println((a, b))"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "class Args; object Args extends App[Args], where App has an implicit Manifest member",
+  "problem": "The search for the implicit manifest resolves to the object itself",
+  "found_by": "Not covered; one in the examples",
+  "fix": "Make the member non-implicit"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "type a = b @getter, an alias that sets the target of an annotation",
+  "problem": "On Scala 3 the @getter in an alias has no effect, so the annotation is not on the member that reflection reads",
+  "found_by": "Not covered; three aliases in platform and one in core, found by a schema test",
+  "fix": "Put @getter on the annotation class. A Java annotation can't have it, so there the plugin does it"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Annotated private val of a trait with a generic type",
+  "problem": "In classes that extend the trait, the field has a raw type in the class file. args4j then fails with \"No OptionHandler is registered\"",
+  "found_by": "New 20419: 3 hits in OBT, one of which failed",
+  "fix": "protected val"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Varargs call without arguments, such as f() where f(xs: String*)",
+  "problem": "The parameter is Nil on 2.13 and an empty ArraySeq on Scala 3. They are equal, but print and serialize differently",
+  "found_by": "New 20416: 10 hits in OBT, one of which changed a printed result",
+  "fix": "Pass Nil: _*, or leave it if the argument is never printed or stored"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Arithmetic passed to an overloaded method, such as at(\"\", 7 / 2), where every overload takes a Double or Long there",
+  "problem": "2.13 calculates in the parameter's type, giving 3.5. Scala 3 calculates in Int and then converts, giving 3.0. A product can overflow",
+  "found_by": "Not covered, by -Wnumeric-widen either. probes/implicits: 1 in OBT, harmless",
+  "fix": "Convert an operand: 7 / 2.0, n * 1000L"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "Int arithmetic where a java.lang.Long is expected, such as counts.put(k, n - 1)",
+  "problem": "The reverse: 2.13 calculates in Int, which can overflow, and Scala 3 in Long",
+  "found_by": "Not covered. probes/implicits: 1 in breadcrumbs, harmless",
+  "fix": "Convert an operand: n - 1L"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "for { x <- xs; y = f(x) } ..., where f or the body has side effects",
+  "problem": "2.13 calls f for every element first. -source:3.9 runs the body after each. The result is the same if neither has effects",
+  "found_by": "Not covered. No warning at -source:3.0-migration, which keeps the old order. probes/implicits: 26 in OBT",
+  "fix": "Write out map and foreach where the order matters"
+ },
+ {
+  "kind": "Behaves differently",
+  "construct": "for ((a, b) <- xs), where an element can be null",
+  "problem": "2.13 skips it. -source:3.9 throws a MatchError",
+  "found_by": "Not covered",
+  "fix": "Filter out null first"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "A#Out, where A is a type parameter or another abstract type",
+  "problem": "\"Not a legal path\", and only once every file type-checks",
+  "found_by": "New 20418: 41 hits in OBT, the lines rejected by Scala 3. -Xsource:3 gives no warning",
+  "fix": "Make the projected type the type parameter: get[T](k: Key { type Out = T }): T"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "s format (xs: _*), a spread argument after an infix method",
+  "problem": "Syntax error",
+  "found_by": "New 20417: 4 hits in OBT. -Xsource:3 gives no warning",
+  "fix": "Call with a dot"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "A lambda parameter with a type but no parentheses",
+  "problem": "Syntax error",
+  "found_by": "-Xsource:3: 7 hits in OBT",
+  "fix": "{ (x: Int) => ... }"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "do ... while",
+  "problem": "Syntax error",
+  "found_by": "New 20414: 1 hit in OBT. -Xsource:3 gives no warning",
+  "fix": "while"
+ },
+ {
+  "kind": "Won't compile or start",
+  "construct": "x.toString(), where the class declares toString without () and has overloads",
+  "problem": "On Scala 3 the () applies to an overload",
+  "found_by": "New 20415: 1 hit in OBT. It also reports overloaded methods declared with (), which are fine",
+  "fix": "Leave out the ()"
+ }
+]

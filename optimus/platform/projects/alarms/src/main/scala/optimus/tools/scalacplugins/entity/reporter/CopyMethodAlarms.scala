@@ -36,5 +36,5 @@ object CopyMethodAlarms extends OptimusMacroAlarmsBase with OptimusMacroAlarmHel
     abort1(95000, "Can only bind fieldName using syntax ofField(_.fieldName), but found %s")
   val TWEAKABLE_NODE_FN_OF_FIELD_NO_COPY_METHOD =
     abort1(95001, "Could not find copy method on %s (it should be a case class or have a manually written copy method)")
-  val TWEAKABLE_NODE_FN_OF_FIELD_NO_COPY_PARAM = abort2(95002, "Could not find parameter %s on $s.copy method")
+  val TWEAKABLE_NODE_FN_OF_FIELD_NO_COPY_PARAM = abort2(95002, "Could not find parameter %s on %s.copy method")
 }

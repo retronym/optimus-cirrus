@@ -1,0 +1,142 @@
+--- a/platform03/relational/03_Yield_Project.scala
++++ b/platform03/relational/03_Yield_Project.scala
+@@ -28,12 +28,13 @@
+     println(h)
+   }
+ 
++  trait Row { def symbol: String; def quantity: Int }
+   // create anonymous type
+   println("\nAnonymous class example")
+   println("symbol\t quantity")
+   val anonymous =
+     for (pos <- from(Data.getPositions()))
+-      yield new { val symbol = pos.symbol; val quantity = pos.quantity }
++      yield new Row { val symbol = pos.symbol; val quantity = pos.quantity }
+ 
+   for (o <- Query.execute(anonymous)) {
+     println(o.symbol + " | " + o.quantity)
+--- a/platform03/relational/05_GroupBy.scala
++++ b/platform03/relational/05_GroupBy.scala
+@@ -26,10 +26,11 @@
+   // println(byPositionsMap)
+   printResult(byPositionsMap)
+ 
++  trait Row { def portfolio: String; def posTotal: Int }
+   // Groupby Aggregation.
+   val groupQ =
+     for ((key, group) <- from(Data.getPositions()).groupBy(pv => pv.portfolio))
+-      yield new {
++      yield new Row {
+         val portfolio = key
+         val posTotal = group.map(p => p.quantity).sum
+       }
+--- a/platform03/relational/08_OuterJoin.scala
++++ b/platform03/relational/08_OuterJoin.scala
+@@ -23,13 +23,16 @@
+   fullOuterJoin()
+   leftJoinWithDefaultValue()
+ 
++  trait Row { def portfolio: String; def client: String; def symbol: String; def quantity: Int }
++  trait Move { def portfolio: String; def symbol: String; def prevQuantity: Int; def quantityMove: Int }
++
+   def leftJoin() = {
+     val portfolioSrc = from(Data.getPortfolio())
+     val positionSrc = from(Data.getPositions())
+ 
+     val portfolioPositionsL =
+       for ((port, pos) <- portfolioSrc.leftOuterJoin(positionSrc).on((port, pos) => port.id == pos.portfolio))
+-        yield new {
++        yield new Row {
+           // In leftOuterJoin, the right side might be null, so we use 'if' to check if the right value is null, and give a default value.
+           private val position = if (pos != null) pos else Position("", "-", 0)
+ 
+@@ -57,7 +60,7 @@
+           .on((port, pos) => port.id == pos.portfolio)
+           .withRightDefault((t: Portfolio) => Position(t.id, t.clientName, 0))
+       )
+-        yield new {
++        yield new Row {
+ 
+           val portfolio = port.id
+           val client = port.clientName
+@@ -77,7 +80,7 @@
+ 
+     val portfolioPositionsR =
+       for ((pos, port) <- positionSrc.rightOuterJoin(portfolioSrc).on((pos, port) => pos.portfolio == port.id))
+-        yield new {
++        yield new Row {
+           // In rightOuterJoin, the left side might be null, so we use 'if' to check null, and give a default value.
+           private val position = if (pos != null) pos else Position("", "-", 0);
+ 
+@@ -106,7 +109,7 @@
+           .fullOuterJoin(positionSrc)
+           .on((y, t) => y.portfolio == t.portfolio && y.symbol == t.symbol)
+       )
+-        yield new {
++        yield new Move {
+           // In fullOuterJoin, both left side and right side could be null, so we use 'if' to check null, and give a default value.
+           private val tmpTPos = if (tPos != null) tPos else Position(yPos.portfolio, yPos.symbol, 0);
+           private val yPosQuantity = if (yPos != null) yPos.quantity else 0;
+--- a/platform03/relational/09_Aggregation.scala
++++ b/platform03/relational/09_Aggregation.scala
+@@ -16,16 +16,17 @@
+ 
+ object Aggregation extends LegacyOptimusApp with PrintlnInterceptor {
+ 
++  trait Row { def portfolio: String; def maxQuantity: Int; def numPositions: Long }
+   // the following query makes use of may be aggregate functions
+   val byPositions =
+     for ((po, posGrp) <- Data.getPositionValues().groupBy(p => p.portfolio))
+-      yield new {
++      yield new Row {
+         val portfolio = po
+         val maxQuantity = posGrp.map(_.quantity).max
+         val numPositions = posGrp.count
+       }
+ 
+-  val res: Iterable[{ val portfolio: String; val maxQuantity: Int; val numPositions: Long }] =
++  val res: Iterable[Row] =
+     Query.execute(byPositions)
+   res.foreach(o =>
+     println(
+--- a/platform03/relational/10_SubQuery.scala
++++ b/platform03/relational/10_SubQuery.scala
+@@ -21,9 +21,10 @@
+    * Example demonstrates use of sub queries which can either be executed immediately or stored along with result data
+    * for later execution (when needed)
+    */
++  trait Row { def portfolio: String; def numPos: Long; def minPos: (Int, String); def maxPos: (Int, String); def members: Query[Position] }
+   val posQ =
+     for ((key, positions) <- from(Data.getPositions()).groupBy(p => p.portfolio))
+-      yield new {
++      yield new Row {
+         val portfolio = key
+         val numPos = positions.count
+         // the following two queries use immediate sub query execution
+--- a/platform03/relational/50_StructuralTypeQuery.scala
++++ b/platform03/relational/50_StructuralTypeQuery.scala
+@@ -13,6 +13,7 @@
+ 
+ import optimus.platform._
+ import optimus.platform.relational._
++import scala.reflect.Selectable.reflectiveSelectable
+ 
+ object StructuralTypeQuery extends LegacyOptimusApp {
+ 
+--- a/platform03/relational/53_UntypedQuery.scala
++++ b/platform03/relational/53_UntypedQuery.scala
+@@ -39,12 +39,13 @@
+     result.foreach(p => println("" + p("portfolio") + ", " + p("symbol") + "," + p("quantity")))
+   }
+ 
++  trait Row { def portfolio: Any; def posTotal: Int }
+   def groupbyAggregation = {
+     val groupQ =
+       for ((key, group) <- from(untypedPos).groupBy(pv => pv("portfolio")))
+         yield {
+           val quantitySum = group.sum(p => p("quantity").asInstanceOf[Int])
+-          new {
++          new Row {
+             val portfolio = key
+             val posTotal = quantitySum
+           }

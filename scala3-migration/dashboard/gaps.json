@@ -1,0 +1,135 @@
+[
+ {
+  "gap": "Early output holds bodies and positions",
+  "effect": "Rebuilds too much",
+  "also_on_213": "No",
+  "state": "No report found",
+  "workaround": "Key modules on Zinc's API hashes"
+ },
+ {
+  "gap": "Member type inside a refinement, as in new { } query rows",
+  "effect": "Stale",
+  "also_on_213": "No",
+  "state": "No report found",
+  "workaround": "Named row classes"
+ },
+ {
+  "gap": "Inline condition that calls a macro, as Logger does",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "Fixed in nightly, not released",
+  "workaround": "Wait for the release"
+ },
+ {
+  "gap": "Constants and transparent expansions in inline bodies",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "Fixed in nightly by scala3 PR 27895",
+  "workaround": "Wait for the release"
+ },
+ {
+  "gap": "Macro reads the fields of a field's type",
+  "effect": "Stale",
+  "also_on_213": "Yes",
+  "state": "Related to scala3 issue 23783",
+  "workaround": "Keep macros to direct members"
+ },
+ {
+  "gap": "Macro helper in its own module",
+  "effect": "Stale",
+  "also_on_213": "Yes",
+  "state": "Related to zinc issue 1478",
+  "workaround": "Keep a macro and its helpers in one module"
+ },
+ {
+  "gap": "Companion apply added or removed",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "scala3 issue 27916",
+  "workaround": "Require new for classes that aren't case classes"
+ },
+ {
+  "gap": "Extractor's result class changes",
+  "effect": "Stale",
+  "also_on_213": "No",
+  "state": "scala3 issue 27925",
+  "workaround": "Lint custom extractors"
+ },
+ {
+  "gap": "Sealed child added, match on a field",
+  "effect": "Stale",
+  "also_on_213": "Yes",
+  "state": "scala3 issue 27890",
+  "workaround": "None"
+ },
+ {
+  "gap": "Enum cases reordered under an inline Mirror",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "scala3 issue 27808",
+  "workaround": "Only append cases"
+ },
+ {
+  "gap": "Extension becomes a plain method",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "scala3 issue 27910",
+  "workaround": "None needed: a clean build rejects it"
+ },
+ {
+  "gap": "Initialiser added to a parent",
+  "effect": "Stale",
+  "also_on_213": "No, for classes",
+  "state": "Fix drafted in the fork",
+  "workaround": "Clean build in CI"
+ },
+ {
+  "gap": "Value, opaque or intersection type in a trait forwarder",
+  "effect": "Stale",
+  "also_on_213": "In part",
+  "state": "Parked in the fork",
+  "workaround": "Keep them out of public mixed-in traits"
+ },
+ {
+  "gap": "Definition added to a package object, top level or export",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "Fixes written in the fork",
+  "workaround": "Ban top-level definitions and exports"
+ },
+ {
+  "gap": "Two files define the same top-level name",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "scala3 issue 22804",
+  "workaround": "Same ban"
+ },
+ {
+  "gap": "Annotation constructor changes",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "Fix ready in the fork",
+  "workaround": "None"
+ },
+ {
+  "gap": "@node removed from a private node that an inline method calls",
+  "effect": "Stale",
+  "also_on_213": "Not tested",
+  "state": "Ours",
+  "workaround": "No inline calls to private nodes"
+ },
+ {
+  "gap": "Inline calls inline, after a compiler restart",
+  "effect": "Rebuilds too much",
+  "also_on_213": "Not tested",
+  "state": "Fixed in nightly, not released",
+  "workaround": "None"
+ },
+ {
+  "gap": "Line added above a macro",
+  "effect": "Rebuilds too much",
+  "also_on_213": "Not tested",
+  "state": "No report found",
+  "workaround": "None"
+ }
+]

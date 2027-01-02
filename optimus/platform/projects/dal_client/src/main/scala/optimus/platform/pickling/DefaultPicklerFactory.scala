@@ -32,7 +32,6 @@ import optimus.platform.storable.Entity
 
 import scala.collection.immutable
 import scala.collection.SortedSet
-import scala.reflect.runtime.universe._
 import optimus.breadcrumbs.ChainedID
 import optimus.datatype._
 import optimus.platform.dal.session.RolesetMode
@@ -42,7 +41,7 @@ import optimus.platform.storable.ReferenceHolder
 class DefaultPicklerFactory extends PicklerFactory with DefaultFactory[Pickler] {
   import DefaultPicklers._
 
-  override protected lazy val values: Map[ClassKey, List[Type] => Option[Pickler[_]]] = Map(
+  override protected lazy val values: Map[ClassKey, List[TypeDesc] => Option[Pickler[_]]] = Map(
     /* no type arguments */
     classKeyOf[Int] -> typeParams0(intPickler),
     classKeyOf[Long] -> typeParams0(longPickler),
@@ -71,7 +70,7 @@ class DefaultPicklerFactory extends PicklerFactory with DefaultFactory[Pickler] 
 
     /* one type argument */
     classKeyOf[Compressed[_]] -> {
-      case List(t) if typesMatch(t, typeOf[String]) =>
+      case List(t) if t == TypeDescOf[String] =>
         Some(compressedPickler(DefaultPicklers.stringPickler, Compression.stringCompressible))
       case _ => None
     },
@@ -91,7 +90,7 @@ class DefaultPicklerFactory extends PicklerFactory with DefaultFactory[Pickler] 
     classKeyOf[immutable.SortedSet[_]] -> typeParams1(t => isortedSetPickler(t.pickler)),
     classKeyOf[CovariantSet[_]] -> typeParams1(t => covariantSetPickler(t.pickler)),
     classKeyOf[ImmutableArray[_]] -> {
-      case List(t) if typesMatch(t, typeOf[Byte]) => Some(ibytearrayPickler)
+      case List(t) if t == TypeDescOf[Byte] => Some(ibytearrayPickler)
       case typeArgs                               => typeParams1(t => iarrayPickler(t.pickler))(typeArgs)
     },
     classKeyOf[ReferenceHolder[_]] -> typeParams1(_ => referenceHolderPickler),
@@ -128,13 +127,13 @@ class DefaultPicklerFactory extends PicklerFactory with DefaultFactory[Pickler] 
         j.pickler))
   )
 
-  override protected lazy val superclassValues: Map[ClassKey, Type => Option[Pickler[_]]] = Map(
+  override protected lazy val superclassValues: Map[ClassKey, TypeDesc => Option[Pickler[_]]] = Map(
     classKeyOf[Entity] -> (_ => Some(EntityPickler)),
     classKeyOf[Enumeration#Value] -> (_ => Some(enumPickler)),
     classKeyOf[Enum[_]] -> (_ => Some(javaEnumPickler)),
     classKeyOf[BusinessEvent] -> (_ => Some(BusinessEvent.eventpickler)),
     classKeyOf[MSUnique] -> (_ => Some(MSUnique.MSUniquePickler)),
-    classKeyOf[storable.Embeddable] -> (tpe => Some(EmbeddablePicklers.picklerForType(tpe))),
+    classKeyOf[storable.Embeddable] -> (desc => Some(EmbeddablePicklers.picklerFor(desc))),
     classKeyOf[PIIElement[_]] -> (_ => Some(piiElementPickler))
   )
 }

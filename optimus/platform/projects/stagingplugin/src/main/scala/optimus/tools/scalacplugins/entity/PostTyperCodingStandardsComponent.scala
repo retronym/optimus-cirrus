@@ -29,7 +29,6 @@ class PostTyperCodingStandardsComponent(
     with StagingPluginDefinitions {
   import global._
   import definitions._
-  import PostTyperCodingStandardsComponent._
   lazy val appClass = rootMirror.getRequiredClass("scala.App")
   lazy val optimusAppClass = rootMirror.getClassIfDefined("optimus.platform.OptimusApp")
   lazy val jdkCollectionConverters = rootMirror.getModuleIfDefined("scala.jdk.CollectionConverters")
@@ -46,8 +45,6 @@ class PostTyperCodingStandardsComponent(
   }
 
   private class StandardsTraverser(unit: CompilationUnit) extends Traverser {
-    lazy val is212OnlySource = unit.source.path.split("[/\\\\]").contains("scala-2.12")
-    lazy val sourceString = new String(unit.source.content)
 
     def sourceAt(pos: Position) =
       if (pos.start < pos.end) new String(unit.source.content.slice(pos.start, pos.end)) else ""
@@ -73,55 +70,6 @@ class PostTyperCodingStandardsComponent(
           annInfo.stringArg(1).get)
       }
 
-      if (isScala2_12) {
-        val qual = tree.qualifier
-        val pos = tree.pos
-        if (qual.tpe != null && pos.isDefined && pos.start != pos.end && pos == tree.qualifier.pos) {
-          if (IntegralToFloating(sym)) {
-            if (IsIntegralDivision(qual))
-              alarm(Scala213MigrationMessages.INTEGRAL_DIVISION_TO_FLOATING, tree.pos, sym.name)
-            val qualSym = qual.tpe.typeSymbol
-            if (
-              qualSym == IntClass && sym == IntToFloat ||
-              qualSym == LongClass && (sym == LongToFloat || sym == LongToDouble)
-            )
-              alarm(
-                Scala213MigrationMessages.INT_TO_FLOAT,
-                tree.pos,
-                qualSym.name,
-                sym.tpe.finalResultType.typeSymbol.name,
-                sym.name)
-          }
-        }
-
-        if (sym.name == Parallelizable_par.name && !is212OnlySource && sym.overrideChain.contains(Parallelizable_par)) {
-          if (!sourceString.contains("ParCollectionConverters._"))
-            alarm(Scala213MigrationMessages.IMPORT_PARCOLLECTIONS, tree.pos)
-        }
-      }
-    }
-
-    object IsIntegralDivision extends Traverser {
-      lazy val ScalaIntegralValueClasses: Set[Symbol] = Set(CharClass, ByteClass, ShortClass, IntClass, LongClass)
-
-      private var res = false
-      def apply(t: Tree): Boolean = {
-        res = false
-        traverse(t)
-        res
-      }
-
-      private def isInt(t: Tree) = ScalaIntegralValueClasses(t.tpe.typeSymbol)
-      override def traverse(tree: Tree): Unit = tree match {
-        case Apply(Select(q, nme.DIV), _) if isInt(q) =>
-          res = true
-        case Apply(Select(a1, _), List(a2)) if isInt(tree) && isInt(a1) && isInt(a2) =>
-          traverse(a1)
-          traverse(a2)
-        case Select(q, _) if isInt(tree) && isInt(q) =>
-          traverse(q)
-        case _ =>
-      }
     }
 
     private def isInferred(tpt: Tree) = tpt match {
@@ -176,7 +124,6 @@ class PostTyperCodingStandardsComponent(
             traverseTrees(targs)
             traverseTreess(argss)
           case dd: DefDef =>
-            checkDefDef(dd)
             super.traverse(tree)
           case imp: Import if imp.expr.symbol == jdkCollectionConverters =>
             imp.selectors.filter(_.name != nme.WILDCARD).foreach { sel =>
@@ -195,79 +142,6 @@ class PostTyperCodingStandardsComponent(
         inMacroExpansion = inMacroExpansionSaved
         enclosingDefs = enclosingDefsSaved
         enclosingTrees.pop()
-      }
-    }
-
-    def checkDefDef(dd: DefDef): Unit = {
-      if (isScala2_12) {
-        val sym = dd.symbol
-
-        if (
-          sym.paramss.lastOption
-            .getOrElse(Nil)
-            .exists(p =>
-              p.isImplicit && p.isSynthetic && p.name.startsWith("evidence") && p.tpe.typeSymbol ==
-                definitions.FunctionClass(1))
-        ) {
-          alarm(Scala213MigrationMessages.VIEW_BOUND, dd.pos)
-        }
-
-        // Optimus macros collapse range positions to offset, so skip this check as it depends on range positions.
-        val isProcedureUnit = !inMacroExpansion && settings.Yrangepos.value && (dd.tpt match {
-          case tt: TypeTree =>
-            !sym.isSynthetic && // e.g., default getters
-            !sym.isParamAccessor && // @entity param accessors are not synthetic
-            !sym.isAccessor && // field of type Unit
-            !isValAccessor(sym) && { // generated for @stored @entity class fields
-              // Abstract `def f` and `def f()` have tpt.pos == dd.pos (range positions).
-              // All others have offset position: `def f { }`, `def f() { }`, `def f(x: Int)`, `def f(x: Int) { }`
-              (tt.tpe.typeSymbol == UnitClass) && tt.original != null && (tt.pos.isOffset || tt.pos == dd.pos) ||
-              // def this() { this(1) }
-              sym.isAuxiliaryConstructor && {
-                var proc = true
-                var i = dd.rhs.pos.start
-                val cs = unit.source.content
-                while (cs(i) != ')') {
-                  if (cs(i) == '=') proc = false
-                  i -= 1
-                }
-                proc
-              }
-            }
-          case _ => false
-        })
-        if (isProcedureUnit)
-          alarm(Scala213MigrationMessages.PROCEDURE_SYNTAX, dd.pos)
-
-        val nilaryOverrideMismatch = {
-          val skip = sym.typeParams.nonEmpty || sym.isSynthetic || sym.isAccessor || sym.isConstructor ||
-            sym.name.containsChar('$') || sym.owner.name.toString.contains("stateMachine$async") ||
-            !sym.isOverridingSymbol || sym.overrides.exists(sym =>
-              sym.isJavaDefined || definitions.isUniversalMember(sym)) || {
-              sym.name.toString match {
-                case BeanPropertyName(rest) =>
-                  sym.owner.tpe
-                    .member(TermName(rest.updated(0, rest(0).toLower)).localName)
-                    .annotations
-                    .exists(_.tpe.typeSymbol.name.toString.contains("BeanProperty"))
-                case _ => false
-              }
-            }
-
-          if (skip) 0
-          else {
-            val base = sym.allOverriddenSymbols.last
-            // checking `paramss` instead of `sym.paramss`: in namer, a nullary method overriding a nilary one
-            // obtains an empty parameter list. so even if paramss == List(Nil), the method can be nullary.
-            if (dd.vparamss == List(Nil) && base.paramss == Nil) 1
-            else if (dd.vparamss == Nil && base.paramss == List(Nil)) 2
-            else 0
-          }
-        }
-        if (nilaryOverrideMismatch > 0) {
-          val baseMsg = if (nilaryOverrideMismatch == 1) "without a parameter list" else "with an empty parameter list"
-          alarm(Scala213MigrationMessages.NILARY_OVERRIDE, dd.pos, sym.allOverriddenSymbols.last.fullName, baseMsg)
-        }
       }
     }
 
@@ -292,143 +166,34 @@ class PostTyperCodingStandardsComponent(
         }
       }
 
-      if (isAtLeastScala2_13) {
-        if (sym.name == IterableOnceOps_to.name && sym.overrideChain.contains(IterableOnceOps_to)) {
-          val sym = tree.tpe.typeSymbol
-          if (sym.isNonBottomSubClass(StreamClass) || sym.isNonBottomSubClass(LazyListClass))
+      if (sym.name == IterableOnceOps_to.name && sym.overrideChain.contains(IterableOnceOps_to)) {
+        val sym = tree.tpe.typeSymbol
+        if (sym.isNonBottomSubClass(StreamClass) || sym.isNonBottomSubClass(LazyListClass))
+          alarm(CodeStyleNonErrorMessages.DISCOURAGED_CONSTRUCT, fun.pos, sym.name, AnnotatingComponent.lazyReason)
+      }
+
+      if (sym == GrowablePlusEquals) fun match {
+        case Select(qual, _) if qual.tpe.typeSymbol == OptimusDoubleBuilderClass =>
+          alarm(Scala213MigrationMessages.DOUBLE_BUILDER_PLUSEQ, fun.pos)
+        case _ =>
+      }
+
+      if (lazyListFactoryFunctions(sym.name)) fun match {
+        case Select(qual, _) =>
+          val qs = qual.tpe.typeSymbol
+          if (qs == StreamModuleClass || qs == LazyListModuleClass)
             alarm(CodeStyleNonErrorMessages.DISCOURAGED_CONSTRUCT, fun.pos, sym.name, AnnotatingComponent.lazyReason)
-        }
-
-        if (sym == GrowablePlusEquals) fun match {
-          case Select(qual, _) if qual.tpe.typeSymbol == OptimusDoubleBuilderClass =>
-            alarm(Scala213MigrationMessages.DOUBLE_BUILDER_PLUSEQ, fun.pos)
-          case _ =>
-        }
-
-        if (lazyListFactoryFunctions(sym.name)) fun match {
-          case Select(qual, _) =>
-            val qs = qual.tpe.typeSymbol
-            if (qs == StreamModuleClass || qs == LazyListModuleClass)
-              alarm(CodeStyleNonErrorMessages.DISCOURAGED_CONSTRUCT, fun.pos, sym.name, AnnotatingComponent.lazyReason)
-          case _ =>
-        }
-
-        // Warn on `foo(array: _*)`. The Scala compiler issues the same warning in uncurry, but in codetree we have
-        // an easier workaround `foo(array.toVarArgsSeq: _*)` which is mentioned in the alarm message.
-        if (!sym.isJavaDefined) argss.foreach(_.lastOption match {
-          case Some(treeInfo.WildcardStarArg(arg)) if arg.tpe.typeSymbol == ArrayClass =>
-            alarm(CodeStyleNonErrorMessages.ARRAY_SEQUENCE_ARG, arg.pos)
-          case _ =>
-        })
+        case _ =>
       }
 
-      if (isScala2_12) {
-        if (
-          fun.tpe.paramss.lengthCompare(1) > 0 && sym.owner.isNonBottomSubClass(
-            GenTraversableOnceClass) && !is212OnlySource
-        )
-          fun.tpe.paramss.last match {
-            case List(cbf) if cbf.isImplicit && cbf.tpe.typeSymbol.isNonBottomSubClass(CanBuildFromClass) =>
-              if (argss.length == fun.tpe.paramss.length) argss.last match {
-                case List(arg) if arg.pos.start != arg.pos.end =>
-                  alarm(Scala213MigrationMessages.EXPLICIT_CBF_ARGUMENT, fun.pos)
-                case List(arg @ TypeApply(_, List(targ))) if arg.pos.start == arg.pos.end /* synthetic*/ =>
-                  val mapToNonMapOp = fun match {
-                    case Select(qual, _) if qual.tpe.typeSymbol.isNonBottomSubClass(CollectionMapClass) =>
-                      !tree.tpe.typeSymbol.isNonBottomSubClass(CollectionMapClass)
-                    case _ => false
-                  }
-                  if (mapToNonMapOp) targ.tpe match {
-                    case ExistentialType(_ :: _, tp) if tp.typeSymbol == definitions.TupleClass(2) =>
-                      alarm(Scala213MigrationMessages.MAP_CBF_EXISTENTIAL, fun.pos)
-                    case _ =>
-                  }
-                case _ =>
-              }
-            case _ =>
-          }
+      // Warn on `foo(array: _*)`. The Scala compiler issues the same warning in uncurry, but in codetree we have
+      // an easier workaround `foo(array.toVarArgsSeq: _*)` which is mentioned in the alarm message.
+      if (!sym.isJavaDefined) argss.foreach(_.lastOption match {
+        case Some(treeInfo.WildcardStarArg(arg)) if arg.tpe.typeSymbol == ArrayClass =>
+          alarm(CodeStyleNonErrorMessages.ARRAY_SEQUENCE_ARG, arg.pos)
+        case _ =>
+      })
 
-        if (sym.name == GenTraversableOnce_to.name && sym.overrideChain.contains(GenTraversableOnce_to))
-          targs match {
-            case List(tt: TypeTree) if tt.original != null =>
-              alarm(Scala213MigrationMessages.TO_CONVERSION_TYPE_ARG, fun.pos)
-            case _ =>
-          }
-
-        if (argss == List(Nil) && tree.hasAttachment[InfixAttachment.type])
-          alarm(Scala213MigrationMessages.NILARY_INFIX, fun.pos)
-
-        val isAutoApplication = tree.hasAttachment[AutoApplicationAttachment.type] ||
-          sym.paramss.lastOption.flatMap(_.headOption).exists(_.isImplicit) && (tree match {
-            case Apply(f, _) => f.hasAttachment[AutoApplicationAttachment.type]
-            case _           => false
-          })
-
-        if (isAutoApplication) {
-          enclosingDefs
-            .collectFirst {
-              case dd: DefDef   => dd.symbol
-              case cd: ClassDef => cd.symbol
-            }
-            .foreach(enclSym => {
-              if (!enclSym.isSynthetic && !enclSym.isAccessor) {
-                def skip = sym.isConstructor ||
-                  sym.overrideChain.exists(o => o.isJavaDefined || definitions.isUniversalMember(o))
-                def okFor213 =
-                  allowAutoApplicationNames(sym.name) && allowAutoApplication.exists(m => sym.overrideChain.contains(m))
-                // assert(foo.size() == x) is transformed by scalatest to `$org_scalatest_tmp.size` without ()
-                def scalaTestAssert = fun match {
-                  case Select(Ident(n), _) => n.toString.startsWith("$org_scalatest")
-                  case _                   => false
-                }
-                if (!skip && !okFor213 && !scalaTestAssert)
-                  alarm(Scala213MigrationMessages.AUTO_APPLICATION, fun.pos, sym.name.toString)
-              }
-            })
-        }
-
-        if (!isAutoApplication && isNullaryIn213(sym))
-          alarm(Scala213MigrationMessages.NULLARY_IN_213, fun.pos, sym.name.toString)
-
-        // TypeApply(fun, targs).tpe is different than fun.tpe
-        def funTpe(t: Tree): Option[Type] = t match {
-          case Apply(f, _) => funTpe(f)
-          case _           => Option(t.tpe)
-        }
-
-        for ((params, args) <- funTpe(tree).map(_.paramss.zip(argss)).getOrElse(Nil))
-          foreachParamsAndArgs(params, args) { (param, arg) =>
-            if (
-              Predef_fallbackStringCBF != NoSymbol && arg.symbol == Predef_fallbackStringCBF && param.tpe.typeArgs.headOption
-                .map(_.typeSymbol)
-                .contains(NothingClass)
-            )
-              alarm(Scala213MigrationMessages.PREDEF_FALLBACK_STRING_CBF, fun.pos)
-          }
-
-        fun match {
-          case Select(qual, _)
-              if fun.symbol == TraversableLike_++ && qual.tpe.typeSymbol.isNonBottomSubClass(
-                CollectionMapClass) && tree.tpe.typeSymbol.isNonBottomSubClass(CollectionMapClass) =>
-            def argKeepExistential(tp: Type) = tp match {
-              case ExistentialType(_, u) => u.typeArgs.head
-              case _                     => tp.typeArgs.head
-            }
-            val receiverKey = argKeepExistential(qual.tpe.baseType(CollectionMapClass))
-            val resultKey = argKeepExistential(tree.tpe.baseType(CollectionMapClass))
-            if (!(receiverKey =:= resultKey)) {
-              val argKey = targs.head.tpe.baseType(definitions.TupleClass(2)).typeArgs.headOption.getOrElse("?")
-              alarm(Scala213MigrationMessages.MAP_CONCAT_WIDENS, fun.pos, receiverKey, argKey)
-            }
-          case _ =>
-        }
-
-        tree match {
-          case NeedsUnsorted(qual) =>
-            alarm(Scala213MigrationMessages.NEEDS_UNSORTED, qual.pos)
-          case _ =>
-        }
-      }
     }
 
     def checkCase(selector: Tree, caseDef: CaseDef): Unit = {
@@ -510,8 +275,4 @@ class PostTyperCodingStandardsComponent(
   private def isLocal(sym: Symbol) =
     sym.isLocalToBlock ||
       sym.ownerChain.tail.exists(o => o.isMethod || o.isAnonymousFunction || o.isAnonymousClass || o.isLocalToBlock)
-}
-
-object PostTyperCodingStandardsComponent {
-  val BeanPropertyName = "(?:get|set|is)(.+)".r
 }

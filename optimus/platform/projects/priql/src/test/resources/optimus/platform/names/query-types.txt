@@ -1,0 +1,43 @@
+int = int class=int
+unit = scala.runtime.BoxedUnit class=scala.runtime.BoxedUnit
+any = java.lang.Object class=java.lang.Object
+anyRef = AnyRef
+string = java.lang.String class=java.lang.String
+topLevel = optimus.platform.names.corpus.TopLevel class=optimus.platform.names.corpus.TopLevel params=i: int,s: java.lang.String
+nested = optimus.platform.names.corpus.Holder$In class=optimus.platform.names.corpus.Holder$In params=n: int
+nestedObject = optimus.platform.names.corpus.Holder$Leaf$ class=optimus.platform.names.corpus.Holder$Leaf$
+nestedTrait = optimus.platform.names.corpus.Holder$Trait interfaces=optimus.platform.names.corpus.Holder$Trait
+nestedModule = optimus.platform.names.corpus.Holder$Module$ class=optimus.platform.names.corpus.Holder$Module$
+deep = optimus.platform.names.corpus.Holder$Deep$Deeper class=optimus.platform.names.corpus.Holder$Deep$Deeper params=n: int
+inPackageObject = optimus.platform.names.corpus.package$InPackageObject class=optimus.platform.names.corpus.package$InPackageObject
+inner = optimus.platform.names.corpus.Outer$Inner class=optimus.platform.names.corpus.Outer$Inner
+oddClass = optimus.platform.names.corpus.odd$minusclass class=optimus.platform.names.corpus.odd$minusclass
+symbolicClass = optimus.platform.names.corpus.$plus$plus$plus class=optimus.platform.names.corpus.$plus$plus$plus
+dollarClass = optimus.platform.names.corpus.$dollar class=optimus.platform.names.corpus.$dollar
+aliasOfNested = optimus.platform.names.corpus.Holder$In class=optimus.platform.names.corpus.Holder$In params=n: int
+aliasOfList = int class=int | scala.collection.immutable.List[int] class=scala.collection.immutable.List
+scalaEnum = scala.Enumeration$Value class=scala.Enumeration$Value
+nestedScalaEnum = scala.Enumeration$Value class=scala.Enumeration$Value
+javaEnum = java.util.concurrent.TimeUnit class=java.util.concurrent.TimeUnit
+nestedJavaEnum = java.lang.Thread$State class=java.lang.Thread$State
+generic = int class=int | optimus.platform.names.corpus.Box[int] class=optimus.platform.names.corpus.Box params=value: java.lang.Object
+genericNested = java.lang.String class=java.lang.String | optimus.platform.names.corpus.Holder$In class=optimus.platform.names.corpus.Holder$In params=n: int | optimus.platform.names.corpus.Box[optimus.platform.names.corpus.Holder$In] class=optimus.platform.names.corpus.Box params=value: java.lang.Object | scala.collection.immutable.Seq[optimus.platform.names.corpus.Box[optimus.platform.names.corpus.Holder$In]] interfaces=scala.collection.immutable.Seq | scala.collection.immutable.Map[java.lang.String, scala.collection.immutable.Seq[optimus.platform.names.corpus.Box[optimus.platform.names.corpus.Holder$In]]] interfaces=scala.collection.immutable.Map
+wildcard = optimus.platform.names.corpus.Box class=optimus.platform.names.corpus.Box params=value: java.lang.Object
+option = optimus.platform.names.corpus.Holder$In class=optimus.platform.names.corpus.Holder$In params=n: int | scala.Option[optimus.platform.names.corpus.Holder$In] class=scala.Option
+tuple = int class=int | optimus.platform.names.corpus.Holder$In class=optimus.platform.names.corpus.Holder$In params=n: int | scala.Tuple2[int, optimus.platform.names.corpus.Holder$In] class=scala.Tuple2 params=_1: java.lang.Object,_2: java.lang.Object
+function = int class=int | java.lang.String class=java.lang.String | scala.Function1[int, java.lang.String] interfaces=scala.Function1
+arrayOfInt = int class=int | [I[int] class=[I params=_length: int
+arrayOfNested = optimus.platform.names.corpus.Holder$In class=optimus.platform.names.corpus.Holder$In params=n: int | [Loptimus.platform.names.corpus.Holder$In;[optimus.platform.names.corpus.Holder$In] class=[Loptimus.platform.names.corpus.Holder$In; params=_length: int
+arrayOfArray = java.lang.String class=java.lang.String | [Ljava.lang.String;[java.lang.String] class=[Ljava.lang.String; params=_length: int | [[Ljava.lang.String;[[Ljava.lang.String;[java.lang.String]] class=[[Ljava.lang.String; params=_length: int
+entity = optimus.platform.names.corpus.Person class=optimus.platform.names.corpus.Person params=name: java.lang.String,address: optimus.platform.names.corpus.TopLevel,tree: optimus.platform.names.corpus.Tree
+entityTrait = optimus.platform.names.corpus.HasName interfaces=optimus.platform.names.corpus.HasName
+nestedEntity = optimus.platform.names.corpus.Holder$NestedEntity class=optimus.platform.names.corpus.Holder$NestedEntity params=n: int
+entityObject = optimus.platform.names.corpus.Singleton$ class=optimus.platform.names.corpus.Singleton$
+embeddableTrait = optimus.platform.names.corpus.Tree interfaces=optimus.platform.names.corpus.Tree
+embeddableChild = optimus.platform.names.corpus.Tree$Node class=optimus.platform.names.corpus.Tree$Node params=left: optimus.platform.names.corpus.Tree,right: optimus.platform.names.corpus.Tree
+intersection = optimus.platform.names.corpus.HasName with optimus.platform.names.corpus.Holder$Trait interfaces=optimus.platform.names.corpus.HasName,optimus.platform.names.corpus.Holder$Trait
+refinement = optimus.platform.names.corpus.Holder$Trait { def extra:int } interfaces=optimus.platform.names.corpus.Holder$Trait structural=extra()I
+structural = AnyRef { def label:java.lang.String; def total:int } structural=label()Ljava/lang/String;,total()I
+inferredAnonymous = AnyRef { def label:java.lang.String; def total:int } structural=label()Ljava/lang/String;,total()I
+inferredCommonParent = java.io.Serializable with optimus.platform.names.corpus.Tree with scala.Product interfaces=java.io.Serializable,optimus.platform.names.corpus.Tree,scala.Product
+inferredTuple = int class=int | optimus.platform.names.corpus.Holder$In class=optimus.platform.names.corpus.Holder$In params=n: int | optimus.platform.names.corpus.Tree$Empty$ class=optimus.platform.names.corpus.Tree$Empty$ | scala.Tuple3[int, optimus.platform.names.corpus.Holder$In, optimus.platform.names.corpus.Tree$Empty$] class=scala.Tuple3 params=_1: java.lang.Object,_2: java.lang.Object,_3: java.lang.Object

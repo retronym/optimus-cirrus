@@ -167,7 +167,7 @@ object DALAccReducer {
           if (isEntity) PicklerSelector.getUnpickler(returnType)
           else
             column.columnInfo.unpickler
-              .map(p => if (isOption) new OptionUnpickler(p) else p)
+              .map(p => if (isOption) new OptionUnpickler(p.asInstanceOf[Unpickler[Any]]) else p)
               .getOrElse(PicklerSelector.getUnpickler(returnType))
 
         getUnpickledValue(columnUnpickler, readValue, reader, returnType)

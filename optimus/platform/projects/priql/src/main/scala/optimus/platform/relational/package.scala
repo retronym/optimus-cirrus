@@ -12,7 +12,7 @@
 package optimus.platform
 import optimus.platform.PluginHelpers.toNodeFactory
 
-package object relational extends QueryApi {
+package object relational extends QueryApi with RelationalMacroMethods {
   import java.time.ZonedDateTime
 
   import optimus.core.needsPlugin
@@ -44,15 +44,6 @@ package object relational extends QueryApi {
   }
 
   /**
-   * this method is used to define custom aggregation rule to some fields in trait T using an anonymous class format.
-   * this aggregation is T -> T mapping, so if there are fields which does not appear in the anonymous class definition,
-   * priql will use default aggregation rule to these fields.
-   *
-   * trait Book { def name: String def price: Float } (q: Query[Book]) => new { def price = q.avg(_.price) }
-   */
-  def customAggregate[T](f: Query[T] => AnyRef): NodeFunction1[Query[T], T] = macro QueryMacros.customAggregate[T]
-
-  /**
    * this method is used to define aggregation rules to all fields in U
    */
   @nodeSyncLift
@@ -60,14 +51,6 @@ package object relational extends QueryApi {
   def aggregate[T, U](@nodeLift @withNodeClassID f: Query[T] => U): NodeFunction1[Query[T], U] = aggregate$withNode(
     toNodeFactory(f))
   def aggregate$withNode[T, U](vn: Query[T] => Node[U]): NodeFunction1[Query[T], U] = asNode.apply$withNode(vn)
-
-  /**
-   * Produce LambdaElement which represents the given scala lambda: f. It will always partial-evaluate the constant
-   * sub-tree (e.g. 1+1 will become 2 in the result tree).
-   *
-   * If the lambda is too complex, this method returns None
-   */
-  def reifyLambda[T](f: T): Option[LambdaElement] = macro QueryMacros.reifyLambda[T]
 
   // It should not extend AnyVal, otherwise LambdaCompiler won't compile it correctly.
   // Scala will generate ofType$extension for implicit class derived from AnyVal.

@@ -16,12 +16,11 @@ import optimus.exceptions.RTException
 import optimus.platform._
 import optimus.platform.annotations.handle
 import optimus.platform.annotations.valAccessor
-import optimus.scalacompat.reflect.NamedArgTree
 
 import java.lang.reflect.InvocationTargetException
-import scala.reflect.runtime.currentMirror
-import scala.reflect.runtime.universe
-import scala.reflect.runtime.universe._
+import optimus.reflect.currentMirror
+import optimus.reflect.universe
+import optimus.reflect.universe._
 
 @entity private[optimus] object ReflectionHelper {
 
@@ -102,7 +101,7 @@ import scala.reflect.runtime.universe._
         args.zipWithIndex.map {
           case (Literal(Constant(value: Any)), index: Int) =>
             (paramNamesOpt.map { _(index) }.getOrElse(index.toString), value)
-          case (NamedArgTree(Ident(name), Literal(Constant(value))), _) =>
+          case (NamedArg(Ident(name), Literal(Constant(value))), _) =>
             // In the case of a java annotation, we already get the parameter name in the
             // pattern match above
             (name.decodedName.toString, value)

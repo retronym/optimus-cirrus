@@ -1,0 +1,1422 @@
+[
+{
+"source": "display",
+"target": "f-display"
+},
+{
+"source": "display",
+"target": "f-accessors"
+},
+{
+"source": "plugin",
+"target": "f-plugin"
+},
+{
+"source": "plugin",
+"target": "f-pretyper"
+},
+{
+"source": "plugin",
+"target": "f-inline-node"
+},
+{
+"source": "simplecalcs",
+"target": "f-entity"
+},
+{
+"source": "simplecalcs",
+"target": "f-tweak213"
+},
+{
+"source": "objects",
+"target": "f-entityobject"
+},
+{
+"source": "objects",
+"target": "f-portfaults"
+},
+{
+"source": "exchange",
+"target": "f-serial"
+},
+{
+"source": "exchange",
+"target": "f-privatefield"
+},
+{
+"source": "implicits",
+"target": "f-callsites"
+},
+{
+"source": "implicits",
+"target": "f-sortedmap"
+},
+{
+"source": "implicits",
+"target": "f-nestedimplicit"
+},
+{
+"source": "implicits",
+"target": "f-display"
+},
+{
+"source": "implicits",
+"target": "f-arithmetic"
+},
+{
+"source": "implicits",
+"target": "f-fororder"
+},
+{
+"source": "implicits",
+"target": "f-privateapply"
+},
+{
+"source": "calls",
+"target": "f-callsites"
+},
+{
+"source": "calls",
+"target": "f-portfaults"
+},
+{
+"source": "checks",
+"target": "f-checks"
+},
+{
+"source": "checks",
+"target": "f-portfaults"
+},
+{
+"source": "autoasync",
+"target": "f-autoasync"
+},
+{
+"source": "autoasync",
+"target": "f-bitset"
+},
+{
+"source": "autoasync",
+"target": "f-movedlambda"
+},
+{
+"source": "metadata",
+"target": "f-metadata"
+},
+{
+"source": "metadata",
+"target": "f-meta213"
+},
+{
+"source": "data",
+"target": "f-portfaults"
+},
+{
+"source": "data",
+"target": "f-equality"
+},
+{
+"source": "nested",
+"target": "f-nested"
+},
+{
+"source": "nested",
+"target": "f-handlertypes"
+},
+{
+"source": "nested",
+"target": "f-portfaults"
+},
+{
+"source": "loom",
+"target": "f-loom"
+},
+{
+"source": "loom",
+"target": "f-loombugs"
+},
+{
+"source": "stored",
+"target": "f-stored"
+},
+{
+"source": "stored",
+"target": "f-inferred"
+},
+{
+"source": "stored",
+"target": "f-storednames"
+},
+{
+"source": "platformfull",
+"target": "f-dalbuild"
+},
+{
+"source": "platformfull",
+"target": "f-portfaults"
+},
+{
+"source": "platformfull",
+"target": "f-deadcode"
+},
+{
+"source": "platformfull",
+"target": "f-export"
+},
+{
+"source": "platformfull",
+"target": "f-toolbox"
+},
+{
+"source": "platformfull",
+"target": "f-valuecompanion"
+},
+{
+"source": "dalroundtrip",
+"target": "f-aliasannot"
+},
+{
+"source": "dalroundtrip",
+"target": "f-dal"
+},
+{
+"source": "dalroundtrip",
+"target": "f-portfaults"
+},
+{
+"source": "dalroundtrip",
+"target": "f-valuecompanion"
+},
+{
+"source": "dalroundtrip",
+"target": "f-privclash"
+},
+{
+"source": "perf",
+"target": "f-speed"
+},
+{
+"source": "perf",
+"target": "f-loomspeed"
+},
+{
+"source": "perf",
+"target": "f-tuples"
+},
+{
+"source": "obt",
+"target": "f-obt"
+},
+{
+"source": "obt",
+"target": "f-emptyvarargs"
+},
+{
+"source": "obt",
+"target": "f-privatesig"
+},
+{
+"source": "obt",
+"target": "f-portfaults"
+},
+{
+"source": "examples",
+"target": "f-examples"
+},
+{
+"source": "examples",
+"target": "f-delayedinit"
+},
+{
+"source": "examples",
+"target": "f-display"
+},
+{
+"source": "examples",
+"target": "f-accessors"
+},
+{
+"source": "examples",
+"target": "f-rows"
+},
+{
+"source": "examples",
+"target": "f-implicits"
+},
+{
+"source": "examples",
+"target": "f-agentvars"
+},
+{
+"source": "platform3",
+"target": "f-export"
+},
+{
+"source": "platform3",
+"target": "f-portfaults"
+},
+{
+"source": "platform3",
+"target": "f-always"
+},
+{
+"source": "platform3",
+"target": "f-using"
+},
+{
+"source": "priql",
+"target": "f-priql"
+},
+{
+"source": "priql",
+"target": "f-silent"
+},
+{
+"source": "priql",
+"target": "f-rows"
+},
+{
+"source": "priql3",
+"target": "f-whitebox"
+},
+{
+"source": "priql3",
+"target": "f-priql3"
+},
+{
+"source": "priql3",
+"target": "f-pivot"
+},
+{
+"source": "priql3",
+"target": "f-priql"
+},
+{
+"source": "priql3",
+"target": "f-addmember"
+},
+{
+"source": "priql3",
+"target": "f-interp"
+},
+{
+"source": "priql3",
+"target": "f-override"
+},
+{
+"source": "priql3",
+"target": "w-modules"
+},
+{
+"source": "priql3nodes",
+"target": "f-variants"
+},
+{
+"source": "priql3nodes",
+"target": "f-agentskip"
+},
+{
+"source": "variants",
+"target": "f-variants"
+},
+{
+"source": "corpus",
+"target": "f-macros"
+},
+{
+"source": "corpus",
+"target": "f-alias"
+},
+{
+"source": "corpus",
+"target": "f-export"
+},
+{
+"source": "corpus",
+"target": "f-later"
+},
+{
+"source": "macros",
+"target": "f-macros"
+},
+{
+"source": "behaviour",
+"target": "f-hash"
+},
+{
+"source": "behaviour",
+"target": "f-numeric"
+},
+{
+"source": "behaviour",
+"target": "f-implicit"
+},
+{
+"source": "behaviour",
+"target": "f-names"
+},
+{
+"source": "behaviour",
+"target": "f-serial"
+},
+{
+"source": "lints",
+"target": "f-lints"
+},
+{
+"source": "lints",
+"target": "f-numeric"
+},
+{
+"source": "lints",
+"target": "f-implicit"
+},
+{
+"source": "lints",
+"target": "f-serial"
+},
+{
+"source": "features",
+"target": "f-common"
+},
+{
+"source": "guides",
+"target": "f-cross"
+},
+{
+"source": "guides",
+"target": "f-reflect-crash"
+},
+{
+"source": "reflect",
+"target": "f-reflect-crash"
+},
+{
+"source": "reflect",
+"target": "f-reflect-wrong"
+},
+{
+"source": "reflect",
+"target": "f-java"
+},
+{
+"source": "reflect",
+"target": "f-jackson"
+},
+{
+"source": "names",
+"target": "f-storednames"
+},
+{
+"source": "facade",
+"target": "f-facade"
+},
+{
+"source": "facade",
+"target": "f-order"
+},
+{
+"source": "facade",
+"target": "f-toolbox"
+},
+{
+"source": "facade-scale",
+"target": "f-facade-cost"
+},
+{
+"source": "facade-scale",
+"target": "f-order"
+},
+{
+"source": "facade-scale",
+"target": "f-synthetic"
+},
+{
+"source": "facade-scale",
+"target": "f-reflect-odd"
+},
+{
+"source": "dotc",
+"target": "f-dotc"
+},
+{
+"source": "race",
+"target": "f-race"
+},
+{
+"source": "descriptors",
+"target": "f-descriptor"
+},
+{
+"source": "descriptors",
+"target": "f-keyorder"
+},
+{
+"source": "descriptors",
+"target": "f-portfaults"
+},
+{
+"source": "reflcount",
+"target": "f-reflcount"
+},
+{
+"source": "shimrace",
+"target": "f-race"
+},
+{
+"source": "zinc",
+"target": "f-zinc"
+},
+{
+"source": "zinc",
+"target": "f-nodeedit"
+},
+{
+"source": "zinc",
+"target": "f-macrojars"
+},
+{
+"source": "early",
+"target": "f-early"
+},
+{
+"source": "determinism",
+"target": "f-tasty"
+},
+{
+"source": "ide",
+"target": "f-ide"
+},
+{
+"source": "ide",
+"target": "f-ideentity"
+},
+{
+"source": "core3",
+"target": "f-core3"
+},
+{
+"source": "core3",
+"target": "f-erasure"
+},
+{
+"source": "core3",
+"target": "f-classof"
+},
+{
+"source": "core3",
+"target": "f-later"
+},
+{
+"source": "core3",
+"target": "f-sig"
+},
+{
+"source": "core3",
+"target": "f-rtcheck"
+},
+{
+"source": "core3",
+"target": "f-entity"
+},
+{
+"source": "core3",
+"target": "f-facade"
+},
+{
+"source": "core3",
+"target": "f-comparable"
+},
+{
+"source": "core3",
+"target": "f-implicits"
+},
+{
+"source": "core3",
+"target": "f-compiletime"
+},
+{
+"source": "f-plugin",
+"target": "r-scope"
+},
+{
+"source": "f-plugin",
+"target": "w-plugin"
+},
+{
+"source": "f-pretyper",
+"target": "r-pretyper"
+},
+{
+"source": "f-inline-node",
+"target": "r-speed"
+},
+{
+"source": "f-inline-node",
+"target": "w-plugin"
+},
+{
+"source": "f-entity",
+"target": "w-plugin"
+},
+{
+"source": "f-tweak213",
+"target": "r-mixed"
+},
+{
+"source": "f-tweak213",
+"target": "w-plugin"
+},
+{
+"source": "f-loom",
+"target": "r-speed"
+},
+{
+"source": "f-loom",
+"target": "w-plugin"
+},
+{
+"source": "f-loombugs",
+"target": "w-agent"
+},
+{
+"source": "f-priql",
+"target": "w-priql"
+},
+{
+"source": "f-priql3",
+"target": "w-priql"
+},
+{
+"source": "f-priql3",
+"target": "w-modules"
+},
+{
+"source": "f-addmember",
+"target": "r-pretyper"
+},
+{
+"source": "f-addmember",
+"target": "w-priql"
+},
+{
+"source": "f-pivot",
+"target": "w-priql"
+},
+{
+"source": "f-pivot",
+"target": "r-syntax"
+},
+{
+"source": "f-interp",
+"target": "w-warn"
+},
+{
+"source": "f-override",
+"target": "w-plugin"
+},
+{
+"source": "f-examples",
+"target": "w-lints"
+},
+{
+"source": "f-examples",
+"target": "w-modules"
+},
+{
+"source": "f-examples",
+"target": "w-macros"
+},
+{
+"source": "f-delayedinit",
+"target": "r-behaviour"
+},
+{
+"source": "f-delayedinit",
+"target": "w-lints"
+},
+{
+"source": "f-delayedinit",
+"target": "w-plugin"
+},
+{
+"source": "f-display",
+"target": "r-behaviour"
+},
+{
+"source": "f-display",
+"target": "w-lints"
+},
+{
+"source": "f-display",
+"target": "w-priql"
+},
+{
+"source": "f-accessors",
+"target": "r-behaviour"
+},
+{
+"source": "f-accessors",
+"target": "w-lints"
+},
+{
+"source": "f-accessors",
+"target": "w-priql"
+},
+{
+"source": "f-agentvars",
+"target": "w-plugin"
+},
+{
+"source": "f-silent",
+"target": "r-slowquery"
+},
+{
+"source": "f-silent",
+"target": "w-warn"
+},
+{
+"source": "f-rows",
+"target": "r-ide"
+},
+{
+"source": "f-rows",
+"target": "w-priql"
+},
+{
+"source": "f-entityobject",
+"target": "w-plugin"
+},
+{
+"source": "f-dal",
+"target": "w-plugin"
+},
+{
+"source": "f-dal",
+"target": "r-mixed"
+},
+{
+"source": "f-dal",
+"target": "w-equiv"
+},
+{
+"source": "f-deadcode",
+"target": "r-speed"
+},
+{
+"source": "f-deadcode",
+"target": "w-agent"
+},
+{
+"source": "f-autoasync",
+"target": "w-plugin"
+},
+{
+"source": "f-movedlambda",
+"target": "w-plugin"
+},
+{
+"source": "f-bitset",
+"target": "w-lints"
+},
+{
+"source": "f-metadata",
+"target": "w-plugin"
+},
+{
+"source": "f-checks",
+"target": "w-plugin"
+},
+{
+"source": "f-equality",
+"target": "w-plugin"
+},
+{
+"source": "f-equality",
+"target": "r-behaviour"
+},
+{
+"source": "f-meta213",
+"target": "w-lints"
+},
+{
+"source": "f-callsites",
+"target": "r-behaviour"
+},
+{
+"source": "f-callsites",
+"target": "w-equiv"
+},
+{
+"source": "f-sortedmap",
+"target": "r-behaviour"
+},
+{
+"source": "f-sortedmap",
+"target": "w-lints"
+},
+{
+"source": "f-sortedmap",
+"target": "w-equiv"
+},
+{
+"source": "f-arithmetic",
+"target": "r-behaviour"
+},
+{
+"source": "f-arithmetic",
+"target": "w-lints"
+},
+{
+"source": "f-arithmetic",
+"target": "w-equiv"
+},
+{
+"source": "f-fororder",
+"target": "r-behaviour"
+},
+{
+"source": "f-fororder",
+"target": "w-lints"
+},
+{
+"source": "f-fororder",
+"target": "w-equiv"
+},
+{
+"source": "f-privateapply",
+"target": "r-behaviour"
+},
+{
+"source": "f-privateapply",
+"target": "w-lints"
+},
+{
+"source": "f-privateapply",
+"target": "w-equiv"
+},
+{
+"source": "f-whitebox",
+"target": "w-macros"
+},
+{
+"source": "f-nestedimplicit",
+"target": "r-behaviour"
+},
+{
+"source": "f-nestedimplicit",
+"target": "w-equiv"
+},
+{
+"source": "f-nested",
+"target": "w-plugin"
+},
+{
+"source": "f-handlertypes",
+"target": "w-plugin"
+},
+{
+"source": "f-handlertypes",
+"target": "w-lints"
+},
+{
+"source": "f-handlertypes",
+"target": "r-behaviour"
+},
+{
+"source": "f-portfaults",
+"target": "r-behaviour"
+},
+{
+"source": "f-portfaults",
+"target": "r-scope"
+},
+{
+"source": "f-portfaults",
+"target": "w-plugin"
+},
+{
+"source": "f-portfaults",
+"target": "w-equiv"
+},
+{
+"source": "f-agentskip",
+"target": "r-speed"
+},
+{
+"source": "f-agentskip",
+"target": "w-agent"
+},
+{
+"source": "f-agentskip",
+"target": "w-plugin"
+},
+{
+"source": "f-variants",
+"target": "w-priql"
+},
+{
+"source": "f-macros",
+"target": "r-usermacros"
+},
+{
+"source": "f-macros",
+"target": "w-macros"
+},
+{
+"source": "f-core3",
+"target": "w-modules"
+},
+{
+"source": "f-core3",
+"target": "w-macros"
+},
+{
+"source": "f-core3",
+"target": "w-plugin"
+},
+{
+"source": "f-erasure",
+"target": "r-mixed"
+},
+{
+"source": "f-erasure",
+"target": "w-modules"
+},
+{
+"source": "f-erasure",
+"target": "w-linkcheck"
+},
+{
+"source": "f-classof",
+"target": "r-reflect"
+},
+{
+"source": "f-classof",
+"target": "w-linkcheck"
+},
+{
+"source": "f-sig",
+"target": "w-sig"
+},
+{
+"source": "f-speed",
+"target": "r-speed"
+},
+{
+"source": "f-loomspeed",
+"target": "r-speed"
+},
+{
+"source": "f-loomspeed",
+"target": "w-bench"
+},
+{
+"source": "f-tuples",
+"target": "r-speed"
+},
+{
+"source": "f-obt",
+"target": "w-lints"
+},
+{
+"source": "f-privclash",
+"target": "w-lints"
+},
+{
+"source": "f-privatesig",
+"target": "r-behaviour"
+},
+{
+"source": "f-privatesig",
+"target": "w-lints"
+},
+{
+"source": "f-emptyvarargs",
+"target": "r-behaviour"
+},
+{
+"source": "f-emptyvarargs",
+"target": "w-lints"
+},
+{
+"source": "f-comparable",
+"target": "w-lints"
+},
+{
+"source": "f-implicits",
+"target": "w-lints"
+},
+{
+"source": "f-compiletime",
+"target": "w-modules"
+},
+{
+"source": "f-rtcheck",
+"target": "w-macros"
+},
+{
+"source": "f-alias",
+"target": "w-lints"
+},
+{
+"source": "f-export",
+"target": "r-unmeasured"
+},
+{
+"source": "f-export",
+"target": "w-inventory"
+},
+{
+"source": "f-dalbuild",
+"target": "w-modules"
+},
+{
+"source": "f-dalbuild",
+"target": "w-macros"
+},
+{
+"source": "f-valuecompanion",
+"target": "r-behaviour"
+},
+{
+"source": "f-valuecompanion",
+"target": "w-lints"
+},
+{
+"source": "f-later",
+"target": "r-unmeasured"
+},
+{
+"source": "f-later",
+"target": "w-modules"
+},
+{
+"source": "f-stored",
+"target": "w-plugin"
+},
+{
+"source": "f-stored",
+"target": "w-golden"
+},
+{
+"source": "f-stored",
+"target": "r-mixed"
+},
+{
+"source": "f-inferred",
+"target": "w-lints"
+},
+{
+"source": "f-inferred",
+"target": "r-behaviour"
+},
+{
+"source": "f-always",
+"target": "w-plugin"
+},
+{
+"source": "f-using",
+"target": "w-lints"
+},
+{
+"source": "f-lints",
+"target": "w-lints"
+},
+{
+"source": "f-common",
+"target": "r-syntax"
+},
+{
+"source": "f-common",
+"target": "w-lints"
+},
+{
+"source": "f-cross",
+"target": "r-libs"
+},
+{
+"source": "f-cross",
+"target": "w-obt"
+},
+{
+"source": "f-numeric",
+"target": "r-behaviour"
+},
+{
+"source": "f-numeric",
+"target": "w-lints"
+},
+{
+"source": "f-implicit",
+"target": "r-behaviour"
+},
+{
+"source": "f-implicit",
+"target": "w-lints"
+},
+{
+"source": "f-implicit",
+"target": "w-equiv"
+},
+{
+"source": "f-names",
+"target": "r-behaviour"
+},
+{
+"source": "f-names",
+"target": "w-lints"
+},
+{
+"source": "f-privatefield",
+"target": "r-mixed"
+},
+{
+"source": "f-privatefield",
+"target": "w-lints"
+},
+{
+"source": "f-serial",
+"target": "r-mixed"
+},
+{
+"source": "f-serial",
+"target": "w-lints"
+},
+{
+"source": "f-reflect-crash",
+"target": "r-reflect"
+},
+{
+"source": "f-reflect-crash",
+"target": "w-descriptor"
+},
+{
+"source": "f-reflect-wrong",
+"target": "r-reflect"
+},
+{
+"source": "f-reflect-wrong",
+"target": "w-descriptor"
+},
+{
+"source": "f-java",
+"target": "w-descriptor"
+},
+{
+"source": "f-jackson",
+"target": "r-reflect"
+},
+{
+"source": "f-jackson",
+"target": "w-jackson"
+},
+{
+"source": "f-storednames",
+"target": "r-mixed"
+},
+{
+"source": "f-storednames",
+"target": "w-golden"
+},
+{
+"source": "f-facade",
+"target": "w-facade"
+},
+{
+"source": "f-synthetic",
+"target": "w-facade"
+},
+{
+"source": "f-reflect-odd",
+"target": "w-facade"
+},
+{
+"source": "f-toolbox",
+"target": "w-facade"
+},
+{
+"source": "f-toolbox",
+"target": "w-descriptor"
+},
+{
+"source": "f-descriptor",
+"target": "r-reflect"
+},
+{
+"source": "f-descriptor",
+"target": "w-descriptor"
+},
+{
+"source": "f-reflcount",
+"target": "r-reflect"
+},
+{
+"source": "f-reflcount",
+"target": "w-inventory"
+},
+{
+"source": "f-reflcount",
+"target": "w-descriptor"
+},
+{
+"source": "f-keyorder",
+"target": "r-reflect"
+},
+{
+"source": "f-keyorder",
+"target": "w-descriptor"
+},
+{
+"source": "f-aliasannot",
+"target": "r-behaviour"
+},
+{
+"source": "f-aliasannot",
+"target": "w-lints"
+},
+{
+"source": "f-aliasannot",
+"target": "w-plugin"
+},
+{
+"source": "f-order",
+"target": "r-facade"
+},
+{
+"source": "f-order",
+"target": "w-facade"
+},
+{
+"source": "f-facade-cost",
+"target": "r-facade"
+},
+{
+"source": "f-facade-cost",
+"target": "w-facade"
+},
+{
+"source": "f-dotc",
+"target": "r-facade"
+},
+{
+"source": "f-dotc",
+"target": "w-facade"
+},
+{
+"source": "f-race",
+"target": "r-facade"
+},
+{
+"source": "f-race",
+"target": "w-race"
+},
+{
+"source": "f-zinc",
+"target": "r-stale"
+},
+{
+"source": "f-zinc",
+"target": "w-zinc"
+},
+{
+"source": "f-zinc",
+"target": "w-cleanci"
+},
+{
+"source": "f-nodeedit",
+"target": "w-plugin"
+},
+{
+"source": "f-macrojars",
+"target": "r-buildtime"
+},
+{
+"source": "f-macrojars",
+"target": "w-obt"
+},
+{
+"source": "f-early",
+"target": "r-buildtime"
+},
+{
+"source": "f-early",
+"target": "w-obtkey"
+},
+{
+"source": "f-tasty",
+"target": "r-buildtime"
+},
+{
+"source": "f-tasty",
+"target": "w-repeat"
+},
+{
+"source": "f-ide",
+"target": "r-ide"
+},
+{
+"source": "f-ide",
+"target": "w-policy"
+},
+{
+"source": "f-ideentity",
+"target": "r-ide"
+},
+{
+"source": "f-ideentity",
+"target": "w-idea"
+},
+{
+"source": "r-behaviour",
+"target": "w-lints"
+},
+{
+"source": "r-behaviour",
+"target": "w-equiv"
+},
+{
+"source": "r-stale",
+"target": "w-zinc"
+},
+{
+"source": "r-stale",
+"target": "w-cleanci"
+},
+{
+"source": "r-buildtime",
+"target": "w-obtkey"
+},
+{
+"source": "r-buildtime",
+"target": "w-repeat"
+},
+{
+"source": "r-buildtime",
+"target": "w-obt"
+},
+{
+"source": "r-reflect",
+"target": "w-inventory"
+},
+{
+"source": "r-reflect",
+"target": "w-descriptor"
+},
+{
+"source": "r-reflect",
+"target": "w-facade"
+},
+{
+"source": "r-reflect",
+"target": "w-imports"
+},
+{
+"source": "r-mixed",
+"target": "w-golden"
+},
+{
+"source": "r-mixed",
+"target": "w-lints"
+},
+{
+"source": "r-mixed",
+"target": "w-interop"
+},
+{
+"source": "r-usermacros",
+"target": "w-inventory"
+},
+{
+"source": "r-usermacros",
+"target": "w-macros"
+},
+{
+"source": "r-libs",
+"target": "w-libs"
+},
+{
+"source": "r-slowquery",
+"target": "w-warn"
+},
+{
+"source": "r-slowquery",
+"target": "w-equiv"
+},
+{
+"source": "r-speed",
+"target": "w-bench"
+},
+{
+"source": "r-pretyper",
+"target": "w-upstream-test"
+},
+{
+"source": "r-scope",
+"target": "w-plugin"
+},
+{
+"source": "r-facade",
+"target": "w-facade"
+},
+{
+"source": "r-facade",
+"target": "w-race"
+},
+{
+"source": "r-ide",
+"target": "w-policy"
+},
+{
+"source": "r-ide",
+"target": "w-idea"
+},
+{
+"source": "r-syntax",
+"target": "w-lints"
+},
+{
+"source": "r-unmeasured",
+"target": "w-inventory"
+},
+{
+"source": "r-unmeasured",
+"target": "w-modules"
+},
+{
+"source": "d-reflect",
+"target": "w-descriptor"
+},
+{
+"source": "d-reflect",
+"target": "w-inventory"
+},
+{
+"source": "d-given",
+"target": "w-lints"
+},
+{
+"source": "d-target",
+"target": "w-obt"
+},
+{
+"source": "d-target",
+"target": "w-zinc"
+},
+{
+"source": "d-target",
+"target": "w-facade"
+},
+{
+"source": "d-213",
+"target": "w-lints"
+},
+{
+"source": "d-rows",
+"target": "w-priql"
+},
+{
+"source": "d-limits",
+"target": "w-policy"
+}
+]

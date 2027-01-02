@@ -307,8 +307,5 @@ trait DSIResolver extends EntityResolver with HasLastWitnessedTime with HasParti
   protected[dal] val dsi: DSI
   final protected[optimus] /*[platform]*/ val partitionMap: PartitionMap = dsi.partitionMap
   final protected[optimus] /*[platform]*/ val allPartitions: Set[Partition] = partitionMap.allPartitions
-  @async protected[optimus] def atNow(
-      queryPartitions: Set[Partition],
-      waitForMaxCatchUp: Boolean): Map[Partition, Instant]
   @node @scenarioIndependent protected[optimus] def count(query: Query, temporality: DSIQueryTemporality): Long
 }

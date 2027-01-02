@@ -83,7 +83,7 @@ object Singleton extends OptimusApp with PrintlnInterceptor {
     ExampleSingleton.ensureStored()
 
     given(validTimeAndTransactionTimeNow) {
-      println(ExampleSingleton.utilFunc(1.0), ExampleSingleton.utilFunc(2.3))
+      println((ExampleSingleton.utilFunc(1.0), ExampleSingleton.utilFunc(2.3)))
 
       // Show how to tweak a helper function on a singleton entity
       // WARNINIG: In current release DAL.get has NO caching, so tweak won't match on an instance (so match on any instance)
@@ -91,7 +91,7 @@ object Singleton extends OptimusApp with PrintlnInterceptor {
       given(ExampleSingleton._utilFunc when { (e, p) =>
         p == 1.0
       } := -99) {
-        println(ExampleSingleton.utilFunc(1.0), ExampleSingleton.utilFunc(2.3))
+        println((ExampleSingleton.utilFunc(1.0), ExampleSingleton.utilFunc(2.3)))
       }
     }
   }

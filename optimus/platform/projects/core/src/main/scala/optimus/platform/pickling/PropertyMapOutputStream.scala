@@ -116,7 +116,7 @@ abstract class WriteContextOutputStream[A] extends AbstractPickledOutputStream {
     private def builder[T](implicit ct: ClassTag[T]): mutable.ArrayBuilder[T] = {
       if (b == null) {
         tp = ct.runtimeClass
-        b = mutable.ArrayBuilder.make(ct)
+        b = mutable.ArrayBuilder.make[T]
       } else if (tp != classOf[Any] && tp != ct.runtimeClass) {
         tp = classOf[Any]
         val newB = mutable.ArrayBuilder.make[Any]

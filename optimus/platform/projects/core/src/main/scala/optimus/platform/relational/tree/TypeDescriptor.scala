@@ -17,7 +17,7 @@ import optimus.platform.relational.RelationalException
 import scala.collection.immutable.{
   Map => MapAncestor
 } // We need metadata field of MemberDescriptor be an immutable Map, while Map.empty be common parent of immutable and mutable Map
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 //////////////////////////////////////////////////////////////////////////
 // Unify the Type system with a higher level abstraction

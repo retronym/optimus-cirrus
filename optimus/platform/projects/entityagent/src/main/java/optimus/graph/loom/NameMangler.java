@@ -35,6 +35,24 @@ public class NameMangler {
     return methodName.endsWith(NEW_NODE_SUFFIX);
   }
 
+  private static final String ANON = "$anonfun$";
+
+  /** scalac names lambdas $anonfun$foo$1, Scala 3 names them foo$$anonfun$1. */
+  public static boolean isLambdaName(String methodName) {
+    return methodName.contains(ANON);
+  }
+
+  static boolean isAnonymousLambda(String methodName) {
+    return methodName.matches("\\$anonfun\\$(adapted\\$)?\\d+");
+  }
+
+  /** The part of a lambda's name that identifies it to users: foo$1 for both compilers. */
+  public static String stripLambdaMarker(String methodName) {
+    return methodName.startsWith(ANON)
+        ? stripPrefix(methodName, ANON)
+        : methodName.replace("$" + ANON + "adapted$", "$").replace("$" + ANON, "$");
+  }
+
   static boolean isImpl(String methodName) {
     return methodName.endsWith(IMPL_SUFFIX);
   }

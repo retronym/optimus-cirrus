@@ -19,6 +19,7 @@ import optimus.graph.cache.StargazerNodeHotSwap
 import optimus.platform.PluginHelpers._
 import optimus.platform._
 import optimus.platform.annotations._
+import optimus.platform.loom
 import optimus.platform.storable.Entity
 
 import scala.annotation.unused

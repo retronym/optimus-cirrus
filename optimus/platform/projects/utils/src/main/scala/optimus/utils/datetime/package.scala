@@ -190,15 +190,18 @@ package object datetime {
     }
   }
 
-  class ComparableLocalDate(val thiz: LocalDate) extends AnyVal with Comparable[LocalDate] {
+  // Scala 3 rejects a value class that extends Comparable directly.
+  trait UniversalComparable[T] extends Any with Comparable[T]
+
+  class ComparableLocalDate(val thiz: LocalDate) extends AnyVal with UniversalComparable[LocalDate] {
     override def compareTo(that: LocalDate): Int = thiz.compareTo(that)
   }
 
-  class ComparableLocalDateTime(val thiz: LocalDateTime) extends AnyVal with Comparable[LocalDateTime] {
+  class ComparableLocalDateTime(val thiz: LocalDateTime) extends AnyVal with UniversalComparable[LocalDateTime] {
     override def compareTo(that: LocalDateTime): Int = thiz.compareTo(that)
   }
 
-  class ComparableZonedDateTime(val thiz: ZonedDateTime) extends AnyVal with Comparable[ZonedDateTime] {
+  class ComparableZonedDateTime(val thiz: ZonedDateTime) extends AnyVal with UniversalComparable[ZonedDateTime] {
     override def compareTo(that: ZonedDateTime): Int = thiz.compareTo(that)
   }
 

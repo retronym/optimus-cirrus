@@ -1,0 +1,8 @@
+25d24
+< wildcard = optimus.platform.names.corpus.Box
+41,42c40,41
+< inferredAnonymous = AnyRef { def label:java.lang.String; def total:int }
+< inferredCommonParent = java.io.Serializable with optimus.platform.names.corpus.Tree with scala.Product
+---
+> inferredAnonymous = java.lang.Object
+> inferredCommonParent = optimus.platform.names.corpus.Tree

@@ -1,0 +1,5 @@
+# queries whose trees differ, with the same results
+interpolator: 2.13 fails to reify it (NoClassDefFoundError: scala/<repeated>) and runs the function instead, Scala 3 reifies it
+for tuple pattern: Scala 3 adds no withFilter for a pattern that always matches
+for val: Scala 3 puts the value inside the next function, not in a tuple
+join yield: Scala 3 adds no withFilter for a pattern that always matches

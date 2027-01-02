@@ -132,6 +132,8 @@ class DCFlowGraph {
       if (lv.start == null || lv.end == null)
         LMessage.fatal("Found a local variable without a label?");
     }
+    // Moving code can leave a variable's range ending before it starts, and the JVM rejects such a class
+    method.localVariables.removeIf(lv -> result.indexOf(lv.end) < result.indexOf(lv.start));
   }
 
   AbstractInsnNode getLastResult() {

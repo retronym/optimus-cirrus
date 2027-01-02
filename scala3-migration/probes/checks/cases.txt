@@ -1,0 +1,470 @@
+//// 20900 key def is a node
+@stored @entity class A(val n: Int) { @key @node def k = n }
+//// 20901 abstract key
+@stored @entity abstract class A(val n: Int) { @key def k: Int }
+//// 21002 key on a node that a subclass can override
+@stored @entity class A(val n: Int) { @key @node val k: Int = n + 1 }
+//// 21003 private[this] index
+@stored @entity class A(@indexed private[this] val n: Int)
+//// 21004 two keys
+@stored @entity class A(@key val n: Int, @key val m: Int)
+//// 21005 unique index of an event
+@stored @event class A(@indexed(unique = true) val n: Int)
+//// 21006 index in an entity object
+@stored @entity object A { @indexed val n: Int = 1 }
+//// 21007 key def with parameters
+@stored @entity class A(val n: Int) { @key def k(i: Int) = n }
+//// 21008 key def that computes
+@stored @entity class A(val n: Int) { @key def k = n + 1 }
+//// 21012 private index of an event
+@stored @event class A(@indexed private val n: Int)
+//// 21016 index of an entity that is not stored
+@entity class A(@indexed val n: Int)
+//// 21102 backed and transient
+@stored @entity class A(val n: Int) { @transient @backed @node(tweak = true) def b: Int = n }
+//// 21100 backed in a transient entity
+@entity class A(val n: Int) { @backed @node(tweak = true) def b: Int = n }
+//// 21101 backed without a tweakable node
+@stored @entity class A(val n: Int) { @backed @node def b: Int = n }
+//// 21104 backed with parameters
+@stored @entity class A(val n: Int) { @backed @node(tweak = true) def b(i: Int): Int = n }
+//// 21107 backed val
+@stored @entity class A(val n: Int) { @backed @node(tweak = true) val b: Int = n }
+//// 21108 backed outside an entity
+class A(val n: Int) { @backed @node def b: Int = n }
+//// 21202 private[this] node val
+@entity class A(val n: Int) { @node private[this] val b: Int = n; def c = b }
+//// 21203 private[this] node def
+@entity class A(val n: Int) { @node private[this] def b: Int = n; def c = b }
+//// 21204 node var
+@entity class A(val n: Int) { @node var b: Int = n }
+//// 21206 tweakable node with a type parameter
+@entity class A(val n: Int) { @node(tweak = true) def b[T](t: T): T = t }
+//// 21207 node and impure
+@entity class A(val n: Int) { @node @impure def b: Int = n }
+//// 21208 tweakable node outside an entity
+class A(val n: Int) { @node(tweak = true) def b: Int = n }
+//// 21302 lazy val in an entity
+@entity class A(val n: Int) { lazy val b: Int = n }
+//// 21303 var in an entity
+@entity class A(val n: Int) { var b: Int = n }
+//// 21304 entity case class
+@entity case class A(n: Int)
+//// 21305 entity in a method
+class O { def f() = { @entity class A(val n: Int); 1 } }
+//// 21308 entity object with a schema version
+@stored @entity(schemaVersion = 1) object A
+//// 21309 transient entity with a schema version
+@entity(schemaVersion = 1) class A(val n: Int)
+//// 21310 abstract entity with a schema version
+@stored @entity(schemaVersion = 1) abstract class A(val n: Int)
+//// 21311 negative schema version
+@stored @entity(schemaVersion = -1) class A(val n: Int)
+//// 21312 transient entity
+@transient @entity class A(val n: Int)
+//// 21315 key and index on one val
+@stored @entity class A(@key @indexed val n: Int)
+//// 21320 implicit entity
+object O { @entity implicit class A(val n: Int) }
+//// 21500 event with two parameter lists
+@stored @event class A(val n: Int)(val m: Int)
+//// 21501 event object
+@stored @event object A
+//// 21502 event case class
+@stored @event case class A(n: Int)
+//// 21503 transient event
+@transient @event class A(val n: Int)
+//// 21506 index in a contained event
+@event(contained = true) class A(@indexed val n: Int)
+//// 21509 abstract contained event
+@event(contained = true) abstract class A(val n: Int)
+//// 21601 async val
+class A(val n: Int) { @async val b: Int = n }
+//// 21602 node val outside an entity
+class A(val n: Int) { @node val b: Int = n }
+//// 21604 async and tailrec
+class A(val n: Int) { @async @scala.annotation.tailrec final def b(i: Int): Int = if (i == 0) n else b(i - 1) }
+//// 21605 elevated in an entity
+@entity class A(val n: Int) { @optimus.platform.annotations.internal.elevated(Set("a")) def b: Int = n }
+//// 21606 givenRuntimeEnv outside a node
+@entity class A(val n: Int) { @givenRuntimeEnv def b: Int = n }
+//// 21620 node with too many parameters
+@entity class A(val n: Int) { @node def b(a1: Int, a2: Int, a3: Int, a4: Int, a5: Int, a6: Int, a7: Int, a8: Int, a9: Int, a10: Int, a11: Int, a12: Int, a13: Int, a14: Int, a15: Int, a16: Int, a17: Int, a18: Int, a19: Int, a20: Int, a21: Int, a22: Int): Int = n }
+//// 21621 default for an unpickled value of another type
+@embeddable sealed trait A
+@embeddable case object A1 extends A
+object A extends optimus.platform.storable.HasDefaultUnpickleableValue[B] { def defaultUnpickleableValue: B = B1 }
+@embeddable sealed trait B
+@embeddable case object B1 extends B
+//// 21622 embeddable that inherits equals
+class E { override def equals(o: Any): Boolean = true }
+@embeddable final case class A(n: Int) extends E
+//// 21700 stored private[this] val
+@stored @entity class A(val n: Int) { @stored private[this] val b: Int = 1; def c = b }
+//// 21701 stored def
+@stored @entity class A(val n: Int) { @stored def b: Int = 1 }
+//// 21702 stored val in an entity that is not stored
+@entity class A(val n: Int) { @stored val b: Int = 1 }
+//// 21703 transient val in a stored entity
+@stored @entity class A(val n: Int) { @transient val b: Int = 1 }
+//// 21800 impure handler
+@entity class A(val n: Int) { @impure @handle def b(): Unit = () }
+//// 21804 impure val
+class A(val n: Int) { @impure val b: Int = 1 }
+//// 21805 impure and entersGraph
+class A(val n: Int) { @impure @entersGraph def b: Int = 1 }
+//// 21850 handler val
+@entity class A(val n: Int) { @handle val b: Int = 1 }
+//// 21866 projected def with a parameter list
+@stored(projected = true) @entity class A(@projected val n: Int) { @projected def b(): Int = n }
+//// 21871 reified def with a type parameter
+@stored @entity class A(val n: Int) { @reified def b[T]: Int = 1 }
+//// 21900 embeddable class that is not a case class
+@embeddable class A(val n: Int)
+//// 21901 embeddable object that is not a case object
+@embeddable object A
+//// 21906 scenario independent and tweakable
+@entity class A(val n: Int) { @scenarioIndependent @node(tweak = true) def b: Int = n }
+//// 21907 embeddable entity object
+@embeddable @entity object A
+//// 21910 node constructor
+class A(val n: Int) { @node def this(s: String) = this(1) }
+//// 21911 only one of the constructors is a node
+@embeddable final case class A @node() (n: Int) { def this(s: String) = this(1) }
+//// 21917 entity with a repeated parameter
+@entity class A(val n: Int*)
+//// 21921 stable class with its own equals
+@stable final case class A(n: Int) { override def equals(o: Any): Boolean = true }
+//// 21923 stable class that inherits equals
+class E { override def equals(o: Any): Boolean = true }
+@stable final case class A(n: Int) extends E
+//// 21925 stable class that is not final
+@stable case class A(n: Int)
+//// 21926 embeddable class that is not final
+@embeddable case class A(n: Int)
+class B extends A(1)
+//// 21927 stable class inside a class
+class O { @stable final case class A(n: Int) }
+//// 21928 embeddable class inside a class
+class O { @embeddable final case class A(n: Int) }
+//// 21929 stable class with no parameters
+@stable final case class A()
+//// 21932 embeddable parameter outside the identity
+@embeddable final case class A(@notPartOfIdentity n: Int)
+//// 21942 projected val in an entity that is not projected
+@stored @entity class A(@projected val n: Int)
+//// 21943 projected entity without a projected val
+@stored(projected = true) @entity class A(val n: Int)
+//// 21944 projected val of an entity that is not stored
+@entity class A(@projected val n: Int)
+//// 21947 projected event that is not final
+@event(projected = true) class A(@projected val n: Int)
+//// 21867 projected def that computes
+@stored(projected = true) @entity class A(@projected val n: Int) { @projected def b: Int = n + 1 }
+//// 21945 projected val that is not a parameter of an embeddable
+@embeddable(projected = true) final case class A(@projected n: Int) { @projected val b: Int = 1 }
+//// 21970 reified def that calls another
+@stored @entity class A(val n: Int) { @reified final def first: Int = n; @reified final def second: Int = this.first }
+//// 21972 reified def that is not final
+@stored @entity class A(val n: Int) { @reified def b: Int = n }
+//// 21990 bitemporal entity that extends a monotemporal one
+@stored(monoTemporal = true) @entity class B(val m: Int)
+@stored @entity class A(val n: Int) extends B(1)
+//// 22001 tweakable node with a covariant type
+@entity class A[+T](val n: Int) { @node(tweak = true) def b: Option[T] = None }
+//// 22006 index that calls a method
+@stored @entity class A(val n: String) { @indexed def b = n.length }
+//// 22003 index of a path outside embeddables
+case class C(m: Int)
+@stored @entity class A(val n: C) { @indexed def b = n.m }
+//// 22005 key of two members, one of them a node
+@stored @entity class A(val n: Int) { @node val other: Int = 1; @key def both = (n, other) }
+//// 22007 index that maps over entities
+@stored @entity class B(val m: Int)
+@stored @entity class A(val bs: Seq[B]) { @indexed def b = bs.map(_.m) }
+//// 22100 untweakable node overrides a tweakable one
+@entity class B(val m: Int) { @node(tweak = true) def b: Int = 1 }
+@entity class A(val n: Int) extends B(1) { @node(tweak = false) override def b: Int = 2 }
+//// 22101 default node overrides a tweakable one
+@entity class B(val m: Int) { @node(tweak = true) def b: Int = 1 }
+@entity class A(val n: Int) extends B(1) { @node override def b: Int = 2 }
+//// 22102 tweakable node overrides an untweakable one
+@entity class B(val m: Int) { @node(tweak = false) def b: Int = 1 }
+@entity class A(val n: Int) extends B(1) { @node(tweak = true) override def b: Int = 2 }
+//// 22103 default node overrides an untweakable one
+@entity class B(val m: Int) { @node(tweak = false) def b: Int = 1 }
+@entity class A(val n: Int) extends B(1) { @node override def b: Int = 2 }
+//// 22105 node overrides a scenario independent one
+@entity class B(val m: Int) { @scenarioIndependent @node def b: Int = 1 }
+@entity class A(val n: Int) extends B(1) { @node override def b: Int = 2 }
+//// 22106 async def overrides a node
+class B { @node def b: Int = 1 }
+class A extends B { @async override def b: Int = 2 }
+//// 22107 override of a backed node
+@stored @entity class B(val m: Int) { @backed @node(tweak = true) def b: Int = 1 }
+@stored @entity class A(val n: Int) extends B(1) { @node(tweak = true) override def b: Int = 2 }
+//// 22108 tweakable node overrides one with another type
+@entity class B(val m: Int) { @node(tweak = true) def b: Any = 1 }
+@entity class A(val n: Int) extends B(1) { @node(tweak = true) override def b: Int = 2 }
+//// 22109 overloaded node
+@entity class A(val n: Int) { @node def b(i: Int): Int = 1; @node def b(s: String): Int = 1 }
+//// 22111 stored val hides a private one
+@stored @entity class B(private val m: Int)
+@stored @entity class A(val m: Int) extends B(1)
+//// 22112 def overrides a val
+@entity class B(val m: Int)
+@entity class A(val n: Int) extends B(1) { override def m: Int = 2 }
+//// 22201 plain def overrides a node
+@entity class B(val m: Int) { @node def b: Int = 1 }
+@entity class A(val n: Int) extends B(1) { override def b: Int = 2 }
+//// 22201 plain def overrides an async one
+class B { @async def b: Int = 1 }
+class A extends B { override def b: Int = 2 }
+//// 22201 val of a plain class overrides a node
+class B { @node def b: Int = 1 }
+class A extends B { override val b: Int = 2 }
+//// 22300 stored entity extends one that is not
+@entity class B(val m: Int)
+@stored @entity class A(val n: Int) extends B(1)
+//// 22301 entity extends an embeddable trait
+@embeddable trait B
+@entity class A(val n: Int) extends B
+//// 22201 val overrides a node
+@entity class B(val m: Int) { @node def b: Int = 1 }
+@entity class A(override val b: Int) extends B(1)
+//// 20022 plain class extends an embeddable trait
+@embeddable trait B
+class A extends B
+//// 22303 entity extends a plain class
+class B { def m = 1 }
+@entity class A(val n: Int) extends B
+//// 22304 plain class extends an entity
+@entity class B(val m: Int)
+class A extends B(1)
+//// 22308 embeddable and entity
+@embeddable @entity class A(val n: Int)
+//// 22309 stored entity inside a class
+class O { @stored @entity class A(val n: Int) }
+//// 22310 entity def
+class O { @entity def a = 1 }
+//// 22312 key inherited and defined
+@stored @entity class B(@key val m: Int)
+@stored @entity class A(@key val n: Int) extends B(1)
+//// 22313 embeddable that inherits a val
+trait B { val m = 1 }
+@embeddable final case class A(n: Int) extends B
+//// 22314 event inside a class
+class O { @stored @event class A(val n: Int) }
+//// 22314 event inside an object
+object O { @stored @event class A(val n: Int) }
+//// 22316 event extends a plain class
+class B { def m = 1 }
+@stored @event class A(val n: Int) extends B
+//// 22321 contained event extends another
+@event(contained = true) class B(val m: Int)
+@event(contained = true) class A(val n: Int) extends B(1)
+//// 22400 node in a method
+object O { def f: Int = { @node def b: Int = 1; b } }
+//// 22401 node in a value class
+class A(val n: Int) extends AnyVal { @node def b: Int = 1 }
+//// 22402 async def in a method
+object O { def f: Int = { @async def b: Int = 1; b } }
+//// 22501 index of nested collections
+@stored @entity class A(@indexed val n: Seq[Seq[Int]])
+//// 22901 apply that calls uniqueInstance
+@entity class A(val n: Int)
+object A { def apply(s: String): A = A.uniqueInstance(1) }
+//// 22904 new entity
+@entity class A(val n: Int)
+object O { def f = new A(1) }
+//// 22905 initializer in an entity with a schema version
+@stored @entity(schemaVersion = 1) class A(val n: Int) { def n$init(): Int = 1 }
+//// 22906 stored entity object
+@stored @entity object A
+//// 22908 new event
+@stored @event class A(val n: Int)
+object O { def f = new A(1) }
+//// 22909 node parameter with a reserved name
+@entity class A(val n: Int) { @node def b(info: Int): Int = 1 }
+//// 22910 unique index of a collection
+@stored @entity class A(@indexed(unique = true) val n: Seq[Int])
+//// 22959 return in a node
+@entity class A(val n: Int) { @node def b: Int = { if (n == 1) return 1; 2 } }
+//// 26001 key that shadows another
+@stored @entity trait B { @key val m: Int }
+@stored @entity trait C { @key val m: Int }
+@stored @entity class A(val m: Int) extends B with C
+//// 26051 tweak of an untweakable node
+@entity class A(val n: Int) { @node(tweak = false) def b: Int = 1 }
+object O { def f(a: A) = given(a.b := 2)(a.b) }
+//// 26051 tweak of a plain def
+@entity class A(val n: Int) { def b: Int = 1 }
+object O { def f(a: A) = given(a.b := 2)(a.b) }
+//// 28005 statement in the constructor of a stored entity
+@stored @entity class A(val n: Int) { println(n) }
+//// 29106 job val
+object A { @job @node val b: Int = 1 }
+//// 29107 job in an entity class
+@entity class A(val n: Int) { @job @node def b(i: Int): Int = 1 }
+//// 29108 job without a stored entity
+object A { @job @node def b(i: Int): Int = 1 }
+//// 29109 job that is not a node
+@stored @entity class B(val m: Int)
+object A { @job def b(i: B): Int = 1 }
+//// 22315 entity extends a trait with a val
+trait B { val m = 1 }
+@entity class A(val n: Int) extends B
+//// 22319 stored entity extends a trait with members
+trait B { def m = 1 }
+@stored @entity class A(val n: Int) extends B
+//// 22318 entity object extends a trait with members
+trait B { def m = 1 }
+@entity object A extends B
+//// 22202 node overrides a plain def
+class B { def b: Int = 1 }
+class A extends B { @node override def b: Int = 2 }
+//// 10601 node returns an array
+class A { @node def b: Array[Int] = null }
+//// 22205 node calls an impure method
+object I { @impure def now: Int = 1 }
+@entity class A(val n: Int) { @node def b: Int = I.now + n }
+//// 22205 node takes a default argument that calls a node and an impure method
+object I { @impure def now: Int = 1; @node def b: Int = 1; def f(x: Int = now + b): Int = x }
+@entity class A(val n: Int) { @node def b: Int = I.f() + n }
+//// 22205 node calls an impure method in map
+object I { @impure def now(i: Int): Int = i }
+@entity class A(val n: Int) { @node def b: Seq[Int] = Seq(n).map(i => I.now(i)) }
+//// 12002 scenario-independent node calls one that is not
+@entity class A(val n: Int) { @node def b: Int = n; @scenarioIndependent @node def d: Int = b }
+//// 12002 scenario-independent node calls one that is not in map
+@entity class A(val n: Int) { @node def b: Int = n; @scenarioIndependent @node def d: Seq[Int] = Seq(1).map(i => i + b) }
+//// 12003 scenario-independent node calls an async method
+@entity class A(val n: Int) { @async def b: Int = n; @scenarioIndependent @node def d: Int = b }
+//// 12003 scenario-independent node takes a default argument that calls a tweakable node
+@entity object T { @node(tweak = true) def t: Int = 1; @scenarioIndependent @node def f(x: Int = t): Int = x }
+@entity class A(val n: Int) { @scenarioIndependent @node def d: Int = T.f() }
+//// 12004 entity constructor reads a tweakable node
+@entity object T { @node(tweak = true) def t: Int = 1 }
+@entity class A(val n: Int) { val b: Int = T.t }
+//// 29001 exported plain method
+object A { @exported def b(n: Int): Int = n }
+//// 29002 exported private node
+object A { @node @exported private def b(n: Int): Int = n }
+//// 29004 exported node with a parameter that cannot be sent
+class P
+object A { @node @exported def b(p: P): Int = 1 }
+//// 29005 exported node with a result that cannot be sent
+class P
+object A { @node @exported def b(n: Int): P = null }
+//// 29006 exported node in a class
+class A { @node @exported def b(n: Int): Int = n }
+//// 29007 exported val
+object A { @exported val b: Int = 1 }
+//// 29009 exported node with a default argument
+object A { @node @exported def b(n: Int = 1): Int = n }
+//// 26102 tweak outside the methods that take tweaks
+@entity object T { @node(tweak = true) def t: Int = 1 }
+class A { def b: Any = T.t := 2 }
+//// 21869 projected embeddable without fields
+@embeddable(projected = true) final case class A()
+//// 21880 text search entity without a searched val
+@stored(fullTextSearch = true) @entity class A(val n: Int)
+//// 21880 searched val in an entity without text search
+@stored @entity class A(@fullTextSearch val s: String)
+//// 21880 searched val that is also an index
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch @indexed val s: String)
+//// 21880 searched val of an unsupported type
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch val s: java.time.LocalDate)
+//// 21880 searched val with a nested option
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch val s: Option[Option[String]])
+//// 21880 searched def
+@stored(fullTextSearch = true) @entity class A(@fullTextSearch val s: String) { @fullTextSearch def t: String = s }
+//// 21880 searched val outside an entity
+class A(val n: Int) { @fullTextSearch val s: String = "" }
+//// 21949 projected val outside an entity
+class A(val n: Int) { @projected val s: String = "" }
+//// 21950 projected index on a map
+@stored(projected = true) @entity class A(@projected(indexed = true) val m: Map[String, Int])
+//// 21950 projected index on a collection of collections
+@stored(projected = true) @entity class A(@projected(indexed = true) val m: Seq[Seq[Int]])
+//// 21951 projected val with a nested option
+@stored(projected = true) @entity class A(@projected val m: Option[Option[Int]])
+//// 21952 projected def through a class that is not embeddable
+final case class P(n: Int); @stored(projected = true) @entity class A(@projected val p: P) { @projected def b: Int = p.n }
+//// 21953 projected def of a val that is not a parameter
+@embeddable final case class P(n: Int) { val twice: Int = n * 2 }; @stored(projected = true) @entity class A(@projected val p: P) { @projected def b: Int = p.twice }
+//// 21954 projected def of a tweakable node
+@embeddable final case class P(n: Int); @stored(projected = true) @entity class A(@projected val n: Int) { @node(tweak = true) val p: P = P(1); @projected def b: Int = p.n }
+//// 11001 compound key as a val
+@stored @entity class A(val a: Int, val b: Int) { @key val k: (Int, Int) = (a, b) }
+//// 21015 index that overrides an index
+@stored @entity trait T { val n: Int; @indexed def k: Int }; @stored @entity class A(val n: Int) extends T { @indexed override def k = n }
+//// 21009 key of a constant
+@stored @entity class A(val a: Int) { @key def k = (a, 3) }
+//// 29204 key and index on the same value
+@stored @entity class A(val a: Int) { @key def k = a; @indexed def i = a }
+//// 29204 index on an indexed parameter
+@stored @entity class A(@indexed val a: Int) { @key def k = a }
+//// 29204 compound keys with the same parts
+@stored @entity class A(val a: Int, val b: Int) { @key def k = (a, b); @indexed def i = (b, a) }
+//// 21301 inlined entity object
+@inline @entity object A { @node def x: Int = 1 }
+//// 26002 inlined entity with a key
+@inline @stored @entity trait T { val n: Int; @key def k = n }
+//// 26002 class of an inlined entity with a key
+@inline @stored @entity trait T { val n: Int }; @stored @entity class A(val n: Int) extends T { @key def k = n }
+//// 11000 node on a final val that can't be tweaked
+@entity class A { @node final val x: Int = 3 }
+//// 26003 index added to an inherited stored val
+@stored @entity trait T { val n: Int }; @stored @entity class A(@indexed val n: Int) extends T
+//// 21920 embeddable with its own equals
+@embeddable final case class P(n: Int) { override def equals(o: Any) = o.isInstanceOf[P]; override def hashCode = 1 }
+//// 21922 embeddable that inherits a final equals
+abstract class B { final override def equals(o: Any) = true; final override def hashCode = 1 }; @embeddable final case class P(n: Int) extends B
+//// 21912 embeddable with a node constructor and readResolve
+@embeddable final case class P @node() (n: Int) { def readResolve(): AnyRef = this }
+//// 17000 node called by the constructor of an object
+@entity class A { @node def a: Int = 2 }; object U { val x: Int = A().a }
+//// 17000 async call by the constructor of an object
+class A { @async def a: Int = 2 }; object U { println(new A().a) }
+//// 17000 node called by a lazy val of an object
+@entity class A { @node def a: Int = 2 }; object U { lazy val x: Int = A().a }
+//// 17000 node called in a closure of an object
+@entity class A { @node def a: Int = 2 }; object U { val x: () => Int = () => A().a }
+//// 17007 node called for the parent of an object
+@entity class A { @node def a: Int = 2 }; class B(n: Int); object U extends B(A().a)
+//// 22110 async overloads that expose their argument types
+class T { @async(exposeArgTypes = true) def a(x: Int): Int = 2; @async(exposeArgTypes = true) def a(x: String): Int = 2 }
+//// 22110 async overload that doesn't expose its argument types
+class T { @async(exposeArgTypes = true) def a(x: Int): Int = 2; @async def a(x: String): Int = 2 }
+//// 22003 index of a value computed in the class
+@stored @entity trait T { @indexed def i: Int }; @stored @entity class A(val a: Int) extends T { def z: Int = 1; override def i: Int = z }
+//// 22003 overridden index that refers to a method outside
+object O { val z: Int = 1 }; @stored @entity trait T { @indexed def i: Int }; @stored @entity class A(val a: Int) extends T { override def i: Int = O.z }
+//// 22300 inlined entity in a stored one
+@inline @stored @entity trait T { val n: Int }; @stored @entity class A(val n: Int) extends T
+//// 71000 recover with a function that isn't a literal
+object U { def f(n: NodeTry[Int], p: PartialFunction[Throwable, Int]) = n.recover(p) }
+//// 71002 recover from an exception that can change between runs
+object U { def f(n: NodeTry[Int]) = n.recover { case _: java.io.IOException => 1 } }
+//// 71002 one of two exceptions that can change between runs
+object U { def f(n: NodeTry[Int]) = n.getOrRecover { case e @ (_: IllegalArgumentException | _: java.io.IOException) => 1 } }
+//// 71003 recover from every exception
+object U { def f(n: NodeTry[Int]) = n.recover { case _ => 1 } }
+//// 71003 recover from every exception by name
+object U { def f(n: NodeTry[Int]) = n.recoverWith { case e => n } }
+//// 71003 recover from every exception that isn't fatal
+object U { def f(n: NodeTry[Int]) = n.recover { case scala.util.control.NonFatal(e) => 1 } }
+//// 71004 recover from the trait of all known exceptions
+object U { def f(n: NodeTry[Int]) = n.recover { case e: optimus.exceptions.RTExceptionTrait => 1 } }
+//// 71006 extractor inside RTException
+object U { def f(n: NodeTry[Int]) = n.recover { case optimus.exceptions.RTException(scala.util.control.NonFatal(e)) => 1 } }
+//// 71001 case class pattern of an unknown exception
+case class E(n: Int) extends Exception; object U { def f(n: NodeTry[Int]) = n.recover { case E(x) => x } }
+//// 71002 allowed ways to recover
+import optimus.exceptions._; case class E(n: Int) extends Exception with RTExceptionTrait
+object U { def f(n: NodeTry[Int]) = List(n.recover { case RTException(e) => 1; case RTException(_) => 1; case E(x) => x; case E(1) => 2 }, n.recover { case e @ RTException => 1 }, n.recover { case RTException => 1 }, n.recover { case e @ TestSolverExceptionProxy => 1 }, n.recover { case RTException(e: IllegalArgumentException) => 1 }, n.recover { case _: IllegalArgumentException | _: ArithmeticException => 1; case x: E if x.n > 1 => 1 }) }
+//// 17000 object that refers to a node without calling it
+@entity object A { @node(tweak = true) def a: Int = 2 }; object U { val key = nodeKeyOf(A.a); val tweak = Tweaks.byValue(A.a := 3) }
+//// 12004 scenario-independent node that refers to a tweakable one without calling it
+@entity object A { @node(tweak = true) def a: Int = 2; @scenarioIndependent @node def k: Any = nodeKeyOf(A.a) }

@@ -28,15 +28,8 @@ trait BoundsResolvers {
   class BoundsResolver private[BoundsResolvers] (eeSym: Symbol, moduleSym0: Symbol) {
     def covariantBound(tp: Type): Type = {
       val output = convertAbstractsToBoundsOrExistentials(tp, eeSym)
-      import staged.scalaVersionRange
-      val stabilizer: TypeMap = if (scalaVersionRange("2.13:"): @staged) {
-        new VariancedTypeMap with SymbolStabilizer {
-          override val moduleSym = moduleSym0
-        }
-      } else {
-        new TypeMap(trackVariance = true) with SymbolStabilizer {
-          override val moduleSym = moduleSym0
-        }
+      val stabilizer: TypeMap = new VariancedTypeMap with SymbolStabilizer {
+        override val moduleSym = moduleSym0
       }
       stabilizer(output)
     }

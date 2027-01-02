@@ -159,7 +159,7 @@ object ModuloKey {
   })
 
   private class ModuloKeyFactory[M](implicit moduloTypeTag: TypeInfo[M]) extends SingleTypeCompiledKeyFactory {
-    type KeyType[_] = ModuloKey[_, M]
+    type KeyType[_] = ModuloKey[_ <: M, M]
 
     val moduleTypeInfo = moduloTypeTag
     val moduloFields = AutoKey.fields(moduleTypeInfo).toSet

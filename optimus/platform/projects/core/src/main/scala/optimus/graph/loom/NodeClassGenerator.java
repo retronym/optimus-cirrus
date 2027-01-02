@@ -150,7 +150,7 @@ public class NodeClassGenerator implements Opcodes {
     this.returnType = Type.getType(methodType.returnType());
 
     var propertySuffix = propertyID > 0 ? "-" + propertyID : "";
-    var simpleName = stripPrefix(methodName, SCALA_ANON_PREFIX) + propertySuffix;
+    var simpleName = NameMangler.stripLambdaMarker(methodName) + propertySuffix;
     this.nodeClsName = methodOwner.getInternalName() + "_" + simpleName;
     this.nodeClsType = Type.getObjectType(nodeClsName);
   }

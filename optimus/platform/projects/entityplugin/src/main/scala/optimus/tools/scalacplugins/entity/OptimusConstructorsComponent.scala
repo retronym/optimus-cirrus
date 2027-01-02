@@ -12,7 +12,6 @@
 package optimus.tools.scalacplugins.entity
 
 import optimus.tools.scalacplugins.entity.reporter.OptimusErrors
-import optimus.tools.scalacplugins.entity.staged.scalaVersionRange
 
 import scala.annotation.tailrec
 import scala.collection.mutable
@@ -45,6 +44,7 @@ class OptimusConstructorsComponent(val plugin: EntityPlugin, val phaseInfo: Opti
     with TransformGrep
     with TypingTransformers
     with TypedUtils
+    with ClassRecords
     with TreeDuplicator
     with WithOptimusPhase {
   import global._
@@ -57,21 +57,20 @@ class OptimusConstructorsComponent(val plugin: EntityPlugin, val phaseInfo: Opti
     override def transform(tree: Tree): Tree = {
       tree match {
         case _: Select =>
-          if (scalaVersionRange("2.13:"): @staged) {
-            // Scala 2.13 emits top level module fields as static. The implementation sets this flag very late,
-            // in getPlainClass. But if this reference to the symbol is emitted before that point, it will
-            // get a GETFIELD rather than GETSTATIC.
-            //
-            // Workaround by setting the flag here eagerly.
-            val sym = tree.symbol
-            if (genBCode.bTypes.isStaticModuleClass(sym.owner) && !sym.isMethod && sym.isTerm && !sym.isModule)
-              tree.symbol.setFlag(Flags.STATIC)
-          }
+          // Scala 2.13 emits top level module fields as static. The implementation sets this flag very late,
+          // in getPlainClass. But if this reference to the symbol is emitted before that point, it will
+          // get a GETFIELD rather than GETSTATIC.
+          //
+          // Workaround by setting the flag here eagerly.
+          val sym = tree.symbol
+          if (genBCode.bTypes.isStaticModuleClass(sym.owner) && !sym.isMethod && sym.isTerm && !sym.isModule)
+            tree.symbol.setFlag(Flags.STATIC)
 
           super.transform(tree)
 
         case ClassDef(_, _, _, Template(_, _, stats)) =>
           populateLoomArgs(tree)
+          addClassRecord(tree.symbol)
           tryMakeCtor(tree, stats)
           super.transform(tree)
         // transform stats inside primary constructor:

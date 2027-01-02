@@ -12,10 +12,11 @@
 package optimus.platform.pickling
 
 import optimus.core.utils.RuntimeMirror
+import optimus.platform.util.ReflectUtils
 
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 /**
  * Unfortunately, the Scala Reflection API is not thread safe, so we need to ensure we lock before accessing it. This
@@ -24,7 +25,8 @@ import scala.reflect.runtime.universe._
 private[pickling] object PicklingReflectionUtils {
 
   private val cls = getClass
-  private val mirror = RuntimeMirror.forClass(cls)
+  // Lazy, because unpickling an enumeration uses this object but needs no reflection
+  private lazy val mirror = RuntimeMirror.forClass(cls)
 
   def classToType(clazz: Class[_]): Type = mirror.classSymbol(clazz).toType
 
@@ -44,10 +46,7 @@ private[pickling] object PicklingReflectionUtils {
     }
   }
 
-  def baseClasses(tpe: Type): List[Symbol] = tpe.baseClasses
-
-  def companionObjectInstance(tpe: Type): Any = {
-    val tpeName = tpe.typeSymbol.fullName
+  def companionObjectInstance(tpeName: String): Any = {
     // [SEE_INNER_EMBEDDABLE_TRAIT] avoid recursive update during initialisation triggered by RuntimeMirror.forClass
     // (in fallback case)
     RuntimeMirror.moduleByName(tpeName, cls, cached = false)
@@ -71,11 +70,7 @@ private[pickling] object PicklingReflectionUtils {
       }
   }
 
-  def getUnderlyingType(tpe: Type): Type = {
-    import scala.reflect.internal.{Types => ITypes}
-    val internalType = tpe.asInstanceOf[ITypes#Type].underlying
-    internalType.asInstanceOf[Type]
-  }
+  def getUnderlyingType(tpe: Type): Type = ReflectUtils.underlyingType(tpe)
 
   def getTypeArgs(tpe: Type): List[Type] = tpe.dealias.typeArgs
 
@@ -90,41 +85,10 @@ private[pickling] object PicklingReflectionUtils {
     }
   }
 
-  def manifestOf[T](tp: Type): Manifest[T] = {
+  def manifestOf[T](tp: Type): Manifest[T] = TypeDesc.of(tp).manifest.asInstanceOf[Manifest[T]]
 
-    def createManifestFromClassType(tpe: Type, targs: List[Manifest[_]] = Nil) = targs match {
-      case Nil          => Manifest.classType(mirror.runtimeClass(tpe))
-      case head :: tail => Manifest.classType(mirror.runtimeClass(tpe), head, tail: _*)
-    }
-
-    def createManifestFromTypeSymbolInfo(tpe: Type, targs: List[Manifest[_]] = Nil) = tpe.typeSymbol.info match {
-      case TypeBounds(lo, hi) =>
-        val lowerBound = loop(lo)
-        val upperBound = loop(hi)
-        Manifest.wildcardType(lowerBound = lowerBound, upperBound = upperBound)
-      case _ => createManifestFromClassType(tpe, targs)
-    }
-
-    def loop(tpe: Type): Manifest[_] = tpe match {
-      case RefinedType(parents, decls) if decls.isEmpty =>
-        val parentManifests = parents.map(loop)
-        Manifest.intersectionType(parentManifests: _*)
-      case ExistentialType(_, underlying) => createManifestFromTypeSymbolInfo(underlying)
-      case t if t =:= typeOf[Nothing]     => Manifest.Nothing
-      case t if t =:= typeOf[Any]         => Manifest.Any
-      case t if isScalaEnum(t)            => manifestOf(getOwnerCompanion(t))
-      case TypeRef(_, _, targs)           => createManifestFromTypeSymbolInfo(tpe, targs.map(loop))
-      case _                              => createManifestFromClassType(tpe)
-    }
-
-    loop(tp).asInstanceOf[Manifest[T]]
-  }
-
-  private val enumerationTpe = typeOf[Enumeration#Value]
+  private lazy val enumerationTpe = typeOf[Enumeration#Value]
   def isScalaEnum(tpe: Type): Boolean = tpe <:< enumerationTpe
-
-  def getEncodedName(tpe: Type): String =
-    tpe.typeSymbol.asClass.name.encodedName.toString
 
   def tpeDeepDealias(tpe: Type): Type = tpe.map(t => t.dealias)
 

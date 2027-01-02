@@ -11,7 +11,7 @@
  */
 package optimus.platform.pickling
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 object Registry {
 
@@ -25,14 +25,15 @@ object Registry {
   private val unpicklerRegistry = runtimeOnly(new UnpicklerRegistry)
   private val orderingRegistry = runtimeOnly(new OrderingRegistry)
 
-  final def picklerOf[T: TypeTag]: Pickler[T] = {
+  final def picklerOf[T](implicit of: TypeDescOf[T]): Pickler[T] = {
     // Yes, we're casting but better than repeating the code.
-    picklerOfType(typeOf[T]).asInstanceOf[Pickler[T]]
+    picklerOfDesc(of.desc).asInstanceOf[Pickler[T]]
   }
 
-  final def picklerOfType(tpe: Type): Pickler[_] = {
-    runtimeOnly(picklerRegistry.lazyInstanceFor(tpe, CustomPicklingSpec.picklerOfType).eval)
-  }
+  final def picklerOfDesc(desc: TypeDesc): Pickler[_] =
+    runtimeOnly(picklerRegistry.lazyInstanceFor(desc, CustomPicklingSpec.picklerOf).eval)
+
+  final def picklerOfType(tpe: Type): Pickler[_] = runtimeOnly(picklerOfDesc(TypeDesc.of(tpe)))
 
   // For safely building types with one or more type parameters
   final def picklerOfAppliedType[T](weakTypeTag: WeakTypeTag[T], arg0: Type, args: Type*): Pickler[_] = runtimeOnly {
@@ -43,17 +44,27 @@ object Registry {
   // NOTE: Use only for classes with no type parameters!
   final def unsafePicklerOfClass[T](clazz: Class[T]): Pickler[T] = {
     requireClassWithNoTypeParams(clazz, methodName = "unsafePicklerOfClass", alternativeMethod = "picklerOf")
-    runtimeOnly(picklerRegistry.unsafeLazyInstanceFor(clazz).eval)
+    runtimeOnly(picklerRegistry.unsafeLazyInstanceFor(clazz, CustomPicklingSpec.picklerOf).eval)
   }
 
-  final def unpicklerOf[T: TypeTag]: Unpickler[T] = {
+  /**
+   * The pickler for a key that isn't a single property, if its class has no type parameters. It ignores custom pickling,
+   * because keys are looked up by their stored form.
+   */
+  final def keyPicklerOfClass[T](clazz: Class[T]): Pickler[T] = {
+    requireClassWithNoTypeParams(clazz, methodName = "keyPicklerOfClass", alternativeMethod = "picklerOf")
+    runtimeOnly(picklerRegistry.standardInstanceFor(clazz).eval)
+  }
+
+  final def unpicklerOf[T](implicit of: TypeDescOf[T]): Unpickler[T] = {
     // Yes, we're casting but better than repeating the code.
-    unpicklerOfType(typeOf[T]).asInstanceOf[Unpickler[T]]
+    unpicklerOfDesc(of.desc).asInstanceOf[Unpickler[T]]
   }
 
-  final def unpicklerOfType(tpe: Type): Unpickler[_] = {
-    runtimeOnly(unpicklerRegistry.lazyInstanceFor(tpe, CustomPicklingSpec.unpicklerOfType).eval)
-  }
+  final def unpicklerOfDesc(desc: TypeDesc): Unpickler[_] =
+    runtimeOnly(unpicklerRegistry.lazyInstanceFor(desc, CustomPicklingSpec.unpicklerOf).eval)
+
+  final def unpicklerOfType(tpe: Type): Unpickler[_] = runtimeOnly(unpicklerOfDesc(TypeDesc.of(tpe)))
 
   // For safely building types with one or more type parameters
   final def unpicklerOfAppliedType[T](weakTypeTag: WeakTypeTag[T], arg0: Type, args: Type*): Unpickler[_] =
@@ -65,8 +76,10 @@ object Registry {
   // NOTE: Use only for classes with no type parameters!
   final def unsafeUnpicklerOfClass[T](clazz: Class[T]): Unpickler[T] = {
     requireClassWithNoTypeParams(clazz, methodName = "unsafeUnpicklerOfClass", alternativeMethod = "unpicklerOf")
-    runtimeOnly(unpicklerRegistry.unsafeLazyInstanceFor(clazz).eval)
+    runtimeOnly(unpicklerRegistry.unsafeLazyInstanceFor(clazz, CustomPicklingSpec.unpicklerOf).eval)
   }
+
+  final def orderingOfDesc(desc: TypeDesc): Ordering[_] = runtimeOnly(orderingRegistry.lazyInstanceFor(desc).eval)
 
   final def orderingOfType(tpe: Type): Ordering[_] = runtimeOnly(orderingRegistry.lazyInstanceFor(tpe).eval)
 

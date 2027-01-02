@@ -19,6 +19,8 @@ import optimus.platform.cm.Knowable
 import optimus.platform.metadatas.internal.ClassMetaData
 import optimus.platform.metadatas.internal.MetaAnnotationAttributes
 import optimus.platform.metadatas.internal.PIIDetails
+import optimus.platform.pickling.ClassDesc
+import optimus.platform.pickling.TypeDesc
 import optimus.platform.util.ClassLoaderHook
 import optimus.platform.util.CurrentClasspathResourceFinder
 import optimus.platform.util.EmbeddableHierarchyManager
@@ -32,8 +34,9 @@ import optimus.scalacompat.collection._
 // Using mutable structures when building the
 // relationship graphs
 import scala.collection.mutable
-import scala.reflect.runtime._
-import scala.reflect.runtime.universe._
+import scala.reflect.NameTransformer
+import optimus.reflect._
+import optimus.reflect.universe._
 import scala.util.Try
 
 trait ClassInfo {
@@ -294,9 +297,23 @@ final case class MetaDataClassInfo(meta: ClassMetaData, classLoader: ClassLoader
   override def isKnowable: Boolean = false
   override def isCollection: Boolean = false
   override def isMap: Boolean = false
-  override def localName(showTypeArgs: Boolean): String = {
-    ReflectionHelper.typeString(tpe, fqn = false, showTypeArgs)
+  override def localName(showTypeArgs: Boolean): String =
+    (if (showTypeArgs) nonGeneric else desc.map(_.tpe))
+      .map(d => NameTransformer.decode(d.simpleName))
+      .getOrElse(ReflectionHelper.typeString(tpe, fqn = false, showTypeArgs))
+
+  // Reflection is for classes compiled before plugins wrote records, and for what a record leaves out
+  private lazy val desc: Option[ClassDesc] = ClassDesc.of(Class.forName(meta.fullClassName, false, classLoader))
+  // The names of type parameters are not recorded
+  private def nonGeneric: Option[TypeDesc] = desc.map(_.tpe).filter(_.args.isEmpty)
+  private def isTrue(d: ClassDesc, annotation: String, arg: String): Boolean =
+    d.annotations.exists(a => a.name == annotation && a.args.get(arg).contains(true))
+
+  override def isProjected: Boolean = desc.fold(super.isProjected) { d =>
+    isTrue(d, "optimus.platform.stored", "projected") || isTrue(d, "optimus.platform.embeddable", "projected")
   }
+  override def isContained: Boolean = desc.fold(super.isContained)(isTrue(_, "optimus.platform.event", "contained"))
+
   override def directParents(implicit f: ClassInfo => Boolean): Iterable[ClassInfo] =
     meta.parents.map { MetaDataClassInfo(_, classLoader) }.filter(f)
 
@@ -331,6 +348,8 @@ final case class MetaDataClassInfo(meta: ClassMetaData, classLoader: ClassLoader
         .getOrElse(Seq.empty)
 
     } else {
+      // The fields of an entity are its stored vals and its @key defs. Other defs are left out, even if they are
+      // @indexed or @projected: a def is a TermSymbol, so the last case never sees one.
       classSymbol.typeSignature.members.filter(if (isEntity) { (s: Symbol) =>
         !s.isStatic &&
         (s match {
@@ -339,8 +358,6 @@ final case class MetaDataClassInfo(meta: ClassMetaData, classLoader: ClassLoader
               a.tree.tpe =:= typeOf[key] || a.tree.tpe =:= typeOf[valAccessor]
             }
           case _ =>
-            // Treat @key/@indexed/@projected defs as fields as they are important
-            // and persisted to DAL.
             s.annotations.exists { a =>
               a.tree.tpe =:= typeOf[key] || a.tree.tpe =:= typeOf[indexed] || a.tree.tpe =:= typeOf[projected]
             }
@@ -359,10 +376,9 @@ final case class MetaDataClassInfo(meta: ClassMetaData, classLoader: ClassLoader
   private lazy val tpe =
     RuntimeMirror.forClassLoader(classLoader).classSymbol(Class.forName(meta.fullClassName, false, classLoader)).toType
 
-  override def className: String = classSymbol.fullName
-  override def fullName: String = {
-    ReflectionHelper.typeString(tpe, fqn = true, typeArgs = true)
-  }
+  override def className: String = desc.fold(classSymbol.fullName)(_.tpe.name)
+  override def fullName: String =
+    nonGeneric.fold(ReflectionHelper.typeString(tpe, fqn = true, typeArgs = true))(_.name)
 
   override def typeArgs: List[ClassInfo] = List.empty[ClassInfo]
 }

@@ -30,6 +30,7 @@ main {
       optimus.platform.core_macro,
       optimus.platform.entityagent,
       optimus.platform.entityplugin,
+      optimus.platform.reflect,
       optimus.platform.runtime-compiler,
       optimus.platform.spray_json,
       optimus.platform.utils
@@ -47,4 +48,17 @@ main {
     ]
   }
   runtime.libs += msjava.rr-protobufutils
+}
+
+test {
+  compile {
+    modules = [
+      optimus.platform.alarms,
+      optimus.platform.stagingplugin
+    ]
+    libs = [
+      ossjava.junit,
+      ossscala.scala.tools
+    ]
+  }
 }

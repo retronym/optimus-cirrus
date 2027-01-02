@@ -11,9 +11,6 @@
  */
 package optimus.tools.scalacplugins.entity
 
-import scala.reflect.internal.util.SourceFile
-import scala.tools.nsc._, plugins._
-
 object OptimusPhases {
 
   // we don't have whole phase list here
@@ -109,8 +106,6 @@ object OptimusPhases {
     optimus_dal_refchecks -> "check dal-specific requirements",
     superaccessors -> ""
   )
-  // TODO (OPTIMUS-24229): Remove is212 branches after upgrade to Scala 2.13.x is fully complete
-  private val is212 = scala.util.Properties.releaseVersion.getOrElse("").contains("2.12.")
   private val List(
     _EMBEDDABLE,
     _ENTITY_INFO,
@@ -127,39 +122,23 @@ object OptimusPhases {
     val optimus_generatenodemethods_described =
       optimus_generatenodemethods -> "generate $queued/$newNode methods for nodes"
     val optimus_nodelift_described = optimus_nodelift -> "transform arguments to @nodeLift parameters"
-    if (is212) {
-      phaseBlock(
-        pickler -> "",
-        optimus_embeddable_described,
-        optimus_entityinfo_described,
-        optimus_location_tag_described,
-        optimus_autoasync_described,
-        patmat -> ""
-      ) ++ phaseBlock(
-        patmat -> "",
-        optimus_generatenodemethods_described,
-        optimus_nodelift_described,
-        refchecks -> ""
-      )
-    } else {
-      phaseBlock(
-        pickler -> "",
-        optimus_embeddable_described,
-        optimus_entityinfo_described,
-        optimus_location_tag_described,
-        optimus_autoasync_described,
-        optimus_generatenodemethods_described,
-        optimus_nodelift_described,
-        refchecks -> ""
-      )
-    }
+    phaseBlock(
+      pickler -> "",
+      optimus_embeddable_described,
+      optimus_entityinfo_described,
+      optimus_location_tag_described,
+      optimus_autoasync_described,
+      optimus_generatenodemethods_described,
+      optimus_nodelift_described,
+      refchecks -> ""
+    )
   }
 
   private val _ASYNC_GRAPH =
     OptimusPhaseInfo(
       optimus_asyncgraph,
       "create node classes and state machines",
-      if (is212) refchecks else patmat,
+      patmat,
       explicitouter)
   private val List(_OPTIMUS_CONSTRUCTORS, _POSITION) =
     phaseBlock(
@@ -192,32 +171,4 @@ object OptimusPhases {
   val POSITION = _POSITION
   val EXPORTINFO = _EXPORTINFO
   val CAPTURE_BY_VALUE = _CAPTURE_BY_VALUE
-}
-
-object PluginDataAccessFromReflection {
-  // we have to access this reflectively as it is typically loaded in a different classloader
-  // it is also essential that all of the passed types are simple types in the parent classloader
-  // e.g. String, Int etc. Keep in step with trait PluginDataAccess below
-
-  type PluginDataAccess = {
-    def debugMessages: Boolean
-    def silence(alarmId: Int): Boolean
-  }
-}
-trait PluginDataAccess {
-  val pluginData: PluginData
-  def debugMessages: Boolean = pluginData.alarmConfig.debug
-  def silence(alarmId: Int): Boolean = pluginData.alarmConfig.silence(alarmId)
-}
-
-object ScalaVersionData {
-  val scalaVersion = Properties.versionNumberString
-}
-
-trait WithOptimusPhase extends PluginComponent with PluginDataAccess {
-  val phaseInfo: OptimusPhaseInfo
-  val phaseName: String = phaseInfo.phaseName
-  val runsAfter = phaseInfo.runsAfter :: Nil
-  override val runsBefore = phaseInfo.runsBefore :: Nil
-  override val description: String = phaseInfo.description
 }

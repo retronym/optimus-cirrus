@@ -20,7 +20,7 @@ import optimus.platform.inputs.loaders.ProcessSINodeInputMap
  *   anything in optimus can create this class but it will be effectively useless unless created within the dist project
  *   since otherwise the only value of the class can't be read
  */
-private[optimus] final case class ProcessStateSnapshot private[inputs] (
+private[optimus] final case class ProcessStateSnapshot private[optimus] (
     private[dist] val currentState: ProcessSINodeInputMap) {
   private[optimus] def foldLeft[B](initial: B)(op: (B, FoldedNodeInput) => B): B = currentState.foldLeft(initial)(op)
 }

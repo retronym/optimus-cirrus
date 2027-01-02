@@ -15,7 +15,7 @@ import optimus.platform.indexed
 import optimus.platform.projected
 
 import scala.annotation.tailrec
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 trait Association {
   def e: ClassInfo

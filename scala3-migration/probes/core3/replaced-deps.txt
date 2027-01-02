@@ -1,0 +1,9 @@
+# Files of the modules below core that the Scala 3 build leaves out: module, then a path pattern
+# drive or extend scalac: compiler plugins and the REPL
+alarms override/alarms
+stagingplugin optimus/tools/
+scala_compat optimus/scalacompat/repl/
+scala_compat optimus/scalacompat/sys/process/Parser
+scala_compat optimus/scalacompat/reflect/NamedArgTree
+utils optimus/platform/utils/ReplWithClassPath
+breadcrumbs optimus/breadcrumbs/graph/Console

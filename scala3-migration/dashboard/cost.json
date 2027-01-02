@@ -1,0 +1,146 @@
+[
+ {
+  "group": "Runs differently",
+  "factor": "Different implicit resolved",
+  "share": 10,
+  "when": "On 2.13 now",
+  "basis": "Shown in a probe. Likely the closest match to hash order in the 2.13 move",
+  "action": "Turn on -Xsource:3-cross, then compare resolved calls"
+ },
+ {
+  "group": "Runs differently",
+  "factor": "Class and lambda names",
+  "share": 4,
+  "when": "On 2.13 now",
+  "basis": "Shown in a probe. About 320 uses of class names or reflected members here",
+  "action": "Lint uses that depend on generated names"
+ },
+ {
+  "group": "Runs differently",
+  "factor": "Numeric widening",
+  "share": 5,
+  "when": "On 2.13 now",
+  "basis": "Shown in a probe. 2.13 warned on every affected line",
+  "action": "Turn on -Wnumeric-widen and rewrite"
+ },
+ {
+  "group": "Runs differently",
+  "factor": "Queries moving to the client",
+  "share": 5,
+  "when": "With the Scala 3 build",
+  "basis": "Seen for one of 61 test queries",
+  "action": "Warn when a query is not rebuilt"
+ },
+ {
+  "group": "Runs differently",
+  "factor": "Serialization IDs",
+  "share": 4,
+  "when": "On 2.13 now",
+  "basis": "Shown in a probe. 1,160 classes in nine modules have no explicit ID; how many are ever serialized is unknown",
+  "action": "Lint, then add today's ID"
+ },
+ {
+  "group": "Won't compile",
+  "factor": "User-written macros",
+  "share": 7,
+  "when": "With the Scala 3 build",
+  "basis": "Count in the monorepo is unknown",
+  "action": "Ban new ones, supply both versions of the rest"
+ },
+ {
+  "group": "Won't compile",
+  "factor": "Inference and implicit errors",
+  "share": 6,
+  "when": "With the Scala 3 build",
+  "basis": "37 plain source errors in priql",
+  "action": "Add types with a rewrite first"
+ },
+ {
+  "group": "Won't compile",
+  "factor": "Reflection in user code",
+  "share": 9,
+  "when": "On 2.13 now",
+  "basis": "About 30 files here reflect on a runtime class or value, such as JSON and picklers. Monorepo count unknown",
+  "action": "Count uses with the agent, move imports to optimus.reflect, then replace each kind where it pays"
+ },
+ {
+  "group": "Won't compile",
+  "factor": "Mechanical syntax",
+  "share": 4,
+  "when": "On 2.13 now",
+  "basis": "Existing compiler fixes cover much of it",
+  "action": "Automatic rewrites"
+ },
+ {
+  "group": "Platform port",
+  "factor": "Entity plugin",
+  "share": 8,
+  "when": "With the Scala 3 build",
+  "basis": "The port covers entities, the DAL, automatic async and the checks that stop wrong results. Staging, coding standards and the monorepo's own uses are left",
+  "action": "Try it on a real monorepo module"
+ },
+ {
+  "group": "Platform port",
+  "factor": "Platform macros and PriQL",
+  "share": 5,
+  "when": "With the Scala 3 build",
+  "basis": "145 of 151 macro definitions have a Scala 3 version; queries give the same results",
+  "action": "Run the rest, then queries on a real DAL"
+ },
+ {
+  "group": "Platform port",
+  "factor": "Platform reflection",
+  "share": 4,
+  "when": "On 2.13 now",
+  "basis": "Every module here uses optimus.reflect on both compilers. Storage no longer needs reflection; the DAL schema still does",
+  "action": "Compile-time type descriptor"
+ },
+ {
+  "group": "Platform port",
+  "factor": "Loom agent and OBT",
+  "share": 3,
+  "when": "With the Scala 3 build",
+  "basis": "The agent changes are done. OBT runs on Scala 3, but can't build Scala 3 modules yet",
+  "action": "Allowlist of modules"
+ },
+ {
+  "group": "Two builds at once",
+  "factor": "Libraries without Scala 3",
+  "share": 6,
+  "when": "With the Scala 3 build",
+  "basis": "One is known, Kafka core. The monorepo's class path is not audited",
+  "action": "Audit early, isolate or replace"
+ },
+ {
+  "group": "Two builds at once",
+  "factor": "Speed on loom and Scala 3",
+  "share": 5,
+  "when": "With the Scala 3 build",
+  "basis": "In small benchmarks Scala 3 is within 6% of 2.13 on loom for graph code. Loom under real load is not measured",
+  "action": "Benchmark the first real module"
+ },
+ {
+  "group": "Two builds at once",
+  "factor": "Double build and CI",
+  "share": 4,
+  "when": "With the Scala 3 build",
+  "basis": "Every shared module is built twice",
+  "action": "Keep the overlap short"
+ },
+ {
+  "group": "Two builds at once",
+  "factor": "IDE support",
+  "share": 5,
+  "when": "With the Scala 3 build",
+  "basis": "Open IntelliJ issues for each feature; the entity extension must be rebuilt",
+  "action": "Limit syntax the IDE handles badly"
+ },
+ {
+  "group": "Two builds at once",
+  "factor": "Zinc and repeatable builds",
+  "share": 6,
+  "when": "With the Scala 3 build",
+  "basis": "16 of 72 test edits gave a stale result. TASTy differs when one file is recompiled",
+  "action": "Fix upstream, starting now"
+ }
+]

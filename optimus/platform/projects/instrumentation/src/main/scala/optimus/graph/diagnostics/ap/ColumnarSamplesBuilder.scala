@@ -149,7 +149,7 @@ abstract class ColumnarSamplesBuilder(throwOnInconsistency: Boolean = false) ext
       .getOrElse(
         pSid, {
           log.warn(s"sample $pSid not found in loaded test frames list!")
-          ArraySeq.empty
+          ArraySeq.empty[Int]
         })
       .map(frameBuilder.buildIdToFrame()(_).name)
   }

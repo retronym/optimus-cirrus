@@ -11,7 +11,7 @@
  */
 package optimus.platform.util.dalschema
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 
 final case class AnnotationInfo(a: Annotation, inheritedFrom: Option[FieldInfo] = None) {
   def shortName: String = a.tree.tpe.typeSymbol.name.decodedName.toString

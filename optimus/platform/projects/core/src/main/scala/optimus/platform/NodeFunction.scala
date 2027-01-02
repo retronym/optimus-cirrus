@@ -1421,17 +1421,8 @@ object asNodeInnards {
   }
 }
 
-sealed trait asNodeInnards {
+sealed trait asNodeInnards extends AsNodeMacros {
   import asNodeInnards._
-  def applyNImpl(
-      c: scala.reflect.macros.blackbox.Context
-  )(f: c.Tree): c.Tree = {
-    import c.universe._
-    c.macroApplication match {
-      case Apply(TypeApply(Select(qual /*asNode|asAsync*/, /*applyN*/ _), _), _) =>
-        q"$qual.apply($f)"
-    }
-  }
 
   // noinspection ScalaUnusedSymbol (used in the matching withNode)
   // Lift a by-name argument to a NodeFunction0, which will need to be deref'd manually with ().
@@ -1464,8 +1455,6 @@ sealed trait asNodeInnards {
   @captureByValue
   def apply$withNode[T1, T2, R](@captureByValue vn: (T1, T2) => Node[R]): NodeFunction2[T1, T2, R] =
     new NodeFunction2Impl(vn)
-  def apply2[T1, T2, R](f: Function2[T1, T2, R]): NodeFunction2[T1, T2, R] =
-    macro asNode.applyNImpl
 
   @nodeSyncLift
   @nodeLiftByName @captureByValue
@@ -1475,8 +1464,6 @@ sealed trait asNodeInnards {
   @captureByValue
   def apply$withNode[T1, T2, T3, R](@captureByValue vn: (T1, T2, T3) => Node[R]): NodeFunction3[T1, T2, T3, R] =
     new NodeFunction3Impl(vn)
-  def apply3[T1, T2, T3, R](f: Function3[T1, T2, T3, R]): NodeFunction3[T1, T2, T3, R] =
-    macro asNode.applyNImpl
 
   @nodeSyncLift
   @nodeLiftByName @captureByValue
@@ -1487,8 +1474,6 @@ sealed trait asNodeInnards {
   def apply$withNode[T1, T2, T3, T4, R](
       @captureByValue vn: (T1, T2, T3, T4) => Node[R]): NodeFunction4[T1, T2, T3, T4, R] =
     new NodeFunction4Impl(vn)
-  def apply4[T1, T2, T3, T4, R](f: Function4[T1, T2, T3, T4, R]): NodeFunction4[T1, T2, T3, T4, R] =
-    macro asNode.applyNImpl
 
   @nodeSyncLift
   @nodeLiftByName @captureByValue
@@ -1499,8 +1484,6 @@ sealed trait asNodeInnards {
   def apply$withNode[T1, T2, T3, T4, T5, R](
       @captureByValue vn: (T1, T2, T3, T4, T5) => Node[R]): NodeFunction5[T1, T2, T3, T4, T5, R] =
     new NodeFunction5Impl(vn)
-  def apply5[T1, T2, T3, T4, T5, R](f: Function5[T1, T2, T3, T4, T5, R]): NodeFunction5[T1, T2, T3, T4, T5, R] =
-    macro asNode.applyNImpl
 
   @nodeSyncLift
   @nodeLiftByName @captureByValue
@@ -1511,9 +1494,6 @@ sealed trait asNodeInnards {
   def apply$withNode[T1, T2, T3, T4, T5, T6, R](
       @captureByValue vn: (T1, T2, T3, T4, T5, T6) => Node[R]): NodeFunction6[T1, T2, T3, T4, T5, T6, R] =
     new NodeFunction6Impl(vn)
-  def apply6[T1, T2, T3, T4, T5, T6, R](
-      f: Function6[T1, T2, T3, T4, T5, T6, R]): NodeFunction6[T1, T2, T3, T4, T5, T6, R] =
-    macro asNode.applyNImpl
 
   @nodeSyncLift
   @nodeLiftByName @captureByValue
@@ -1525,9 +1505,6 @@ sealed trait asNodeInnards {
   def apply$withNode[T1, T2, T3, T4, T5, T6, T7, R](
       @captureByValue vn: (T1, T2, T3, T4, T5, T6, T7) => Node[R]): NodeFunction7[T1, T2, T3, T4, T5, T6, T7, R] =
     new NodeFunction7Impl(vn)
-  def apply7[T1, T2, T3, T4, T5, T6, T7, R](
-      f: Function7[T1, T2, T3, T4, T5, T6, T7, R]): NodeFunction7[T1, T2, T3, T4, T5, T6, T7, R] =
-    macro asNode.applyNImpl
 
   @nodeSyncLift
   @nodeLiftByName @captureByValue

@@ -17,7 +17,6 @@ import optimus.graph._
 import optimus.platform.PluginHelpers.toNodeFactory
 import optimus.platform.PluginHelpers.toNodeFQ
 import optimus.platform.annotations._
-import optimus.platform.internal.PartialFunctionMacro
 import optimus.scalacompat.collection._
 import optimus.scalacompat.collection.BuildFrom
 import optimus.utils.CollectionUtils._
@@ -168,11 +167,7 @@ object AsyncInternals {
 
 }
 
-final class OptAsync[A](val c: Option[A]) {
-
-  def collect[B](pf: PartialFunction[A, B]): Option[B] =
-    macro optimus.platform.internal.PartialFunctionMacro.collectTransformOpt[A, B]
-
+final class OptAsync[A](val c: Option[A]) extends OptAsyncMacros[A] {
   @nodeSync
   @nodeSyncLift
   @scenarioIndependentTransparent
@@ -209,7 +204,8 @@ private[optimus] abstract class AsyncBase[A, CC <: Iterable[A]](
     val workMarker: ProgressMarker,
     val maxConcurrency: Int,
     runtimeCheck: Boolean)
-    extends AsyncReduce[A, CC] {
+    extends AsyncReduce[A, CC]
+    with AsyncBaseMacros[A, CC] {
 
   import AsyncBase._
 
@@ -220,23 +216,12 @@ private[optimus] abstract class AsyncBase[A, CC <: Iterable[A]](
       log.warn(msg)
       log.debug("Stack", new Exception(msg))
     }
-    // We have to leave this apparently undefined to avoid an unused import error. This method
-    // is recognized stringly in the staging plugin.
-    if (scalaVersionRange("2.13:"): @staged) {
-      import scala.collection.LinearSeq
-      c.asInstanceOf[Iterable[_]] match {
-        case s @ (_: LazyList[_] | _: Stream[_]) =>
-          if (s.asInstanceOf[LinearSeq[_]].isDefinedAt(streamWarnElements))
-            streamWarn()
-        case _ =>
-      }
-    } else { // LazyList doesn't exist in 2.12
-      c match {
-        case s: Stream[_] =>
-          if (s.isDefinedAt(streamWarnElements))
-            streamWarn()
-        case _ =>
-      }
+    import scala.collection.LinearSeq
+    c.asInstanceOf[Iterable[_]] match {
+      case s @ (_: LazyList[_] | _: Stream[_]) =>
+        if (s.asInstanceOf[LinearSeq[_]].isDefinedAt(streamWarnElements))
+          streamWarn()
+      case _ =>
     }
   }
 
@@ -636,11 +621,6 @@ private[optimus] abstract class AsyncBase[A, CC <: Iterable[A]](
     optimus.scalacompat.collection.newBuilderFor(c).asInstanceOf[Builder[A, CC]]
   }
 
-  def collect[B, That](pf: PartialFunction[A, B])(implicit cbf: BuildFrom[CC, B, That]): That =
-    macro PartialFunctionMacro.collectTransform[CC, A, B, That]
-  def collectFirst[B](pf: PartialFunction[A, B]): Option[B] =
-    macro PartialFunctionMacro.collectFirstTransform[CC, A, B]
-
   @nodeSync
   @nodeSyncLift
   @scenarioIndependentTransparent
@@ -889,13 +869,13 @@ class asyncPar[A, CC <: Iterable[A]](
   def withFilter$queued(f: A => Node[Boolean]): NodeFuture[asyncPar[A, CC]] = withFilter$newNode(toNodeFQ(f)).enqueue
   def withFilter$withNode(f: A => Node[Boolean]): asyncPar[A, CC] = withFilter$newNode(f).get
   final private[this] def withFilter$newNode(f: A => Node[Boolean]): Node[asyncPar[A, CC]] = {
-    def cast(coll: CC) = coll.asInstanceOf[CC with IterableLike[A, CC]]
+    def cast(coll: CC): CC with IterableLike[A, CC] = coll.asInstanceOf[CC with IterableLike[A, CC]]
 
     if (isEmpty) new AlreadyCompletedNode(this)
     else if (doSync) {
       val filtered: CC = c.filter(f(_).get)
       // Cast is necessary until we figure out this IterableLike stuff
-      val v = cast(filtered)
+      val v: CC with IterableLike[A, CC] = cast(filtered)
       new AlreadyCompletedNode(new asyncPar[A, CC](v))
     } else
       new ConverterSequenceNode2[A, Boolean, asyncPar[A, CC]](

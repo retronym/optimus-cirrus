@@ -27,6 +27,7 @@ main {
       optimus.platform.dal_environment,
       optimus.platform.entityagent,
       optimus.platform.msnet-ssl,
+      optimus.platform.reflect,
       optimus.platform.tls,
       optimus.platform.utils,
       optimus.silverking.silverking

@@ -211,8 +211,7 @@ object IterableProvider {
     else {
       val factory = ExtensionProxyFactory(srcType, extType, false)
       src.map(t => {
-        val (row: AnyRef, ext: AnyRef) = (t, f(t))
-        factory.proxy(row, ext)
+        (t, f(t)) match { case (row: AnyRef, ext: AnyRef) => factory.proxy(row, ext) }
       })
     }
   }
@@ -227,8 +226,7 @@ object IterableProvider {
       src
         .apar(PriqlSettings.concurrencyLevel)
         .map(t => {
-          val (row: AnyRef, ext: AnyRef) = (t, fn(t))
-          factory.proxy(row, ext)
+          (t, fn(t)) match { case (row: AnyRef, ext: AnyRef) => factory.proxy(row, ext) }
         })
     }
   }
@@ -238,8 +236,7 @@ object IterableProvider {
     else {
       val factory = ExtensionProxyFactory(srcType, extType, true)
       src.map(t => {
-        val (row: AnyRef, ext: AnyRef) = (t, f(t))
-        factory.proxy(row, ext)
+        (t, f(t)) match { case (row: AnyRef, ext: AnyRef) => factory.proxy(row, ext) }
       })
     }
   }
@@ -254,8 +251,7 @@ object IterableProvider {
       src
         .apar(PriqlSettings.concurrencyLevel)
         .map(t => {
-          val (row: AnyRef, ext: AnyRef) = (t, fn(t))
-          factory.proxy(row, ext)
+          (t, fn(t)) match { case (row: AnyRef, ext: AnyRef) => factory.proxy(row, ext) }
         })
     }
   }
@@ -266,18 +262,17 @@ object IterableProvider {
     else {
       val ((v1, vt1) :: otherExtVals) = extVals
       val (proxyVal, proxyType) = otherExtVals.foldLeft((v1, vt1.cast[Any]))((acc, next) => {
-        val (v: AnyRef, vt) = next
-        val (accVal: AnyRef, accType) = acc
-
-        val factory = ExtensionProxyFactory(accType, vt, false)
-        val proxyType = TypeInfo.intersect(accType, vt).cast[Any]
-        (factory.proxy(accVal, v), proxyType)
+        (next, acc) match {
+          case ((v: AnyRef, vt), (accVal: AnyRef, accType)) =>
+            val factory = ExtensionProxyFactory(accType, vt, false)
+            val proxyType = TypeInfo.intersect(accType, vt).cast[Any]
+            (factory.proxy(accVal, v), proxyType)
+        }
       })
 
       val factory = ExtensionProxyFactory(srcType, proxyType, false)
       src.map(t => {
-        val (row: AnyRef, ext: AnyRef) = (t, proxyVal)
-        factory.proxy(row, ext)
+        (t, proxyVal) match { case (row: AnyRef, ext: AnyRef) => factory.proxy(row, ext) }
       })
     }
   }
@@ -287,18 +282,17 @@ object IterableProvider {
     else {
       val ((v1, vt1) :: otherExtVals) = extVals
       val (proxyVal, proxyType) = otherExtVals.foldLeft((v1, vt1.cast[Any]))((acc, next) => {
-        val (v: AnyRef, vt) = next
-        val (accVal: AnyRef, accType) = acc
-
-        val factory = ExtensionProxyFactory(accType, vt, true)
-        val proxyType = TypeInfo.intersect(accType, vt).cast[Any]
-        (factory.proxy(accVal, v), proxyType)
+        (next, acc) match {
+          case ((v: AnyRef, vt), (accVal: AnyRef, accType)) =>
+            val factory = ExtensionProxyFactory(accType, vt, true)
+            val proxyType = TypeInfo.intersect(accType, vt).cast[Any]
+            (factory.proxy(accVal, v), proxyType)
+        }
       })
 
       val factory = ExtensionProxyFactory(srcType, proxyType, true)
       src.map(t => {
-        val (row: AnyRef, ext: AnyRef) = (t, proxyVal)
-        factory.proxy(row, ext)
+        (t, proxyVal) match { case (row: AnyRef, ext: AnyRef) => factory.proxy(row, ext) }
       })
     }
   }

@@ -25,9 +25,6 @@ trait ReactiveEventPublisher[T] extends ReactiveEventPublisherInternal[T] {
   protected def startImpl: Unit
   protected def stopImpl: Unit
 
-  // user should directly use these methods
-  protected def publish(t: T): Unit
-
   def statusEventSource: Option[StatusEventSource] = None
 }
 

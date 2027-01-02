@@ -132,7 +132,9 @@ class Tuple2Unpickler[T1: Manifest, T2: Manifest](
 
   // NB: Unwind (T1, T2).  Should return nothing and not be a @node (waiting on FSM fixes)
   @node private def error(pickled: Any): (T1, T2) = {
-    throw new UnexpectedPickledTypeException(implicitly[Manifest[(T1, T2)]], pickled.getClass)
+    throw new UnexpectedPickledTypeException(
+      Manifest.classType(classOf[(_, _)], manifest[T1], manifest[T2]),
+      pickled.getClass)
   }
 }
 
@@ -155,7 +157,9 @@ class Tuple3Unpickler[T1: Manifest, T2: Manifest, T3: Manifest](
   }
 
   @node private def error(pickled: Any): (T1, T2, T3) = {
-    throw new UnexpectedPickledTypeException(implicitly[Manifest[(T1, T2, T3)]], pickled.getClass)
+    throw new UnexpectedPickledTypeException(
+      Manifest.classType(classOf[(_, _, _)], manifest[T1], manifest[T2], manifest[T3]),
+      pickled.getClass)
   }
 }
 
@@ -187,7 +191,9 @@ class Tuple4Unpickler[T1: Manifest, T2: Manifest, T3: Manifest, T4: Manifest](
   }
 
   @node private def error(pickled: Any): (T1, T2, T3, T4) = {
-    throw new UnexpectedPickledTypeException(implicitly[Manifest[(T1, T2, T3, T4)]], pickled.getClass)
+    throw new UnexpectedPickledTypeException(
+      Manifest.classType(classOf[(_, _, _, _)], manifest[T1], manifest[T2], manifest[T3], manifest[T4]),
+      pickled.getClass)
   }
 }
 
@@ -222,7 +228,15 @@ class Tuple5Unpickler[T1: Manifest, T2: Manifest, T3: Manifest, T4: Manifest, T5
   }
 
   @node private def error(pickled: Any): (T1, T2, T3, T4, T5) = {
-    throw new UnexpectedPickledTypeException(implicitly[Manifest[(T1, T2, T3, T4, T5)]], pickled.getClass)
+    throw new UnexpectedPickledTypeException(
+      Manifest.classType(
+        classOf[(_, _, _, _, _)],
+        manifest[T1],
+        manifest[T2],
+        manifest[T3],
+        manifest[T4],
+        manifest[T5]),
+      pickled.getClass)
   }
 }
 
@@ -260,7 +274,16 @@ class Tuple6Unpickler[T1: Manifest, T2: Manifest, T3: Manifest, T4: Manifest, T5
   }
 
   @node private def error(pickled: Any): (T1, T2, T3, T4, T5, T6) = {
-    throw new UnexpectedPickledTypeException(implicitly[Manifest[(T1, T2, T3, T4, T5, T6)]], pickled.getClass)
+    throw new UnexpectedPickledTypeException(
+      Manifest.classType(
+        classOf[(_, _, _, _, _, _)],
+        manifest[T1],
+        manifest[T2],
+        manifest[T3],
+        manifest[T4],
+        manifest[T5],
+        manifest[T6]),
+      pickled.getClass)
   }
 }
 
@@ -301,7 +324,17 @@ class Tuple7Unpickler[T1: Manifest, T2: Manifest, T3: Manifest, T4: Manifest, T5
   }
 
   @node private def error(pickled: Any): (T1, T2, T3, T4, T5, T6, T7) = {
-    throw new UnexpectedPickledTypeException(implicitly[Manifest[(T1, T2, T3, T4, T5, T6, T7)]], pickled.getClass)
+    throw new UnexpectedPickledTypeException(
+      Manifest.classType(
+        classOf[(_, _, _, _, _, _, _)],
+        manifest[T1],
+        manifest[T2],
+        manifest[T3],
+        manifest[T4],
+        manifest[T5],
+        manifest[T6],
+        manifest[T7]),
+      pickled.getClass)
   }
 }
 
@@ -353,7 +386,18 @@ class Tuple8Unpickler[
   }
 
   @node private def error(pickled: Any): (T1, T2, T3, T4, T5, T6, T7, T8) = {
-    throw new UnexpectedPickledTypeException(implicitly[Manifest[(T1, T2, T3, T4, T5, T6, T7, T8)]], pickled.getClass)
+    throw new UnexpectedPickledTypeException(
+      Manifest.classType(
+        classOf[(_, _, _, _, _, _, _, _)],
+        manifest[T1],
+        manifest[T2],
+        manifest[T3],
+        manifest[T4],
+        manifest[T5],
+        manifest[T6],
+        manifest[T7],
+        manifest[T8]),
+      pickled.getClass)
   }
 }
 
@@ -410,7 +454,17 @@ class Tuple9Unpickler[
 
   @node private def error(pickled: Any): (T1, T2, T3, T4, T5, T6, T7, T8, T9) = {
     throw new UnexpectedPickledTypeException(
-      implicitly[Manifest[(T1, T2, T3, T4, T5, T6, T7, T8, T9)]],
+      Manifest.classType(
+        classOf[(_, _, _, _, _, _, _, _, _)],
+        manifest[T1],
+        manifest[T2],
+        manifest[T3],
+        manifest[T4],
+        manifest[T5],
+        manifest[T6],
+        manifest[T7],
+        manifest[T8],
+        manifest[T9]),
       pickled.getClass)
   }
 }
@@ -473,7 +527,18 @@ class Tuple10Unpickler[
 
   @node private def error(pickled: Any): (T1, T2, T3, T4, T5, T6, T7, T8, T9, T10) = {
     throw new UnexpectedPickledTypeException(
-      implicitly[Manifest[(T1, T2, T3, T4, T5, T6, T7, T8, T9, T10)]],
+      Manifest.classType(
+        classOf[(_, _, _, _, _, _, _, _, _, _)],
+        manifest[T1],
+        manifest[T2],
+        manifest[T3],
+        manifest[T4],
+        manifest[T5],
+        manifest[T6],
+        manifest[T7],
+        manifest[T8],
+        manifest[T9],
+        manifest[T10]),
       pickled.getClass)
   }
 }

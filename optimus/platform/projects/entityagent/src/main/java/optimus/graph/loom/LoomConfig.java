@@ -76,6 +76,14 @@ public class LoomConfig {
 
   public static final Handle bsmScalaFunc =
       new Handle(6, INTERCEPTED_BSM_OWNER, INTERCEPTED_BSM_METHOD, INTERCEPTED_BSM_DESC, false);
+  /** Scala 3 uses this simpler factory for function types that are not serializable. */
+  public static final Handle bsmPlainFunc =
+      new Handle(
+          6,
+          INTERCEPTED_BSM_OWNER,
+          "metafactory",
+          "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
+          false);
   public static final Handle bsmScalaFuncR =
       new Handle(6, NODE_FACTORY, INTERCEPTED_BSM_METHOD, INTERCEPTED_BSM_DESC, false);
 
@@ -164,10 +172,10 @@ public class LoomConfig {
     registerTC("scala/collection/immutable/List$", "empty", "()Lscala/collection/immutable/List;");
   }
 
-  // TODO (OPTIMUS-66991): revisit once we are on Scala 2.13 only
+  // has to match the return type of PropertyNode.transformTweak
   private static Class<?> seqClass() {
     try {
-      return Class.forName("scala.collection.Seq");
+      return Class.forName("scala.collection.immutable.Seq");
     } catch (ClassNotFoundException e) {
       throw new RuntimeException(e);
     }

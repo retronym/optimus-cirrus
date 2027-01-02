@@ -12,8 +12,8 @@
 package optimus.core.utils
 import java.lang.invoke.MethodHandles
 import java.util.concurrent.ConcurrentHashMap
-import scala.reflect.runtime.universe
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe
+import optimus.reflect.universe._
 import msjava.slf4jutils.scalalog.getLogger
 import optimus.core.MonitoringBreadcrumbs
 
@@ -42,7 +42,8 @@ object RuntimeMirror {
 }
 
 class RuntimeMirror(classLoader: ClassLoader) {
-  val mirror: Mirror = universe.runtimeMirror(classLoader)
+  // Lazy, because Java finds most modules, and making a mirror starts reflection
+  lazy val mirror: Mirror = universe.runtimeMirror(classLoader)
   private val modules = new ConcurrentHashMap[String, AnyRef]()
 
   /** To replace slow Scala reflection (calling class needs to be passed in case of fallback) */

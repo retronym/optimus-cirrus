@@ -255,7 +255,7 @@ object KeyPropagationPolicy {
       key match {
         case NK => NK
         case tk: TupleKey[Left, Right, _, _] @unchecked =>
-          (tk.k1, tk.k2) match {
+          (tk.k1.asInstanceOf[RelationKey[Left]], tk.k2.asInstanceOf[RelationKey[Right]]) match {
             case (dk1: DimensionKey[_], dk2: DimensionKey[_]) => DimensionKey[Left with Right]
             case (k1, k2) => CompositeKey[Left, Right, RelationKey[Left], RelationKey[Right]](k1, k2)
           }

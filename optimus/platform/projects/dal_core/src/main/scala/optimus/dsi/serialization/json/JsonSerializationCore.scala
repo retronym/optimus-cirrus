@@ -39,7 +39,7 @@ import scala.util.control.NonFatal
 trait JsonSerializationBase {
   import DateTimeSerialization._
 
-  import scala.reflect.runtime.universe._
+  import optimus.reflect.universe._
   def throwMissingKeyException(map: Map[String, Any], key: String) =
     throw new BrokerDeserializationException(s"Cannot get ${key} in Json map ${map}")
 

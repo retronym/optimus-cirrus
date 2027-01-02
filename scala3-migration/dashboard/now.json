@@ -1,0 +1,154 @@
+[
+ {
+  "kind": "step",
+  "step": "Port OBT",
+  "state": "Done",
+  "note": "463 of 463 recorded lines match",
+  "item": "f-obt",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Monorepo imports",
+  "state": "To do",
+  "note": "Needs access to the monorepo",
+  "item": "w-imports",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "OBT's plugin fixes",
+  "state": "Done",
+  "note": "Every probe passes with the changed plugin",
+  "item": "obt",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "OBT on the merged branch",
+  "state": "Done",
+  "note": "1,462 of 1,462 lines match",
+  "item": "obt",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Speed",
+  "state": "Done",
+  "note": "Scala 3 matches 2.13 on loom",
+  "item": "perf",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Handover",
+  "state": "Done",
+  "note": "What to do first in the monorepo",
+  "item": "tab:plan",
+  "at": ""
+ },
+ {
+  "kind": "step",
+  "step": "Compare implicits",
+  "state": "Done",
+  "note": "288,003 of 288,307 places the same",
+  "item": "f-callsites",
+  "at": ""
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The end of this page now proposes how agents could port the monorepo module by module, with the compilers and recorded results as checks. The driver and the agent instructions are in the repository, and two agents used them to port two modules of OBT, with 999 of 999 recorded lines the same on both compilers",
+  "item": "",
+  "at": "2026-12-31T12:45:58Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The comparison of the two compilers now also covers overloads, number conversions and for comprehensions: 288,003 of 288,307 pairs are the same",
+  "item": "",
+  "at": "2026-12-30T23:32:22Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Mapping a sorted map with .apar keeps its order on Scala 3. The cause was a narrow bound in scala_compat together with a documented rule of Scala 3. The platform and OBT are rebuilt and tested on both compilers",
+  "item": "f-sortedmap",
+  "at": "2026-12-30T21:39:52Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The implicit that each compiler resolved is now compared at every call, for the platform, the examples and OBT: 11,844 of 12,010 are the same",
+  "item": "",
+  "at": "2026-12-30T21:04:24Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "The spike's last three steps are done. OBT was rebuilt and tested on the current platform, with 1,462 of 1,462 recorded lines equal on both compilers. In the first benchmarks Scala 3 is as fast as 2.13 on loom for graph code. HANDOVER.md sums up the spike and lists the first month's work in the monorepo",
+  "item": "",
+  "at": "2026-12-30T13:13:25Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Entities, events and embeddables are now stored and read without reflection on both compilers, and a small program starts 0.6 to 0.8 seconds faster. Classes compiled before the change still work. The field lists of the DAL schema still use reflection",
+  "item": "",
+  "at": "2026-12-29T10:04:06Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Tweaked values of @backed properties are now stored on Scala 3, as on 2.13. Testing this showed two more differences, now fixed: a private val of a stored trait was left out of storage with no error, and a @node val of a trait failed when first read. 112 of 112 round-trip results match",
+  "item": "",
+  "at": "2026-12-29T08:02:53Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Both entity plugins now record the members of each stored class in its class file, with the same text on both compilers for all 95 stored classes here. Nothing reads the records yet. It exposed two faults in the Scala 3 plugin, now fixed, and one gap that is left: tweaked values of @backed properties are not stored",
+  "item": "",
+  "at": "2026-12-29T07:24:37Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "OBT is ported: compiled with Scala 3 it builds a small workspace with the same results as on 2.13, down to the hash of every class file. It exposed three faults in the Scala 3 entity plugin, now fixed, and led to six new lints",
+  "item": "",
+  "at": "2026-12-29T06:09:28Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Reworded the dashboard and documents to state conditions and mechanisms",
+  "item": "",
+  "at": "2026-12-29T05:37:31Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "New table on the Data tab: 16 behaviour changes without a compile error or warning. The latest is from OBT: the generic type of a trait's private val is missing from the class file, which made command line parsing fail",
+  "item": "",
+  "at": "2026-12-29T05:27:37Z"
+ },
+ {
+  "kind": "log",
+  "step": "",
+  "state": "",
+  "note": "Custom pickling no longer depends on which use of a class comes first: fields always get it, and keys that are not a single property never do. OBT's core, format and runconf now give identical results on both compilers",
+  "item": "",
+  "at": "2026-12-29T05:07:02Z"
+ }
+]

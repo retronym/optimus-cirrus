@@ -210,7 +210,7 @@ object CollectionUtils extends CollectionUtils {
       // Use of TreeMap[A, A].values favours the last encountered equivalent element in the data. The previous
       // implementation that used TreeSet favoured the last encountered Tenor due to a bug in Scala 2.12
       // which was fixed on 2.13.
-      (TreeMap[A, A]()(O) ++ as.map(x => (x, x))).values.toVector
+      (TreeMap[A, A]() ++ as.map(x => (x, x))).values.toVector
     }
 
     def isDistinct: Boolean = as.toSet.size == as.size

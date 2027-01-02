@@ -19,6 +19,7 @@ import java.time.ZonedDateTime
 
 import msjava.slf4jutils.scalalog.getLogger
 import optimus.platform._
+import optimus.platform.storable.entityInternals
 import optimus.platform.temporalSurface.TemporalSurfaceDefinition.FixedLeafContext
 import optimus.platform.temporalSurface.TemporalSurfaceMatchers
 

@@ -41,13 +41,12 @@ import java.util.regex.Pattern
 import scala.collection.mutable
 import scala.jdk.CollectionConverters._
 import scala.reflect.ClassTag
-import scala.reflect.macros.blackbox.Context
 import scala.util.control.NonFatal
 
 /**
  * The traceId should be unique for each incoming request, even for the requests which have been retried by the client.
  */
-object Tracer {
+object Tracer extends TracerMethods {
   import RequestTracer._
   import TraceEvent._
   import TraceRelevance._
@@ -87,20 +86,6 @@ object Tracer {
       Map[String, String]("id" -> id, "event" -> event, "start" -> start, "dur" -> dur, "timing" -> timing).toJson
     }
   }
-
-  /**
-   * For a given traceId, records the beginning and end of an event.
-   */
-  def recordEvent[A](id: TraceId, event: TraceEvent.Event)(f: A): A = macro TracerMacros.recordEventImpl[A]
-
-  /**
-   * For a given bunch of traceId, records the beginning and end of an event.
-   */
-  def recordBatchEvent[A](ids: Set[TraceId], event: TraceEvent.Event)(f: A): A =
-    macro TracerMacros.recordBatchEventImpl[A]
-
-  def recordEventsBatch[A](events: Seq[(TraceId, TraceEvent.Event)])(f: A): A =
-    macro TracerMacros.recordEventsBatchImpl[A]
 
   /**
    * For a given traceId, records the beginning of an event. It should be called exactly once for a given pair of
@@ -1460,44 +1445,4 @@ object Tracer {
       } mkString " # "
     }
   }
-}
-
-class TracerMacros(val c: Context) {
-  import Tracer._
-  import c.universe._
-
-  def recordEventImpl[A: c.WeakTypeTag](id: c.Expr[TraceId], event: c.Expr[TraceEvent.Event])(
-      f: c.Expr[A]): c.Expr[A] = {
-
-    reify {
-      val st = patch.MilliInstant.now()
-      // We can't use f.splice directly because it can be re-ordered to run
-      // after doRecordTrace, so the recorded time would be bogus - almost
-      // certainly 0. So we pass result of f.splice to doRecordTrace to inhibit reordering.
-      doRecordTrace(id.splice, event.splice, st, f.splice)
-    }
-  }
-
-  def recordBatchEventImpl[A: c.WeakTypeTag](ids: c.Expr[Set[TraceId]], event: c.Expr[TraceEvent.Event])(
-      f: c.Expr[A]): c.Expr[A] = {
-    reify {
-      val st = patch.MilliInstant.now()
-      // We can't use f.splice directly because it can be re-ordered to run
-      // after doRecordTrace, so the recorded time would be bogus - almost
-      // certainly 0. So we pass result of f.splice to doBatchRecordTrace to inhibit reordering.
-      doBatchRecordTrace(ids.splice, event.splice, st, f.splice)
-    }
-  }
-
-  def recordEventsBatchImpl[A: c.WeakTypeTag](events: c.Expr[Seq[(TraceId, TraceEvent.Event)]])(
-      f: c.Expr[A]): c.Expr[A] = {
-    reify {
-      val st = patch.MilliInstant.now()
-      // We can't use f.splice directly because it can be re-ordered to run
-      // after doRecordTrace, so the recorded time would be bogus - almost
-      // certainly 0. So we pass result of f.splice to doBatchRecordTrace to inhibit reordering.
-      doRecordEventsBatchTrace(events.splice, st, f.splice)
-    }
-  }
-
 }

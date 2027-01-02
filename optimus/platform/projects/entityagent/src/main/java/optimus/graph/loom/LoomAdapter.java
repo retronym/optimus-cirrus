@@ -107,6 +107,7 @@ public class LoomAdapter implements Opcodes {
     InvokeDynamicInsnNode indy;
     int lineNumber;
     int localID; // class local ID
+    String enclosingMethod;
 
     public Handle getTarget() {
       return (Handle) indy.bsmArgs[1];
@@ -128,6 +129,7 @@ public class LoomAdapter implements Opcodes {
     }
   }
 
+  private final HashMap<String, String> adaptedLambdas = new HashMap<>();
   private final ArrayList<ReplacedBSM> replacedBSM = new ArrayList<>();
   private final HashSet<String> trivialMethods = new HashSet<>();
   // [INNER_NAME] local names like anon$func$1 -> enriched name
@@ -158,6 +160,7 @@ public class LoomAdapter implements Opcodes {
   public void transform() {
     // Order here is important...
     setupNodeAndLambdaCalls();
+    findAdaptedLambdas();
     findImplFields();
     findImplMethods();
     findAllNodeAndTrivialFunctions();
@@ -229,6 +232,45 @@ public class LoomAdapter implements Opcodes {
     }
   }
 
+  /** A lambda that boxes is reached through a bridge; metadata names the lambda, call sites the bridge. */
+  private void findAdaptedLambdas() {
+    for (var method : cls.methods) {
+      if (!isLambdaName(method.name) || !method.name.contains("$adapted")) continue;
+      for (var instr : method.instructions)
+        if (instr instanceof MethodInsnNode) {
+          var mi = (MethodInsnNode) instr;
+          if (mi.owner.equals(cls.name) && isLambdaName(mi.name))
+            adaptedLambdas.put(method.name, mi.name);
+        }
+    }
+  }
+
+  private String unadapted(String lambdaName) {
+    return adaptedLambdas.getOrDefault(lambdaName, lambdaName);
+  }
+
+  /**
+   * Scala 3 copies annotations to the forwarders it adds for inherited trait methods. The trait's
+   * method is the node; treating the forwarder as one too would create two nodes per call.
+   */
+  private static boolean isMixinForwarder(MethodNode method) {
+    var calls = 0;
+    var forwards = false;
+    for (var instr : method.instructions)
+      if (instr instanceof MethodInsnNode) {
+        var mi = (MethodInsnNode) instr;
+        calls++;
+        // to the static accessor of the trait method, or to the trait method itself
+        forwards =
+            mi.itf
+                && (mi.getOpcode() == INVOKESTATIC && mi.name.equals(method.name + "$")
+                    || mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL
+                        && mi.name.equals(method.name)
+                        && mi.desc.equals(method.desc));
+      }
+    return calls == 1 && forwards;
+  }
+
   private void findImplFields() {
     // Extract information about fields
     for (var field : cls.fields) {
@@ -262,7 +304,7 @@ public class LoomAdapter implements Opcodes {
   }
 
   private CompilerArgs findLambdasCompilerArgs(MethodNode method) {
-    var enclosedMethod = stripPrefix(method.name, SCALA_ANON_PREFIX).replaceAll("\\$\\d+$", "");
+    var enclosedMethod = stripLambdaMarker(method.name).replaceAll("(\\$\\d+)+$", "");
     return compilerArgsPerMethod.getOrDefault(enclosedMethod, classCompilerArgs);
   }
 
@@ -292,11 +334,12 @@ public class LoomAdapter implements Opcodes {
       } else if (instr instanceof InvokeDynamicInsnNode) {
         trivial = false;
         var indy = (InvokeDynamicInsnNode) instr;
-        if (bsmScalaFunc.equals(indy.bsm)) {
+        if (bsmScalaFunc.equals(indy.bsm) || bsmPlainFunc.equals(indy.bsm)) {
           indy.bsm = bsmScalaFuncR;
           var replaced = new ReplacedBSM();
           replaced.indy = indy;
           replaced.lineNumber = lineNumber;
+          replaced.enclosingMethod = method.name;
           replaced.localID = replacedBSM.size();
           lastBSM = isLocalCall(replaced); // [INNER_NAME]
           replacedBSM.add(replaced);
@@ -349,7 +392,7 @@ public class LoomAdapter implements Opcodes {
     var methodInsn = (MethodInsnNode) instr;
     if (methodInsn.desc.contains("Lscala/Function") || isTweakFunction(methodInsn)) {
       var lambdaName = lastBSM.getTarget().getName();
-      var lambdaRefName = stripSuffix(lambdaName, "$adapted");
+      var lambdaRefName = unadapted(lambdaName);
       var nestInName =
           lambdasWithCN.containsKey(lambdaRefName) || isNodeCall(methodInsn) ? methodInsn.name : "";
 
@@ -375,10 +418,10 @@ public class LoomAdapter implements Opcodes {
   }
 
   private String enrichedName(String lambdaName, EnrichedName en) {
-    if (en == null) return stripPrefix(lambdaName, SCALA_ANON_PREFIX);
+    if (en == null) return stripLambdaMarker(lambdaName);
     var isCtor = en.enclosingMethod.equals("<init>");
     var enclosingMethod =
-        en.enclosingMethod.startsWith(SCALA_ANON_PREFIX)
+        isLambdaName(en.enclosingMethod)
             ? enrichedName(en.enclosingMethod, nameTranslate.get(en.enclosingMethod))
             : isCtor ? "" : en.enclosingMethod;
     var nestedCallIn = en.nestedCallIn.isEmpty() ? "" : (isCtor ? "" : "_") + en.nestedCallIn;
@@ -402,8 +445,12 @@ public class LoomAdapter implements Opcodes {
     for (var patch : replacedBSM) {
       var indy = patch.indy;
       var methodTarget = patch.getTarget();
-      var en = nameTranslate.get(stripSuffix(methodTarget.getName(), "$adapted"));
-      var cleanMethodName = enrichedName(methodTarget.getName(), en); // [INNER_NAME]
+      var en = nameTranslate.get(unadapted(methodTarget.getName()));
+      // Scala 3 names a lambda assigned to a local val $anonfun$1, without the enclosing method
+      var cleanMethodName =
+          en == null && isAnonymousLambda(methodTarget.getName())
+              ? stripLambdaMarker(patch.enclosingMethod + "$" + unadapted(methodTarget.getName()))
+              : enrichedName(methodTarget.getName(), en); // [INNER_NAME]
       var bsmDesc = DESERIALIZE_BSM_MT.toMethodDescriptorString();
       var handle = dupNamed(indy.bsm, "handleFactory");
       // this needs to match NodeMetaFactory.handleFactory!
@@ -681,7 +728,7 @@ public class LoomAdapter implements Opcodes {
       }
     }
     if (compilerArgs != classCompilerArgs) compilerArgsPerMethod.put(method.name, compilerArgs);
-    if (asyncAnnotation == null) return null;
+    if (asyncAnnotation == null || isMixinForwarder(method)) return null;
 
     var asyncMethod = new NodeMethod(cls, mangledClsName, method, compilerArgs);
     asyncMethod.isScenarioIndependent = scenarioIndependent;

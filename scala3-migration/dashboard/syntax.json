@@ -1,0 +1,212 @@
+[
+ {
+  "feature": "wildcard ? (List[?])",
+  "plain213": "Yes",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use now"
+ },
+ {
+  "feature": "call site f(using x)",
+  "plain213": "Yes",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use now"
+ },
+ {
+  "feature": "backticked `given` method",
+  "plain213": "Yes",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use now"
+ },
+ {
+  "feature": "by-name thunk () => x",
+  "plain213": "Yes",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use now"
+ },
+ {
+  "feature": "lambda (x: T) => in braces",
+  "plain213": "Yes",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use now"
+ },
+ {
+  "feature": "import a.*",
+  "plain213": "No",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use with -Xsource:3-cross"
+ },
+ {
+  "feature": "import a.{b as c}",
+  "plain213": "No",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use with -Xsource:3-cross"
+ },
+ {
+  "feature": "varargs splice xs*",
+  "plain213": "No",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use with -Xsource:3-cross"
+ },
+ {
+  "feature": "intersection A & B",
+  "plain213": "No",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use with -Xsource:3-cross"
+ },
+ {
+  "feature": "open class",
+  "plain213": "No",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use with -Xsource:3-cross"
+ },
+ {
+  "feature": "infix def",
+  "plain213": "No",
+  "cross213": "Yes",
+  "scala3": "Yes",
+  "view": "Use with -Xsource:3-cross"
+ },
+ {
+  "feature": "def f(using x: T)",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Backport first"
+ },
+ {
+  "feature": "enum",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Prototype, then decide"
+ },
+ {
+  "feature": "top-level def",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Worth considering"
+ },
+ {
+  "feature": "extension methods",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Not now"
+ },
+ {
+  "feature": "opaque type",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Not now"
+ },
+ {
+  "feature": "by-name eta x _",
+  "plain213": "Yes",
+  "cross213": "No",
+  "scala3": "No",
+  "view": "Rewrite"
+ },
+ {
+  "feature": "given instance",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "creator application (no new)",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "export clause",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "trait parameters",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "union type A | B",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "type lambda [X] =>> F",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "context function A ?=> B",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "inline def",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "match type",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "derives",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "if/then syntax",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "indentation syntax",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ },
+ {
+  "feature": "polymorphic function type",
+  "plain213": "No",
+  "cross213": "No",
+  "scala3": "Yes",
+  "view": "Wait for 2.13 to go"
+ }
+]

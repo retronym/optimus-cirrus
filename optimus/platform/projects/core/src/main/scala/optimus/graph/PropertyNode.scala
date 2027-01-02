@@ -281,7 +281,7 @@ abstract class PropertyNode[T] extends CompletableNode[T] with NodeKey[T] with T
     super.prepareForExecutionIn(ss).asInstanceOf[PropertyNode[T]]
 
   /** override to type to PropertyNode from NodeTask */
-  override def cacheUnderlyingNode: PropertyNode[T] = this
+  override def cacheUnderlyingNode(): PropertyNode[T] = this
 
   /**
    * Tests two PropertyNodes for equality, by checking: (entity, propertyInfo, args). argsEquals can safely assume that

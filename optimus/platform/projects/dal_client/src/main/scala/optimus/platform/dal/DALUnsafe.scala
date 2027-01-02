@@ -49,7 +49,7 @@ trait DALUnsafe {
         throw new IllegalArgumentException(f"Entity $e already has different assigned reference $existing.")
 
       if (existing eq null)
-        e.dal$entityRef = ref
+        e.dal$entityRef_=(ref)
     }
 
     def upsertWithUuid(e: Entity, uuid: MSUuid, vt: Instant): Unit = {

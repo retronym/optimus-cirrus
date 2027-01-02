@@ -15,7 +15,6 @@ import optimus.exceptions.RTExceptionInterface
 import optimus.exceptions.RTExceptionTrait
 import optimus.tools.scalacplugins.entity.reporter.OptimusAlarmBuilder1
 import optimus.tools.scalacplugins.entity.reporter.OptimusPluginReporter
-import optimus.tools.scalacplugins.entity.staged.scalaVersionRange
 import optimus.tools.scalacplugins.entity.Attachment.Stored
 
 import scala.annotation.tailrec
@@ -80,9 +79,6 @@ trait SharedUtils extends TreeDSL { this: OptimusNames =>
   }
 
   lazy val ReferenceHolder = rootMirror.getClassIfDefined("optimus.platform.storable.ReferenceHolder")
-  lazy val IterableOnceOpsClass = rootMirror.getClassIfDefined("scala.collection.IterableOnceOps")
-  def isAtLeastScala2_13 = IterableOnceOpsClass != NoSymbol
-  def isScala2_12 = !isAtLeastScala2_13
 
   def isEvent(symbol: Symbol) =
     (symbol.tpe.typeSymbol ne BusinessEventClass) &&
@@ -444,15 +440,9 @@ trait TypedUtils extends SharedUtils with PluginUtils with AsyncUtils with Optim
   lazy val AsyncLazyClass = rootMirror.getRequiredClass("optimus.platform.asyncLazyWithAnyRuntimeEnv.Lazy")
 
   lazy val SetEmpty =
-    if (scalaVersionRange("2.13:"): @staged)
-      definitions.getMember(rootMirror.getRequiredModule("scala.collection.immutable.Set"), names.empty)
-    else
-      definitions.getMember(rootMirror.getRequiredClass("scala.collection.generic.ImmutableSetFactory"), names.empty)
+    definitions.getMember(rootMirror.getRequiredModule("scala.collection.immutable.Set"), names.empty)
   lazy val SeqEmpty =
-    if (scalaVersionRange("2.13:"): @staged)
-      definitions.getMember(rootMirror.getRequiredModule("scala.collection.immutable.Seq"), names.empty)
-    else
-      definitions.getMember(rootMirror.getRequiredClass("scala.collection.generic.GenericCompanion"), names.empty)
+    definitions.getMember(rootMirror.getRequiredModule("scala.collection.immutable.Seq"), names.empty)
   lazy val ListEmpty =
     definitions.getMember(rootMirror.getRequiredModule("scala.collection.immutable.List"), names.empty)
   lazy val MapEmpty =
@@ -536,26 +526,27 @@ trait TypedUtils extends SharedUtils with PluginUtils with AsyncUtils with Optim
   lazy val ScalaCollectionPackageClass = ScalaCollectionPackage.moduleClass.asClass
   lazy val SeqOfTweaksType =
     TypeRef(NoType, rootMirror.requiredClass[collection.Seq[_]], List(TypeRef(NoType, Tweak, Nil)))
+  lazy val ImmutableSeqClass = rootMirror.getRequiredClass("scala.collection.immutable.Seq")
   lazy val ImmutableSetClass = rootMirror.getRequiredClass("scala.collection.immutable.Set")
   lazy val IterableClass = rootMirror.getRequiredClass("scala.collection.Iterable")
   lazy val IterableLikeClass =
-    requiredClassForScalaVersion("scala.collection.IterableLike", "scala.collection.IterableOps")
+    rootMirror.getRequiredClass("scala.collection.IterableOps")
   lazy val MapLikeClass =
-    requiredClassForScalaVersion("scala.collection.MapLike", "scala.collection.MapOps")
+    rootMirror.getRequiredClass("scala.collection.MapOps")
   lazy val SortedMapLikeClass =
-    requiredClassForScalaVersion("scala.collection.SortedMapLike", "scala.collection.SortedMapOps")
+    rootMirror.getRequiredClass("scala.collection.SortedMapOps")
   lazy val SortedSetLikeClass =
-    requiredClassForScalaVersion("scala.collection.SortedSetLike", "scala.collection.SortedSetOps")
+    rootMirror.getRequiredClass("scala.collection.SortedSetOps")
   lazy val BitSetLikeClass =
-    requiredClassForScalaVersion("scala.collection.BitSetLike", "scala.collection.BitSetOps")
+    rootMirror.getRequiredClass("scala.collection.BitSetOps")
   lazy val TraversableLikeClass =
-    requiredClassForScalaVersion("scala.collection.TraversableLike", "scala.collection.IterableOps")
+    rootMirror.getRequiredClass("scala.collection.IterableOps")
   lazy val UnsafeImmutableBufferWrapperClass =
     rootMirror.getRequiredClass("optimus.scalacompat.collection.UnsafeImmutableBufferWrapper")
   lazy val CovariantSetClass = rootMirror.getRequiredClass("optimus.platform.CovariantSet")
   lazy val CanBuildFromClass =
-    requiredClassForScalaVersion("scala.collection.generic.CanBuildFrom", "scala.collection.BuildFrom")
-  lazy val IterableViewClass = requiredClassForScalaVersion("scala.collection.IterableView", "scala.collection.View")
+    rootMirror.getRequiredClass("scala.collection.BuildFrom")
+  lazy val IterableViewClass = rootMirror.getRequiredClass("scala.collection.View")
   lazy val PartialFunctionClass = rootMirror.getRequiredClass("scala.PartialFunction")
   lazy val OrderingClass = rootMirror.getRequiredClass("scala.math.Ordering")
   lazy val ProgressReporter = rootMirror.getRequiredClass("optimus.interop.ProgressReporter")
@@ -565,10 +556,10 @@ trait TypedUtils extends SharedUtils with PluginUtils with AsyncUtils with Optim
   lazy val Enumeration_ValueSet = definitions.getMember(Enumeration, TypeName("ValueSet"))
   lazy val InstantCls = rootMirror.getRequiredClass("java.time.Instant")
   lazy val LookupClass = rootMirror.getRequiredClass("java.lang.invoke.MethodHandles.Lookup")
-  lazy val GenMapLikeCls = requiredClassForScalaVersion("scala.collection.GenMapLike", "scala.collection.MapOps")
+  lazy val GenMapLikeCls = rootMirror.getRequiredClass("scala.collection.MapOps")
   lazy val GenMapLike_get = definitions.getMemberMethod(GenMapLikeCls, nme.get)
   lazy val GenTraversableOnceClass =
-    requiredClassForScalaVersion("scala.collection.GenTraversableOnce", "scala.collection.IterableOnce")
+    rootMirror.getRequiredClass("scala.collection.IterableOnce")
   lazy val HasDefaultUnpickleableClass =
     rootMirror.getRequiredClass("optimus.platform.storable.HasDefaultUnpickleableValue")
   lazy val PiiElement = rootMirror.getRequiredClass("optimus.datatype.PIIElement")
@@ -639,12 +630,6 @@ trait TypedUtils extends SharedUtils with PluginUtils with AsyncUtils with Optim
 
   def isOptimusGraphSpecific(anno: AnnotationInfo): Boolean =
     optimusGraphAnnos.contains(anno.symbol.fullNameString)
-
-  def requiredClassForScalaVersion(scala212: String, scala213: String): ClassSymbol =
-    if (scalaVersionRange("2.13:"): @staged)
-      rootMirror.getRequiredClass(scala213)
-    else
-      rootMirror.getRequiredClass(scala212)
 
   lazy val RTExceptionTraitTpe = typeOf[RTExceptionTrait]
   lazy val RTExceptionInterfaceTpe = typeOf[RTExceptionInterface]

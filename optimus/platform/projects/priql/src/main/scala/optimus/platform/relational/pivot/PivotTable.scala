@@ -45,37 +45,16 @@ class PivotTable[RemainingType, RowType <: DynamicObject, SrcType](
     val pivotFields: Seq[PivotField],
     val rowFields: Seq[RowField],
     val dataFields: Seq[DataField[SrcType]],
-    val rowFactory: PivotRowFactory) {
+    val rowFactory: PivotRowFactory)
+    extends PivotTableMacroMethods[RemainingType, RowType, SrcType] {
   val rowClass = rowFactory.pivotRowClass
 
-  def addRowField[U](lambda: RemainingType => U): Any =
-    macro PivotTableMacros.addRowField[SrcType, U, RowType, RemainingType]
   def addRowFieldRaw(r: RowField): PivotTable[Nothing, Nothing, SrcType] =
     new PivotTable(data, pivotFields, rowFields :+ r, dataFields, rowFactory)
 
-  def addPivotField[U](lambda: RemainingType => U): Any =
-    macro PivotTableMacros.addPivotField[SrcType, U, RowType, RemainingType]
   def addPivotFieldRaw(p: PivotField): PivotTable[Nothing, Nothing, SrcType] =
     new PivotTable(data, pivotFields ++ Seq(p), rowFields, dataFields, rowFactory)
 
-  def addDataField(columnName: String, lambda: Query[SrcType] => Any): Any =
-    macro PivotTableMacros.addDataField[SrcType, RowType, RemainingType]
   def addDataFieldList(d: Seq[DataField[SrcType]]): PivotTable[RemainingType, RowType, SrcType] =
     new PivotTable[RemainingType, RowType, SrcType](data, pivotFields, rowFields, dataFields ++ d, rowFactory)
-
-  def groupOn[U](lambda: RemainingType => U): Any =
-    macro PivotTableMacros
-      .groupOn[
-        SrcType,
-        U,
-        RowType,
-        RemainingType
-      ] // e.g. translate to addRowField, but can add more than one row field, just like pivotOn
-
-  def map[U](lambda: Query[SrcType] => U)(implicit uType: TypeInfo[U]): Any =
-    macro PivotTableMacros.pivotMap[SrcType, U, RowType, RemainingType]
-
-  def groupOnTyped[GroupOnType >: SrcType]: Any =
-    macro PivotTableMacros.groupOnTyped[SrcType, GroupOnType, RowType, RemainingType]
-
 }

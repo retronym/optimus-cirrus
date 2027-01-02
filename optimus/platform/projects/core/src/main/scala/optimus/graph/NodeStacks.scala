@@ -127,7 +127,8 @@ object NodeStacks {
         case Nil => out.view.reverse.to(ArraySeq)
         // Need the extra empty frame so that sync frame indices and the output array indices match up
         case Seq(x) if isSyncMarker(x) =>
-          splitRec(ArraySeq.empty, isSyncMarker, out += ArraySeq.empty)
+          val empty = ArraySeq.empty[AnyRef].asInstanceOf[ArraySeq[T]]
+          splitRec(empty, isSyncMarker, out += empty)
         // But we don't want the empty frame if we're not at the end of the stack
         case x +: xs if isSyncMarker(x) => splitRec(xs, isSyncMarker, out)
         case _                          =>

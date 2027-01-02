@@ -40,7 +40,7 @@ import optimus.ui.Immediately
 
 @entity final class IndexMapWithAsyncIndex[K, K1, V](source: ScenarioMap[K, V], index: K => K1 @node)
     extends IndexMap[K, K1, V](source) {
-  @node @scenarioIndependent private def reindex = source.keySet.apar.groupBy(index(_))
+  @node @scenarioIndependent private[scenariomap] def reindex = source.keySet.apar.groupBy(index(_))
   override private[util] def update: HandlerStep = Immediately {
     store.replace(reindex)
   }

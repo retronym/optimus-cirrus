@@ -11,7 +11,7 @@
  */
 package optimus.platform
 
-import scala.reflect.runtime.universe._
+import optimus.reflect.universe._
 import optimus.platform.storable.Entity
 import optimus.platform.annotations.nodeSync
 import optimus.graph.NodeFuture

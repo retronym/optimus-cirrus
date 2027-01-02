@@ -48,7 +48,7 @@ import scala.jdk.CollectionConverters._
 class NativePointerManager extends Log {
   private val lock = this
   private val rq = new ReferenceQueue[AnyRef]
-  private val links = new SyncIntrusiveList[WeakLink[_]](lock)
+  private val links: SyncIntrusiveList[WeakReference[_]] = new SyncIntrusiveList[WeakReference[_]](lock)
   def size: Int = links.size
 
   // Weak reference to the referent, but we hold the actual pointer so we can manage it.

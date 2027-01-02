@@ -1,0 +1,49 @@
+# name | arguments of the runner, with JVM properties among them | sort: lines come from several threads, or from a set of entities
+data-simple | optimus.examples.platform01.data.SimpleCreate --name one -- optimus.examples.platform01.data.SimpleRead --name one -- optimus.examples.platform01.data.SimpleUpdate --name one --amount 5 --target 7 -- optimus.examples.platform01.data.SimpleRead --name one -- optimus.examples.platform01.data.SimpleInvalidate --name one
+highlighting | optimus.examples.highlighting.HighlightingExamplesApp
+bitemporal | optimus.examples.platform.BitemporalOperations
+command-line | optimus.examples.platform.CustomCommandLine --count 3
+dal | optimus.examples.platform.DALExample
+finances | optimus.examples.platform.entities.MyFinanceUtils
+exceptions | optimus.examples.platform.ExceptionHandlingExample
+sync-stacks | optimus.examples.platform.SyncStackDetectionExample | sort
+data-users | optimus.examples.platform01.data.UserDatabase
+data-bitemporal | optimus.examples.platform01.data.BiTemporalBehaviour --name one
+data-identity | optimus.examples.platform01.data.EntityIdentity
+data-keys | optimus.examples.platform01.data.DefiningKeys
+data-singleton | optimus.examples.platform01.data.Singleton
+data-traits | optimus.examples.platform01.data.EntitiesAndTraits
+data-serialization | optimus.examples.platform01.data.DALSerialization
+data-events | optimus.examples.platform01.data.Events --name one
+data-debug | optimus.examples.platform01.data.DALDebugTools
+data-index | optimus.examples.platform01.data.SimpleFindByIndex | sort
+data-notifications | optimus.examples.platform01.data.SaveEntitiesForNotifications
+graph-tweaks | optimus.examples.platform02.graph.BasicTweaks
+graph-simple | optimus.examples.platform02.graph.SimpleGraph
+graph-advanced | optimus.examples.platform02.graph.AdvancedTweaks
+graph-target | optimus.examples.platform02.graph.TargetIdentity
+graph-override | optimus.examples.platform02.graph.FunctionOverrideTweak
+graph-collect | optimus.examples.platform02.graph.AsyncCollect | sort
+graph-partial | optimus.examples.platform02.graph.AsyncPartialFunction | sort
+query-FilterWhere | optimus.examples.platform03.relational.FilterWhere
+query-IterateResult | optimus.examples.platform03.relational.IterateResult
+query-YieldProject | optimus.examples.platform03.relational.YieldProject
+query-SortBy | optimus.examples.platform03.relational.SortBy
+query-GroupBy | optimus.examples.platform03.relational.GroupBy
+query-Take | optimus.examples.platform03.relational.Take
+query-InnerJoin | optimus.examples.platform03.relational.InnerJoin
+query-OuterJoin | optimus.examples.platform03.relational.OuterJoin
+query-Aggregation | optimus.examples.platform03.relational.Aggregation
+query-SubQuery | optimus.examples.platform03.relational.SubQuery
+query-EntityQuery | optimus.examples.platform03.relational.EntityQuery
+query-CsvAccess | optimus.examples.platform03.relational.CsvAccess
+query-PrettyPrinter | optimus.examples.platform03.relational.PrettyPrinter
+query-ExcelAccess | optimus.examples.platform03.relational.ExcelAccess
+query-FlatMap | optimus.examples.platform03.relational.FlatMap
+query-AggregatedBy | optimus.examples.platform03.relational.AggregatedBy
+query-StructuralTypeQuery | optimus.examples.platform03.relational.StructuralTypeQuery
+query-ExtendQuery | optimus.examples.platform03.relational.ExtendQuery
+query-UntypedQuery | optimus.examples.platform03.relational.UntypedQuery
+talk | -Dreactive.outputs=4 -Doptimus.gthread.ideal=5 scala.days.obt.ScalaDays -e none | sort
+check-widen | optimus.examplesrun.WidenProperty
+check-delayed-init | di.Main

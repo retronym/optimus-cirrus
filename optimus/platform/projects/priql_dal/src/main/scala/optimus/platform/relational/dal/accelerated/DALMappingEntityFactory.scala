@@ -55,7 +55,7 @@ import optimus.platform.versioning.TransformerRegistry.ClientVertex
 
 import scala.collection.immutable.HashMap
 import scala.collection.mutable
-import scala.reflect.runtime.{currentMirror => cm}
+import optimus.reflect.{currentMirror => cm}
 import optimus.scalacompat.collection._
 
 import scala.collection.compat._

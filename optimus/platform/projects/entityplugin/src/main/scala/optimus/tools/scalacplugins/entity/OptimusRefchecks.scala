@@ -74,7 +74,6 @@ class OptimusRefchecksComponent(val plugin: EntityPlugin, val phaseInfo: Optimus
     import global._
     import global.definitions._
     import phaseDefns._
-    import staged.scalaVersionRange
 
     private def toleratedStoredObjects: Set[String] = alarms.AlarmSuppressions._22906
     var containsIteratorUsage: Boolean = false
@@ -87,18 +86,11 @@ class OptimusRefchecksComponent(val plugin: EntityPlugin, val phaseInfo: Optimus
           alarm(malfeasance, pos, base.info, sym.nameString)
       }
       private[this] var pos: Position = NoPosition
-      val real: VarianceValidator = if (scalaVersionRange("2.13:"): @staged) {
-        new VarianceValidator {
-          // normally this issues a scalac error "covariant type A occurs in contravariant position..."
-          // but we hijack this method (thankfully neither private nor final!) to issue our alarm instead
-          override def issueVarianceError(base: Symbol, sym: Symbol, required: Variance, tpe: Type): Unit =
-            issueVarianceErrorImpl(base, sym, required)
-        }
-      } else {
-        new VarianceValidator {
-          override def issueVarianceError(base: Symbol, sym: Symbol, required: Variance): Unit =
-            issueVarianceErrorImpl(base, sym, required)
-        }
+      val real: VarianceValidator = new VarianceValidator {
+        // normally this issues a scalac error "covariant type A occurs in contravariant position..."
+        // but we hijack this method (thankfully neither private nor final!) to issue our alarm instead
+        override def issueVarianceError(base: Symbol, sym: Symbol, required: Variance, tpe: Type): Unit =
+          issueVarianceErrorImpl(base, sym, required)
       }
 
       def apply(sym: Symbol, pos: Position): Unit = {

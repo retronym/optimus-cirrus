@@ -91,7 +91,7 @@ class SourceCompression(zstdLevel: Int) extends Log {
       case p: PropertiesCrumb if p.contains(Properties.blob) || p.contains(Properties.crumbplexerIgnore) =>
         false
       case _ =>
-        val s = c.asJSON.toString()
+        val s = c.asJSON.compactPrint
         try {
           writeToZstd(s)
           uncompressedBytesInBatch += s.length

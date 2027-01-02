@@ -1,0 +1,87 @@
+[
+ {
+  "need": "typeOf, typeTag, TypeTag",
+  "on_scala_3": "A macro records the type at compile time. It is looked up when first used",
+  "state": "Works"
+ },
+ {
+  "need": "classSymbol, staticClass, staticModule",
+  "on_scala_3": "TASTy for Scala 3 classes, pickles for 2.13 classes, class files for Java",
+  "state": "Works"
+ },
+ {
+  "need": "Members, constructors, parameters, defaults",
+  "on_scala_3": "TASTy. Field order is not available for classes built by 2.13",
+  "state": "Works with limits"
+ },
+ {
+  "need": "isAbstract, isFinal, isPublic and other flags",
+  "on_scala_3": "TASTy. 98% of 27,680 classes and members of core match; most others are vals marked final, or Java constructors",
+  "state": "Works with limits"
+ },
+ {
+  "need": "primaryConstructor",
+  "on_scala_3": "TASTy. For 2.13 classes, the constructor whose parameters match the fields",
+  "state": "Works"
+ },
+ {
+  "need": "annotations and their arguments",
+  "on_scala_3": "TASTy, including which of the getter or field an annotation belongs to",
+  "state": "Works"
+ },
+ {
+  "need": "<:<, =:=, baseClasses, baseType",
+  "on_scala_3": "tasty-query's type rules",
+  "state": "Works"
+ },
+ {
+  "need": "erasure",
+  "on_scala_3": "Classes and arrays. Prints List where scala-reflect prints List[Any]",
+  "state": "Works with limits"
+ },
+ {
+  "need": "knownDirectSubclasses",
+  "on_scala_3": "TASTy",
+  "state": "Works"
+ },
+ {
+  "need": "reflectModule, reflectField, reflectMethod, runtimeClass",
+  "on_scala_3": "Java reflection, with names taken from the symbol",
+  "state": "Works"
+ },
+ {
+  "need": "Printing types and names",
+  "on_scala_3": "Written to match scala-reflect, since some names are stored",
+  "state": "Works with limits"
+ },
+ {
+  "need": "Use from several threads",
+  "on_scala_3": "One query at a time, as in scala-reflect, because concurrent queries in tasty-query can fail to find a class",
+  "state": "Works"
+ },
+ {
+  "need": "reflectClass, reflectConstructor",
+  "on_scala_3": "Java reflection",
+  "state": "Works"
+ },
+ {
+  "need": "WeakTypeTag, asSeenFrom",
+  "on_scala_3": "The same macro as TypeTag, and tasty-query's own operation",
+  "state": "Works"
+ },
+ {
+  "need": "Class loaders that don't list their URLs",
+  "on_scala_3": "Would need class files read through the loader itself",
+  "state": "Missing"
+ },
+ {
+  "need": "Members of compiler-made classes",
+  "on_scala_3": "These have no Scala signature. Finding the class and its parents works; listing members throws an error",
+  "state": "Missing"
+ },
+ {
+  "need": "ToolBox",
+  "on_scala_3": "Not planned. It compiles code at run time, and the uses found are unused",
+  "state": "Out of scope"
+ }
+]

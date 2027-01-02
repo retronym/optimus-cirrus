@@ -1,0 +1,52 @@
+[
+ {
+  "feature": "Enums, extension methods, opaque types, using, named givens",
+  "policy": "Allow",
+  "reason": "IntelliJ supports them, with some bugs"
+ },
+ {
+  "feature": "Union and intersection types",
+  "policy": "Allow when written out",
+  "reason": "IntelliJ can infer a different type"
+ },
+ {
+  "feature": "Indentation syntax",
+  "policy": "Avoid",
+  "reason": "Moving code can still break it"
+ },
+ {
+  "feature": "Inline, transparent inline, quotes",
+  "policy": "Libraries only",
+  "reason": "Types need compiler-based highlighting, and changes recompile every user"
+ },
+ {
+  "feature": "Match types, type lambdas, polymorphic functions",
+  "policy": "Libraries only",
+  "reason": "IDE typing gaps and readability"
+ },
+ {
+  "feature": "Context functions, export, derives",
+  "policy": "Libraries only",
+  "reason": "Open IDE bugs"
+ },
+ {
+  "feature": "Top-level definitions",
+  "policy": "Type aliases only",
+  "reason": "Bugs when moving or evaluating code"
+ },
+ {
+  "feature": "Named tuples",
+  "policy": "Not in public APIs yet",
+  "reason": "Debugger shows _1 instead of the name"
+ },
+ {
+  "feature": "Structural new { }",
+  "policy": "Query rows only",
+  "reason": "Find Usages does not list the members"
+ },
+ {
+  "feature": "Capture checking, other experimental features",
+  "policy": "Avoid",
+  "reason": "IntelliJ cannot parse all of it"
+ }
+]

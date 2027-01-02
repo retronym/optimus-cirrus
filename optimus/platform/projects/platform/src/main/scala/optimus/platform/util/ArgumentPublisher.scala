@@ -49,7 +49,7 @@ object ArgumentPublisher {
 
   private[util] def searchAppNameFromArgs(extArgs: PairSeq, javaArgs: PairSeq, optimusArgs: PairSeq): String = {
     // don't expect to do this often...
-    implicit def p2m(p: PairSeq) = p.toMap
+    implicit def p2m(p: PairSeq): Map[String, String] = p.toMap
     val jenkinsName = extArgs.get(jenkinsAppName.toString)
     val runconfName = javaArgs.get("-Drunconf.name")
     val appName = optimusArgs.get("app-name")
@@ -68,7 +68,7 @@ object ArgumentPublisher {
   }
 
   private def extracted: PairSeq = Version.properties.toTuples.map { case (k, v) =>
-    k -> v.toString().replaceAll("\"", "")
+    k -> v.compactPrint.replaceAll("\"", "")
   }
 
 // Divides the list of tokens into batches such that the sum of the lengths in each

@@ -12,7 +12,6 @@
 package optimus.tools.scalacplugins.entity.refchecks
 import optimus.tools.scalacplugins.entity.TypedUtils
 import optimus.tools.scalacplugins.entity.reporter.OptimusErrors
-import optimus.tools.scalacplugins.entity.staged
 
 import scala.annotation.tailrec
 
@@ -36,26 +35,16 @@ trait IteratorUsage extends TypedUtils {
     import OptimusIteratorLinter._
     import global._
     import global.{definitions => d}
-    import staged.scalaVersionRange
 
     // type.find, but skip over refinements.
     // We consider references to Iterator in refinements accidental, for example
     //   val x = new T { val it = someIterator; def impl = it.something }
     // The type of `x` is `T { val it: Iterator }`
     def skipRefinementsFindTypeCollector(p: Type => Boolean): FindTypeCollector =
-      if (scalaVersionRange("2.13:"): @staged) {
-        new FindTypeCollector(p) {
-          override def apply(tp: Type): Unit = tp match {
-            case RefinedType(parents, _) => parents.foreach(super.apply)
-            case _                       => super.apply(tp)
-          }
-        }
-      } else {
-        new FindTypeCollector(p) {
-          override def traverse(tp: Type): Unit = tp match {
-            case RefinedType(parents, _) => parents.foreach(super.traverse)
-            case _                       => super.traverse(tp)
-          }
+      new FindTypeCollector(p) {
+        override def apply(tp: Type): Unit = tp match {
+          case RefinedType(parents, _) => parents.foreach(super.apply)
+          case _                       => super.apply(tp)
         }
       }
 

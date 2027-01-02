@@ -1,0 +1,149 @@
+[
+ {
+  "row": "Spike: can it work?",
+  "step": "Loom nodes run",
+  "state": "Done",
+  "note": "14 of 14 results match",
+  "item": "loom"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Entity plugin works",
+  "state": "Done",
+  "note": "On released compilers",
+  "item": "plugin"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Queries match",
+  "state": "Done",
+  "note": "61 of 61 results",
+  "item": "priql"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Incremental builds",
+  "state": "Problem",
+  "note": "16 of 72 edits go wrong",
+  "item": "zinc"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Cross-version reflection",
+  "state": "Done",
+  "note": "2,646 of 2,747 classes match",
+  "item": "facade-scale"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "core runs",
+  "state": "Done",
+  "note": "58 of 58 results match",
+  "item": "core3"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Modules below core",
+  "state": "Done",
+  "note": "13 of 13 compile and run",
+  "item": "w-modules"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "priql",
+  "state": "Done",
+  "note": "126 of 126 results match",
+  "item": "priql3"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "dal and platform",
+  "state": "Done",
+  "note": "All 8 modules compile",
+  "item": "platformfull"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Stored entities",
+  "state": "Done",
+  "note": "112 of 112 DAL results match",
+  "item": "dalroundtrip"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "An application: OBT",
+  "state": "Done",
+  "note": "463 of 463 lines match, in PR 4",
+  "item": "obt"
+ },
+ {
+  "row": "Spike: can it work?",
+  "step": "Speed",
+  "state": "Done",
+  "note": "Scala 3 matches 2.13 on loom",
+  "item": "perf"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "0. Drop 2.12",
+  "state": "Done",
+  "note": "On this branch",
+  "item": "tab:plan"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "1. Lints on 2.13",
+  "state": "Started",
+  "note": "19 lints prototyped",
+  "item": "w-lints"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "2. Replace reflection",
+  "state": "Started",
+  "note": "One API for both compilers, and storage needs no reflection",
+  "item": "w-facade"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "3. Build",
+  "state": "Started",
+  "note": "Compiler fixes; Scala 3 modules in OBT to do",
+  "item": "w-obt"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "4. Macros",
+  "state": "Started",
+  "note": "145 of 151, in every module",
+  "item": "w-macros"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "5. Entity plugin",
+  "state": "Started",
+  "note": "Works, with its checks, in probes",
+  "item": "w-plugin"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "6. Port modules",
+  "state": "Started",
+  "note": "Up to the examples, in probes",
+  "item": "w-modules"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "7. Prove equivalence",
+  "state": "Started",
+  "note": "Resolved code, nodes, queries",
+  "item": "w-equiv"
+ },
+ {
+  "row": "Migration: the real work",
+  "step": "8. Flip user code",
+  "state": "To do",
+  "note": "Then drop 2.13",
+  "item": "tab:plan"
+ }
+]

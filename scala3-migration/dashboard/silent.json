@@ -1,0 +1,149 @@
+[
+ {
+  "difference": "Generic type of a trait's private val, read by reflection",
+  "on_213": "In a class that extends the trait, the field has type List<String>",
+  "on_3": "The field and its accessors have the raw type List. args4j, which reads the element type, fails with \"No OptionHandler is registered\"",
+  "catch": "Lint 20419, for annotated vals. Found by OBT's end-to-end test",
+  "fix": "Make the val protected"
+ },
+ {
+  "difference": "Private field used by a companion or inner class, in a class with a fixed serialization ID",
+  "on_213": "The field has an expanded name in the class file",
+  "on_3": "The field has its source name. Data written by the other build deserializes to zero or null",
+  "catch": "No lint. probes/exchange lists the classes whose fields differ",
+  "fix": "private[pkg], which gives the same name on both"
+ },
+ {
+  "difference": "Serializable class without @SerialVersionUID",
+  "on_213": "The ID is computed from the class file",
+  "on_3": "The class file differs, so the ID does too. Data written by the other build can't be read",
+  "catch": "Lint 20403",
+  "fix": "Declare the ID computed on 2.13"
+ },
+ {
+  "difference": "Type names built by reflection, then stored or sent",
+  "on_213": "Types inferred from branches include Product and Serializable",
+  "on_3": "Names of nested types and objects have a different form. Types inferred from branches no longer include Product and Serializable",
+  "catch": "Golden files",
+  "fix": "One shared function for names, and explicit types"
+ },
+ {
+  "difference": "Query lambda that is not reified",
+  "on_213": "The filter runs in the store",
+  "on_3": "For 1 of 61 test queries, reification fails only on Scala 3. The result is correct, but the filter runs on the client",
+  "catch": "Alarm 101002, visible only with a debug flag",
+  "fix": "Rewrite the query"
+ },
+ {
+  "difference": "DelayedInit, including every LegacyOptimusApp",
+  "on_213": "The body runs after main has parsed the command line",
+  "on_3": "DelayedInit has no effect, so the body runs in the constructor. A phase of the Optimus plugin restores the 2.13 order",
+  "catch": "No lint. Search for classes that inherit DelayedInit",
+  "fix": "OptimusApp with run()"
+ },
+ {
+  "difference": "Companion of a value class, with fields that read configuration or do other work",
+  "on_213": "Host(\"x\") does not initialise the companion",
+  "on_3": "Host(\"x\") initialises the companion. Configuration is read earlier, and an exception there affects code that does not use those fields",
+  "catch": "No lint. Found by the DAL round trip",
+  "fix": "lazy val"
+ },
+ {
+  "difference": "Int and Double mixed in if, match or List(1, 2.5)",
+  "on_213": "The Int is converted to Double",
+  "on_3": "The Int is not converted. Printed output changes, and overloads can resolve differently",
+  "catch": "Lint 20401, or -Wnumeric-widen",
+  "fix": "Write .toDouble"
+ },
+ {
+  "difference": "Several contravariant implicits that match",
+  "on_213": "Resolves to the most general instance",
+  "on_3": "Resolves to the most specific instance",
+  "catch": "-Xsource:3-cross applies the Scala 3 rule on 2.13",
+  "fix": "Pass the instance explicitly, or remove one"
+ },
+ {
+  "difference": "Contravariant type class whose instance depends on an invariant implicit",
+  "on_213": "The type argument is inferred as the row type",
+  "on_3": "The type argument can be inferred as Any. Query.display then printed no columns",
+  "catch": "No lint. -Xsource:3-cross gives no warning",
+  "fix": "Add a ClassTag as the first implicit, or make the type class invariant"
+ },
+ {
+  "difference": "Override of a node without a result type",
+  "on_213": "The type is inferred from the overriding body",
+  "on_3": "The type is inherited from the overridden node",
+  "catch": "-Xsource:3-cross",
+  "fix": "Write the type"
+ },
+ {
+  "difference": "Varargs call without arguments",
+  "on_213": "The parameter is Nil",
+  "on_3": "The parameter is an empty ArraySeq, which is equal to Nil but prints differently",
+  "catch": "Lint 20416. Found by OBT's run configuration test",
+  "fix": "Pass Nil: _*, or don't print the collection"
+ },
+ {
+  "difference": "Annotation alias such as type a = b @getter",
+  "on_213": "The annotation is placed on the getter",
+  "on_3": "The annotation is not placed on the getter, so reflection doesn't return it. The Optimus plugin corrects this for Optimus annotations",
+  "catch": "No lint. Found by a schema test",
+  "fix": "Put @getter on the annotation class"
+ },
+ {
+  "difference": "Reflection that treats every method without parameters as a property",
+  "on_213": "Returns the fields of a case class",
+  "on_3": "Also returns _1, _2 and so on",
+  "catch": "No lint. Search for getMethods filtered by parameter count",
+  "fix": "Exclude these names, except on tuples"
+ },
+ {
+  "difference": "Names of lambdas and lazy val fields, and the order of getDeclaredFields",
+  "on_213": "$anonfun$g$1, c$lzycompute",
+  "on_3": "g$$anonfun$1, c$lzyINIT1. The order of members differs too, and so do method names in stack traces",
+  "catch": "Lints 20405, 20406 and 20411",
+  "fix": "Look up by name, or sort"
+ },
+ {
+  "difference": "A with B in a signature, called from code built by the other compiler",
+  "on_213": "Erased to A",
+  "on_3": "Can be erased to B. The call compiles, then fails with NoSuchMethodError",
+  "catch": "No lint. probes/core3/LinkCheck.java lists such calls",
+  "fix": "Put first the type that Scala 3 erases to"
+ },
+ {
+  "difference": "Mapping a sorted map with .apar to keys that have no Ordering",
+  "on_213": "Returns an Iterable of all pairs",
+  "on_3": "Returns a Map with one pair for each key",
+  "catch": "probes/implicits, which compares the implicit resolved at each call",
+  "fix": "Convert to the type you want before .apar, or define an Ordering"
+ },
+ {
+  "difference": "Arithmetic passed to an overloaded method whose overloads all take a Double or Long there",
+  "on_213": "at(\"\", 7 / 2) passes 3.5",
+  "on_3": "It passes 3.0: the division is done in Int. A product can overflow",
+  "catch": "probes/implicits, which compares what each compiler resolved",
+  "fix": "Convert an operand: 7 / 2.0"
+ },
+ {
+  "difference": "Int arithmetic where a java.lang.Long is expected",
+  "on_213": "Calculated in Int, so Int.MinValue - 1 is 2147483647",
+  "on_3": "Calculated in Long, so it is -2147483649",
+  "catch": "probes/implicits, which compares what each compiler resolved",
+  "fix": "Convert an operand: n - 1L"
+ },
+ {
+  "difference": "A for with x = e, where e or the body has side effects",
+  "on_213": "e is computed for every element, then the body runs for each",
+  "on_3": "From -source:3.9, the body runs right after e for each element",
+  "catch": "probes/implicits, which compares what each compiler resolved",
+  "fix": "Write out map and foreach where the order matters"
+ },
+ {
+  "difference": "Call to the companion of a case class with a private constructor, when the companion has another apply that fits",
+  "on_213": "Calls the generated apply",
+  "on_3": "From -source:3.9 the generated apply is private, so the other one is called",
+  "catch": "probes/implicits, which compares what each compiler resolved. -Xsource:3 warns too",
+  "fix": "Give the factory method another name"
+ }
+]

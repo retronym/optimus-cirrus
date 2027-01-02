@@ -1,0 +1,1 @@
+package msjava.zkapi.internal; public class ZkaData extends java.util.HashMap<String,Object> { public static ZkaData fromBytes(byte[] b){return null;} public java.util.Map<String,?> getRawMap(){return null;} }

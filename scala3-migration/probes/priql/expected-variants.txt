@@ -1,0 +1,14 @@
+plain Lambda1:Function1
+nodeProperty Lambda1:NodeFunction1
+nodeCall Lambda1:NodeFunction1
+asyncCall Lambda1:NodeFunction1
+nodeInTuple Lambda1:NodeFunction1
+nodeInConstant AsyncValueHolder:NF Lambda1:NodeFunction1
+nodeOutside Lambda1:Function1
+nodeInInnerQuery Lambda1:Function1 Lambda1:NodeFunction1
+nodeInOuterQuery Lambda1:Function1 Lambda1:NodeFunction1
+etaNode Lambda1:NodeFunction1
+joinOn Lambda1:Function1 Lambda1:NodeFunction1
+notReified Lambda1:NodeFunction1
+nodeInListClosure Lambda1:NodeFunction1
+nodeInOptionClosure Lambda1:NodeFunction1

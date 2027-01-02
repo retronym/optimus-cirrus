@@ -115,7 +115,7 @@ object AsyncIterator {
       val newChain: IterableProducer[A, B] = chain match {
         case FilterCompose(prevPred, prevChain) =>
           val composed: Any => Node[Boolean] = { a: Any =>
-            prevPred(a).flatMap { b =>
+            prevPred.asInstanceOf[Any => Node[Boolean]](a).flatMap { b =>
               if (b) f.asInstanceOf[Any => Node[Boolean]](a) else new AlreadyCompletedNode(false)
             }
           }
@@ -127,13 +127,17 @@ object AsyncIterator {
     }
 
     private type FA = Any => NI[Any]
+    private def erase(xf: IterableProducer[_, _]) = xf.asInstanceOf[IterableProducer[Any, Any]]
     // Reverse and type-erase the list of transforms, so we can process them in order.
     @tailrec
     private def reverseTransforms(xf: IterableProducer[Any, Any], next: Phase): Phase = xf match {
-      case MapCompose(f, prev)     => reverseTransforms(prev, Phase({ a => f(a).map(Some(_)) }, next))
-      case FlatMapCompose(f, prev) => reverseTransforms(prev, Phase(f.asInstanceOf[FA], next))
+      case MapCompose(f, prev) =>
+        val erased = f.asInstanceOf[Any => Node[Any]]
+        reverseTransforms(erase(prev), Phase({ a => erased(a).map(Some(_)) }, next))
+      case FlatMapCompose(f, prev) => reverseTransforms(erase(prev), Phase(f.asInstanceOf[FA], next))
       case FilterCompose(pred, prev) =>
-        reverseTransforms(prev, Phase({ a => pred(a).map(if (_) Some(a) else None) }, next))
+        val erased = pred.asInstanceOf[Any => Node[Boolean]]
+        reverseTransforms(erase(prev), Phase({ a => erased(a).map(if (_) Some(a) else None) }, next))
       case Noop() => next
     }
 

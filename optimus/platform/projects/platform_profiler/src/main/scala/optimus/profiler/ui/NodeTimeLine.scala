@@ -862,11 +862,11 @@ class NodeTimeLine(private var reader: OGTraceReader) extends JPanel {
         log.warn("Skipping drawing as at least one context is null")
         return
       }
-      val startID = if (showOneLinePerProcess.get) startCtx.process.nickPID - 1 else startCtx.id
+      val startID: Long = if (showOneLinePerProcess.get) startCtx.process.nickPID - 1 else startCtx.id
       val x1 = ((start - visibleMinAbsNanos) * hScale).toInt
       val y1 = (headerHeight + rowHeight * startID).toInt
 
-      val endID = if (showOneLinePerProcess.get) endCtx.process.nickPID - 1 else endCtx.id
+      val endID: Long = if (showOneLinePerProcess.get) endCtx.process.nickPID - 1 else endCtx.id
       val x2 = ((end - visibleMinAbsNanos) * hScale).toInt
       val y2 = (headerHeight + rowHeight * endID).toInt
 

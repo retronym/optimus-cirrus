@@ -12,7 +12,6 @@
 package optimus.platform.pickling
 
 import optimus.core.NodeAPI
-import optimus.core.utils.RuntimeMirror
 import optimus.exceptions.RTExceptionTrait
 import optimus.graph.AlreadyCompletedNode
 import optimus.graph.CompletableNodeM
@@ -35,11 +34,11 @@ import optimus.platform.storable.HasDefaultUnpickleableValue
 import optimus.platform.versioning.TransformerRegistry
 import optimus.scalacompat.collection._
 
+import java.lang.reflect.Modifier
 import scala.annotation.nowarn
 import scala.collection.compat._
 import scala.collection.immutable.SortedSet
-import scala.reflect.runtime.universe._
-import scala.reflect.runtime.universe.{Try => _}
+import optimus.reflect.universe._
 import scala.util.Try
 
 object EmbeddablePicklers extends StorableSerializer {
@@ -47,37 +46,54 @@ object EmbeddablePicklers extends StorableSerializer {
   /** _tag field contains the simple classname for pickled @embedable case classes */
   val Tag: String = PicklingConstants.embeddableTag
 
-  private lazy val EmbeddableType = typeOf[Embeddable]
-  def picklerForType(tpe: Type): Pickler[_] = {
-    def module = {
-      val companionName = tpe.typeSymbol.companion match {
-        case NoSymbol =>
-          // sometimes the companion isn't found by scala reflection, but forcing reflection to resolve all of the
-          // siblings first makes it work
-          // TODO (OPTIMUS-63850): Investigate the bug in scala reflection library and remove this workaround
-          tpe.typeSymbol.owner.typeSignature.decls
-          tpe.typeSymbol.companion
-        case t => t
-      }
-      RuntimeMirror.moduleByName(companionName.fullName, getClass)
-    }
-    if (tpe =:= EmbeddableType) {
+  def picklerForType(tpe: Type): Pickler[_] = picklerFor(TypeDesc.of(tpe))
+
+  def picklerFor(desc: TypeDesc): Pickler[_] = {
+    val tpe = upperBound(desc)
+    if (tpe.cls == classOf[Embeddable]) {
       throw new IllegalArgumentException(
-        s"$EmbeddableType is not directly pickleable - you must use a specific @embeddable trait/class")
-    } else if (tpe.typeSymbol.isAbstract) {
-      picklerForTrait(module.asInstanceOf[EmbeddableTraitCompanionBase])
-    } else if (tpe.typeSymbol.isModuleClass) {
-      new EmbeddableObjectPickler(tpe.typeSymbol.name.encodedName.toString)
+        s"${tpe.name} is not directly pickleable - you must use a specific @embeddable trait/class")
+    } else if (isAbstract(tpe)) {
+      picklerForTrait(companion(tpe).asInstanceOf[EmbeddableTraitCompanionBase])
+    } else if (isObject(tpe)) {
+      new EmbeddableObjectPickler(tpe.simpleName)
     } else {
-      new EmbeddablePickler(module.asInstanceOf[EmbeddableCompanionBase], tpe)
+      new EmbeddablePickler(companion(tpe).asInstanceOf[EmbeddableCompanionBase], tpe)
     }
+  }
+
+  private def upperBound(desc: TypeDesc): TypeDesc = desc.form match {
+    case TypeDesc.Wildcard(_, high)    => upperBound(high)
+    case TypeDesc.Parameter(_, bounds) => upperBound(bounds)
+    case _                             => desc
+  }
+
+  private def isAbstract(desc: TypeDesc): Boolean = Modifier.isAbstract(desc.cls.getModifiers)
+  private def isObject(desc: TypeDesc): Boolean = desc.cls.getName.endsWith("$")
+
+  /** The companion of an embeddable, or the embeddable itself if it is an object. */
+  private def companion(desc: TypeDesc): Any = {
+    val cls = desc.cls
+    try {
+      val module = if (isObject(desc)) cls else Class.forName(cls.getName + "$", true, cls.getClassLoader)
+      module.getField("MODULE$").get(null)
+    } catch {
+      // An object inside a class or trait has no static instance
+      case _: ReflectiveOperationException => PicklingReflectionUtils.companionObjectInstance(desc.name)
+    }
+  }
+
+  /** The names and types of the constructor parameters, which are what is stored. */
+  private def constructorParameters(desc: TypeDesc): List[(String, TypeDesc)] = ClassDesc.of(desc.cls) match {
+    case Some(cls) => cls.members.filter(_.isStored).map(m => m.name -> upperBound(m.tpe.instantiate(desc.args)))
+    case None      => extractCtorArgs(desc.tpe).map { case (name, tpe) => name -> TypeDesc.of(tpe) }
   }
 
   def picklerForTrait(etcb: EmbeddableTraitCompanionBase): Pickler[_] = {
     class TraitPickler extends Pickler[Embeddable] {
       lazy val picklers: Map[String, Try[Pickler[Embeddable]]] =
         etcb.subtypeSimpleNameToClass.mapValuesNow(cls =>
-          Try(Registry.picklerOfType(PicklingReflectionUtils.classToType(cls)).asInstanceOf[Pickler[Embeddable]]))
+          Try(Registry.picklerOfDesc(TypeDesc.ofClass(cls)).asInstanceOf[Pickler[Embeddable]]))
 
       def pickle(t: Embeddable, visitor: PickledOutputStream): Unit = {
         val clsName = t.getClass.getSimpleName.stripSuffix("$")
@@ -96,14 +112,16 @@ object EmbeddablePicklers extends StorableSerializer {
     new TraitPickler
   }
 
-  def unpicklerForType(tpe: Type): Unpickler[_] = {
-    val module = PicklingReflectionUtils.companionObjectInstance(tpe)
-    if (tpe.typeSymbol.isAbstract) {
-      unpicklerForTrait(module.asInstanceOf[EmbeddableTraitCompanionBase])
-    } else if (tpe.typeSymbol.isModuleClass) {
-      new EmbeddableObjectUnpickler(module.asInstanceOf[Embeddable])
+  def unpicklerForType(tpe: Type): Unpickler[_] = unpicklerFor(TypeDesc.of(tpe))
+
+  def unpicklerFor(desc: TypeDesc): Unpickler[_] = {
+    val tpe = upperBound(desc)
+    if (isAbstract(tpe)) {
+      unpicklerForTrait(companion(tpe).asInstanceOf[EmbeddableTraitCompanionBase])
+    } else if (isObject(tpe)) {
+      new EmbeddableObjectUnpickler(companion(tpe).asInstanceOf[Embeddable])
     } else {
-      new EmbeddableUnpickler(module.asInstanceOf[EmbeddableCompanionBase], tpe)
+      new EmbeddableUnpickler(companion(tpe).asInstanceOf[EmbeddableCompanionBase], tpe)
     }
   }
 
@@ -116,7 +134,7 @@ object EmbeddablePicklers extends StorableSerializer {
 
     private[optimus] lazy val unpicklers: Map[String, Try[Unpickler[Embeddable]]] =
       etcb.subtypeSimpleNameToClass.mapValuesNow(cls =>
-        Try(Registry.unpicklerOfType(PicklingReflectionUtils.classToType(cls)).asInstanceOf[Unpickler[Embeddable]]))
+        Try(Registry.unpicklerOfDesc(TypeDesc.ofClass(cls)).asInstanceOf[Unpickler[Embeddable]]))
 
     def unpicklerForSubtype(simpleName: String): Unpickler[Embeddable] = unpicklers(simpleName).get
 
@@ -164,13 +182,13 @@ object EmbeddablePicklers extends StorableSerializer {
     clsName
   }
 
-  private class EmbeddablePickler(val ecb: EmbeddableCompanionBase, tpe: Type) extends Pickler[Embeddable] {
-    private val name = getEncodedName(tpe)
+  private class EmbeddablePickler(val ecb: EmbeddableCompanionBase, tpe: TypeDesc) extends Pickler[Embeddable] {
+    private val name = tpe.simpleName
 
     private lazy val picklers: Array[(String, Pickler[_])] = {
-      val ctorArgs = extractCtorArgs(tpe)
+      val ctorArgs = constructorParameters(tpe)
       ctorArgs.map { case (ctorName, ctorType) =>
-        try ctorName -> Registry.picklerOfType(ctorType)
+        try ctorName -> Registry.picklerOfDesc(ctorType)
         catch {
           case e: Exception =>
             throw new IllegalArgumentException(
@@ -184,9 +202,9 @@ object EmbeddablePicklers extends StorableSerializer {
       val values = ecb.toArray(t)
       var i = 0
       while (i < picklers.length) {
-        val (fname, pickler: Pickler[AnyRef] @unchecked) = picklers(i)
+        val (fname, pickler) = picklers(i)
         os.writeFieldName(fname)
-        os.write(values(i), pickler)
+        os.write(values(i), pickler.asInstanceOf[Pickler[AnyRef]])
         i += 1
       }
     }
@@ -248,12 +266,12 @@ object EmbeddablePicklers extends StorableSerializer {
     }
   }
 
-  class EmbeddableUnpickler(val ecb: EmbeddableCompanionBase, tpe: Type) extends Unpickler[Embeddable] {
-    val name: String = extractName(tpe)
+  class EmbeddableUnpickler(val ecb: EmbeddableCompanionBase, tpe: TypeDesc) extends Unpickler[Embeddable] {
+    val name: String = tpe.name
     lazy val unpicklers: Array[(String, Unpickler[_])] = {
-      val ctorArgs = extractCtorArgs(tpe)
+      val ctorArgs = constructorParameters(tpe)
       ctorArgs.map { case (ctorName, ctorType) =>
-        try ctorName -> Registry.unpicklerOfType(ctorType)
+        try ctorName -> Registry.unpicklerOfDesc(ctorType)
         catch {
           case e: Exception =>
             throw new IllegalArgumentException(

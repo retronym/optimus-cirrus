@@ -429,7 +429,7 @@ abstract class DALModuleAPI {
   @parallelizable
   def getTemporalCoordinates(e: Entity): TemporalCoordinates = {
     // later we will pull this from DSI, for now we are using the internal member of entity
-    TemporalCoordinates(e.validTime, e.txTime)
+    TemporalCoordinates(e.dal$storageInfo.validTime, e.dal$storageInfo.txTime)
   }
 
   def getPartitionForPutApplicationEvent(

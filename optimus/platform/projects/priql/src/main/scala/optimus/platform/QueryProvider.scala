@@ -360,6 +360,9 @@ final case class Lambda1[-T1, +R] private (
   def hasLambda: Boolean = lambda.isDefined
 }
 object Lambda1 {
+  // Scala 3 makes the apply method of a case class with a private constructor private too.
+  private[optimus] def ofNode[T1, R](nf: T1 => Node[R]): Lambda1[T1, R] = new Lambda1(None, Some(nf))
+
   def create[T1, R](
       @assumeParallelizableInClosure f: T1 => R,
       lambda: Option[() => Try[LambdaElement]]): Lambda1[T1, R] = {

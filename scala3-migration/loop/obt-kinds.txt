@@ -1,0 +1,10 @@
+# What to do about each kind of report in the buildtool. People decide, once for each kind. LINTS.md explains the lints.
+fix \[20404\] | scala-reflect does not work on the Scala 3 library
+fix \[2041[3578]\] | does not compile on Scala 3
+fix \[20414\] | Scala 3 has no do ... while
+fix \[2040[12]\] | gives another result on Scala 3
+fix parentheses are required around the parameter of a lambda | does not compile on Scala 3
+leave \[20403\] | these classes are not known to be exchanged between two builds of the tool
+leave \[20416\] | the recorded results show the one place where it matters
+leave Synthetic case companion used as a function | compiles on 3.9 at all sites here
+leave access modifiers for | also reports classes that are fine. The compiler finds the others

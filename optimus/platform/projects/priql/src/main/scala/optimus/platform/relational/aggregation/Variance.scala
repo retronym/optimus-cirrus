@@ -56,7 +56,7 @@ object Variance {
       if (n == 0) None
       else if (n == 1) Some(0.0)
       else {
-        Some(s._1(0) / (if (isBiasCorrected) (n - 1.0) else n))
+        Some(s._1(0) / (if (isBiasCorrected) (n - 1.0) else n.toDouble))
       }
     }
     final def accumulateDouble(
@@ -104,7 +104,7 @@ object Variance {
         accum2 += dev
         idx += 1
       }
-      Some((accum - (accum2 * accum2 / len)) / (if (isBiasCorrected) (len - 1.0) else len))
+      Some((accum - (accum2 * accum2 / len)) / (if (isBiasCorrected) (len - 1.0) else len.toDouble))
     }
   }
 
@@ -132,7 +132,7 @@ object Variance {
           accum2 += dev
           idx += 1
         }
-        Some((accum - (accum2 * accum2 / len)) / (if (isBiasCorrected) (len - 1.0) else len))
+        Some((accum - (accum2 * accum2 / len)) / (if (isBiasCorrected) (len - 1.0) else len.toDouble))
       }
     }
   }
@@ -161,7 +161,7 @@ object Variance {
           accum2 += dev
           idx += 1
         }
-        Some((accum - (accum2 * accum2 / len)) / (if (isBiasCorrected) (len - 1.0) else len))
+        Some((accum - (accum2 * accum2 / len)) / (if (isBiasCorrected) (len - 1.0) else len.toDouble))
       }
     }
   }

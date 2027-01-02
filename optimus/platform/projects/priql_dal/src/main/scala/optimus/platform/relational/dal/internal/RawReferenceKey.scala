@@ -29,8 +29,9 @@ private[dal] class RawReferenceKey[-T] private (val keyOf: T => RawReference) ex
   override lazy val isKeyComparable: Boolean = true
 
   override def compareKeys(leftKey: Any, rightKey: Any): Int = {
-    val (l: RawReference, r: RawReference) = (leftKey, rightKey)
-    RelationKey.compareArrayData(l.data, r.data)
+    (leftKey, rightKey) match {
+      case (l: RawReference, r: RawReference) => RelationKey.compareArrayData(l.data, r.data)
+    }
   }
 }
 

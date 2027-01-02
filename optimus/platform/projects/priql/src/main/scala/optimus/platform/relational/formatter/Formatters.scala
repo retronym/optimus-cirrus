@@ -20,6 +20,7 @@ import optimus.platform.relational.tree._
 
 import java.lang.reflect.InvocationTargetException
 import scala.collection.immutable
+import scala.reflect.ClassTag
 import scala.util.control.NonFatal
 
 trait CellFormatter[-T] { def format(cell: T): String }
@@ -65,7 +66,7 @@ abstract class Formatter {
   protected def widths(rows: Iterable[Seq[String]], names: Seq[String]): Seq[Int]
 
   protected def tabulator[T: Tabulator] = implicitly[Tabulator[T]]
-  protected object Tabulator extends Tiers
+  object Tabulator extends Tiers
 
   protected def tabulateStringMap[Row](
       rs: Iterable[Map[String, Row]]
@@ -101,11 +102,21 @@ abstract class Formatter {
       }
   }
 
+  trait QueryHandler extends OpenQueryHandler {
+    this: Tiers =>
+    // `rowClass` is there for the reason given on `knownRowTabulator`.
+    implicit def knownQueryTabulator[T <: (_, _)](implicit
+        rowClass: ClassTag[T],
+        rowInfo: TypeInfo[T],
+        tab: Tabulator[Iterable[T]]): Tabulator[Query[T]] =
+      queryTabulator[T](rowInfo, tab)
+  }
+
   /**
    * Match an implicit on the basis of its `T` type being a subtype of (ShapeLeft, Query[SubVal]). Manually inspect the
    * typeInfo at runtime to determine how to evaluate the Query.
    */
-  trait QueryHandler extends QueryBaseHandler {
+  trait OpenQueryHandler extends QueryBaseHandler {
     this: Tiers =>
     implicit def queryTabulator[T <: (_, _): TypeInfo](implicit tab: Tabulator[Iterable[T]]): Tabulator[Query[T]] =
       new Tabulator[Query[T]] {
@@ -231,7 +242,7 @@ abstract class Formatter {
     }
   }
 
-  trait InlineHandler extends StaticHandler {
+  trait InlineHandler extends KnownRowHandler {
     this: Tiers =>
     // Inline rows
     implicit def inlineTabulator[Row: CellFormatter]: Tabulator[Iterable[Row]] = new Tabulator[Iterable[Row]] {
@@ -249,6 +260,20 @@ abstract class Formatter {
           )
       }
     }
+  }
+
+  trait KnownRowHandler extends StaticHandler {
+    this: Tiers =>
+
+    /**
+     * As `staticTabulator`, for a row type with a `ClassTag`. The tag is not used: with it first, `Row` is
+     * already inferred on Scala 3 when the `TypeInfo` is looked up. `Tabulator` is contravariant, so without it `Row`
+     * could still be any supertype, and the `TypeInfo` found is that of `Any`, which has no columns.
+     */
+    implicit def knownRowTabulator[Row](implicit
+        rowClass: ClassTag[Row],
+        rowInfo: TypeInfo[Row]): Tabulator[Iterable[Row]] =
+      staticTabulator[Row](rowInfo)
   }
 
   trait StaticHandler extends StringOptionOptionHandler {

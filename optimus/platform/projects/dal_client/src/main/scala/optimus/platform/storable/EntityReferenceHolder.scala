@@ -151,6 +151,13 @@ object EntityReferenceHolder {
     versionedReference.map(holder.withVersionedReference).getOrElse(holder)
   }
 
+  // Written out because Scala 3 gives the generated method the access of the constructor, which is private.
+  def apply[T <: Entity](
+      ref: EntityReference,
+      tc: TemporalContext,
+      storageTxTime: Option[Instant] = None): EntityReferenceHolder[T] =
+    new EntityReferenceHolder[T](ref, tc, storageTxTime)
+
   def apply[T <: Entity](t: T): EntityReferenceHolder[T] = {
     require(
       !t.dal$isTemporary && t.dal$storageInfo.isInstanceOf[DSIStorageInfo],

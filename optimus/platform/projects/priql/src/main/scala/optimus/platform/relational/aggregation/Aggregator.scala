@@ -245,7 +245,8 @@ object Aggregator {
       }
       def result(s: Seed): Option[Result] = aggregator.result(s).map(t => Some(t))
       override def default: Result = None
-      val resultType: TypeInfo[Result] = implicitly[TypeInfo[Result]]
+      // the element type is abstract here, so it can't be part of the TypeInfo
+      val resultType: TypeInfo[Result] = TypeInfo.javaTypeInfo(classOf[Option[_]]).cast[Result]
     }
   }
 }

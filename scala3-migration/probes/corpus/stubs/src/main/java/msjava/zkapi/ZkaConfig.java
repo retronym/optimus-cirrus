@@ -1,0 +1,1 @@
+package msjava.zkapi; public class ZkaConfig { public static ZkaConfig fromURI(String s){return null;} public ZkaConfig attr(ZkaAttr a, Object o){return this;} public ZkaConfig scheme(String s){return this;} }

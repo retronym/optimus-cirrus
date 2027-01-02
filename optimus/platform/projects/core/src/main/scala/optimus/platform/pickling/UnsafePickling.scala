@@ -51,7 +51,7 @@ object UnsafeFieldInfo {
      * The property is stored as its type, and is not tweakable. In this case, the value can be read and written as-is
      * to the field.
      */
-    val Val: Value = Value
+    val Plain: Value = Value
 
     /**
      * Marks a property that is LazyPickled in the newer way as managed by a $impl var and the

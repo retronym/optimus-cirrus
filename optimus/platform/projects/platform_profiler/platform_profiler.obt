@@ -16,6 +16,7 @@ main.compile {
     optimus.platform.entityplugin,
     optimus.platform.priql,
     optimus.platform.priql_dal,
+    optimus.platform.reflect,
     optimus.platform.utils
   ]
   libs = [

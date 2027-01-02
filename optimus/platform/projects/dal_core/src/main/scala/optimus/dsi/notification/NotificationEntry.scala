@@ -374,6 +374,20 @@ object NotificationEntry {
       containsBlobRefOnly: Boolean,
       traceId: TraceId)
       extends NotificationEntry {
+    // Scala 3 would generate a copy method that clashes with the inherited one, unless there is one with this signature.
+    private def copy(
+        tpe: NotificationType.Value,
+        context: Context,
+        txTime: Instant,
+        affectedVtInterval: ValidTimeInterval,
+        slotRef: SlottedVersionedReference,
+        lockToken: Long,
+        segment: ValidSegment[SerializedEntity],
+        segmentTtFromOption: Option[Instant],
+        primarySeq: Long,
+        partition: Partition,
+        containsBlobRefOnly: Boolean,
+        traceId: TraceId): LazyNotificationEntry = throw new UnsupportedOperationException
     def toEntry(svref: SlottedVersionedReference, se: SerializedEntity): NotificationEntry = {
       require(svref.vref == slotRef.vref, s"Illegal payload passed to toEntry: ${se}, ${svref}, ${slotRef}")
       NotificationEntryImpl(

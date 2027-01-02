@@ -443,7 +443,7 @@ class GroupbyColumnView(
 
     val newValueColumns = valueColumns.map(vc => {
       val newArray = groups.map(f => RelationColumn.generateNewArrayFromOriginalArray(vc.columnValues, f.toList))
-      RelationColumn.generateRelationColumnFromArray(vc.columnType, "_2." + vc.columnName, newArray.toArray)
+      RelationColumn.generateRelationColumnFromArray(vc.columnType, "_2." + vc.columnName, newArray.toArray[Any])
     })
 
     new RelationColumnView(
@@ -2297,15 +2297,15 @@ object RelationColumn {
       columnName: String,
       columnValues: Array[T]): RelationColumn[T] = {
     columnValues match {
-      case i: Array[Int]    => new RelationColumn(columnType, columnName, i)
-      case i: Array[Double] => new RelationColumn(columnType, columnName, i)
-      case i: Array[Float]  => new RelationColumn(columnType, columnName, i)
-      case i: Array[Long]   => new RelationColumn(columnType, columnName, i)
-      case i: Array[Short]  => new RelationColumn(columnType, columnName, i)
-      case i: Array[Char]   => new RelationColumn(columnType, columnName, i)
-      case i: Array[Byte]   => new RelationColumn(columnType, columnName, i)
-      case i: Array[String] => new RelationColumn(columnType, columnName, i)
-      case i: Array[Any]    => new RelationColumn(columnType, columnName, i)
+      case i: Array[Int]    => new RelationColumn[Int](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[Double] => new RelationColumn[Double](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[Float]  => new RelationColumn[Float](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[Long]   => new RelationColumn[Long](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[Short]  => new RelationColumn[Short](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[Char]   => new RelationColumn[Char](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[Byte]   => new RelationColumn[Byte](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[String] => new RelationColumn[String](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
+      case i: Array[Any]    => new RelationColumn[Any](columnType, columnName, i).asInstanceOf[RelationColumn[T]]
       case _                => throw new RelationalException("columnValues type is not expected")
     }
   }

@@ -27,7 +27,8 @@ case object LoadContextTemporalContextFactory extends TemporalContextFactory {
     TemporalContextGenerator.from(DALImpl.loadContext)
 }
 case object FlatTemporalContextFactory extends TemporalContextFactory {
-  @node override def generator = TemporalContextGenerator.FlatTemporalContextGenerator
+  @node override def generator: TemporalContextGenerator.FlatTemporalContextGenerator.type =
+    TemporalContextGenerator.FlatTemporalContextGenerator
 }
 //this is a hook to allow optimus objects an trait to provide custom implementation without exposing this to users of the platform
 private[optimus] trait ExtensibleTemporalContextFactory extends TemporalContextFactory

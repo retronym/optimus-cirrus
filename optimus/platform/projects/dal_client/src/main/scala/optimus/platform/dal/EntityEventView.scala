@@ -269,7 +269,7 @@ object EntityEventModule {
       .map(_.eref)
       .getOrElse(throw new EmptyBitemporalSpaceException(rtt))
 
-    @node @scenarioIndependent def all =
+    @node @scenarioIndependent def all: Seq[EntityRectangleImpl[A]] =
       data.toSeq
         .map { case SelectSpaceResult.Rectangle(txInterval, vtInterval, vref, eref, peOpt) =>
           EntityRectangleImpl[A](eref, vref, rtt, vtInterval, txInterval, peOpt)
@@ -353,7 +353,7 @@ object EntityEventModule {
     private def wrapperFactory = EntityWrappingRectangle(_: EntityRectangle[UnderlyingEntity], wrapper)
   }
 
-  class EntityOps[A <: Entity](val entity: A) {
+  class EntityOps[A <: Entity](val entity: A) extends EntityOpsMethods[A] {
     @node @scenarioIndependent def initiatingEvent: Option[BusinessEvent] = {
       require(!entity.dal$isTemporary, "Cannot load the initiating event for the entity that is not loaded from DAL.")
       val tc = entity.dal$temporalContext
@@ -431,13 +431,6 @@ object EntityEventModule {
       require(!entity.dal$isTemporary, "Cannot load the bitemporal points for the entity that is not loaded from DAL.")
       EntityOps.getBitemporalSpace[A](entity.dal$entityRef, loadTt, EntityOps.getFromContext(vtFrom, ttFrom), None)
     }
-
-    def bitemporalSpaceWithFilter(
-        predicate: A => Boolean,
-        fromTemporalContext: Option[TemporalContext] = None,
-        toTemporalContext: Option[TemporalContext] = None)(implicit
-        resolver: BitemporalSpaceResolver): EntityBitemporalSpace[A] =
-      macro EntityOpsMacros.bitemporalSpaceWithFilter[A]
 
     @scenarioIndependent @node def bitemporalSpace(
         fromTemporalContext: Option[TemporalContext] = None,

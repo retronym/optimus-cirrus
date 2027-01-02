@@ -57,10 +57,7 @@ trait TypeClasses {
     }
   }
 
-  implicit class BooleanOps(val _value: Boolean) {
-    // a fyne thyngge from scala-z (but there it's called ??; this is clearer)
-    def opt[T](t: => T): Option[T] = macro TypeClasses.macros.BooleanOps_opt[T]
-  }
+  implicit class BooleanOps(val _value: Boolean) extends BooleanOpsMacros
 
   implicit class OptionOps[A](oa: Option[A]) {
     def orTap(action: => Unit): Option[A] = { if (oa.isEmpty) action; oa }
@@ -125,15 +122,7 @@ trait TypeClasses {
   class StartingWith(pre: String) extends Extractor2[String, String](_ startsWith pre, _ stripPrefix pre)
 }
 
-object TypeClasses extends TypeClasses {
-  object macros {
-    import scala.reflect.macros.blackbox
-    // this one is macrotastic for the same reason that Boolean#map and so on is inlined by the plugin
-    type BooleanOps_opt_context = blackbox.Context { type PrefixType = TypeClasses#BooleanOps }
-    def BooleanOps_opt[T](c: BooleanOps_opt_context)(t: c.Expr[T]): c.Expr[Option[T]] =
-      c.universe.reify(if (c.prefix.splice._value) Some(t.splice) else None)
-  }
-}
+object TypeClasses extends TypeClasses
 
 class DuplicateKeyException(val keys: Seq[Any], prefix: String = "")
     extends IllegalArgumentException(DuplicateKeyException.message(keys, prefix))

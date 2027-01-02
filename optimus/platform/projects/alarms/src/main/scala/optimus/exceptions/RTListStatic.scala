@@ -15,7 +15,6 @@ import java.lang.reflect.InvocationTargetException
 import java.security.InvalidParameterException
 import java.time.DateTimeException
 import java.time.format.DateTimeParseException
-import scala.reflect.internal.MissingRequirementError
 
 trait RTExceptionTrait
 
@@ -49,9 +48,10 @@ object RTListStatic {
     // See ReflectionExceptionProxy
     (classOf[ScalaReflectionException]
       :: classOf[InvocationTargetException]
+      :: Nil).map(_.getCanonicalName).toSet +
       // Not so sure about this one Please add comments when augmenting.
-      :: classOf[MissingRequirementError]
-      :: Nil).map(_.getCanonicalName).toSet
+      // By name, because scala-reflect is not on the class path of a Scala 3 application.
+      "scala.reflect.internal.MissingRequirementError"
   }
 
   private[optimus] val members = basics ++ notAlwaysOnClasspath ++ dubious

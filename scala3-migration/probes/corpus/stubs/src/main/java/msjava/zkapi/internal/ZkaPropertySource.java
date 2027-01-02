@@ -1,0 +1,1 @@
+package msjava.zkapi.internal; public class ZkaPropertySource implements msjava.zkapi.PropertySource { public ZkaPropertySource(String s, ZkaContext c){} public Object getProperty(String s){return null;} public String getName(){return null;} public void close(){} }

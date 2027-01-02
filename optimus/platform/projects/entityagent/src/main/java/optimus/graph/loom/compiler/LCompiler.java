@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,8 +35,11 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LineNumberNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
@@ -177,6 +181,7 @@ public class LCompiler implements Opcodes {
     dumpToFile("1-before.txt", method);
 
     try {
+      removeUnreachable(method.method);
       var state = lc.parse();
 
       // parser decided not to transform?
@@ -216,6 +221,41 @@ public class LCompiler implements Opcodes {
       }
     } catch (Throwable ex) {
       ex.printStackTrace();
+    }
+  }
+
+  /**
+   * scalac doesn't emit unreachable code, but Scala 3 does, for example after a call that returns Nothing. ASM turns such
+   * code into NOP ... ATHROW with a frame of its own, which is not a block that the parser can connect to the others.
+   */
+  static void removeUnreachable(MethodNode method) {
+    var targets = new HashSet<LabelNode>();
+    for (var insn : method.instructions) {
+      if (insn instanceof JumpInsnNode) targets.add(((JumpInsnNode) insn).label);
+      else if (insn instanceof TableSwitchInsnNode) {
+        targets.addAll(((TableSwitchInsnNode) insn).labels);
+        targets.add(((TableSwitchInsnNode) insn).dflt);
+      } else if (insn instanceof LookupSwitchInsnNode) {
+        targets.addAll(((LookupSwitchInsnNode) insn).labels);
+        targets.add(((LookupSwitchInsnNode) insn).dflt);
+      }
+    }
+    for (var block : method.tryCatchBlocks) targets.add(block.handler);
+
+    var reachable = true;
+    for (var insn : method.instructions.toArray()) {
+      if (insn instanceof LabelNode) reachable |= targets.contains(insn);
+      else if (!reachable) {
+        if (!(insn instanceof LineNumberNode)) method.instructions.remove(insn);
+      } else {
+        var op = insn.getOpcode();
+        reachable =
+            op != GOTO
+                && op != ATHROW
+                && op != TABLESWITCH
+                && op != LOOKUPSWITCH
+                && !between(op, IRETURN, RETURN + 1);
+      }
     }
   }
 
