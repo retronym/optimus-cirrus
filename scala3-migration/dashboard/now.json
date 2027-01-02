@@ -59,7 +59,7 @@
   "kind": "log",
   "step": "",
   "state": "",
-  "note": "The end of this page now proposes how agents could port the monorepo module by module, with the compilers and recorded results as judges. The driver and the agent instructions are in the repository, and two agents used them to port two modules of OBT, with 999 of 999 recorded lines the same on both compilers",
+  "note": "The end of this page now proposes how agents could port the monorepo module by module, with the compilers and recorded results as checks. The driver and the agent instructions are in the repository, and two agents used them to port two modules of OBT, with 999 of 999 recorded lines the same on both compilers",
   "item": "",
   "at": "2026-12-31T12:45:58Z"
  },
